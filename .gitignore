@@ -8,3 +8,5 @@ Mirror/Source/tests/test_*
 Mirror/Source/tests/shots/
 Receiver/Source/tests/test_*
 !Receiver/Source/tests/test_*.c
+Receiver/Source/tests/core/test_dev
+Receiver/Source/tests/core/test_mpd
