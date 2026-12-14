@@ -13,12 +13,17 @@ SRCS      = test_screen_link.c $(D)/dw_screen.c $(D)/dw_button.c $(D)/dw_link.c 
             $(D)/display/st7789/gfx.c $(D)/display/st7789/font_data.c $(D)/dw_vmu_static_data.c \
             $(D)/dw_battery.c $(RECEIVER)/src/link/rx_link.c $(RT)/fake_btstack.c
 
-all: test_screen_link
+all: test_screen_link test_charger
 	mkdir -p shots && ./test_screen_link
+	./test_charger
+
+# the charger-board build's battery reading (DW_VSYS_DIODE_MV=300)
+test_charger: test_charger.c $(D)/dw_battery.c
+	$(CC) $(CFLAGS) $(INC) -DDW_VSYS_DIODE_MV=300 -o $@ test_charger.c $(D)/dw_battery.c
 
 test_screen_link: $(SRCS)
 	$(CC) $(CFLAGS) $(INC) $(DEFS) -o $@ $(SRCS) -lm
 
 clean:
-	rm -rf test_screen_link shots
+	rm -rf test_screen_link test_charger shots
 .PHONY: all clean

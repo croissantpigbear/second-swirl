@@ -28,7 +28,7 @@ The receiver and the mirror use the same layout. From the top:
 
 | Part | What it shows |
 |---|---|
-| **Status bar** | Bluetooth: CONNECTED, RECONNECTING, PAIRING or DISCONNECTED, with what it's connected to. The mirror shows "receiver"; the receiver shows your pad's name. The battery at the right is the **mirror's own** battery on the mirror, with a lightning bolt while USB power is in, and your **pad's** battery on the receiver. LOW appears in red below 20 %. |
+| **Status bar** | Bluetooth: CONNECTED, RECONNECTING, PAIRING or DISCONNECTED, with what it's connected to. The mirror shows "receiver"; the receiver shows your pad's name. The battery at the right is the **mirror's own** battery on the mirror, with a lightning bolt while it charges (LiPo SHIM: USB in the Pico; charger board: only with a fuel gauge), and your **pad's** battery on the receiver. LOW appears in red below 20 %. |
 | **Now playing** | The game's title and its ID (HDR-0001 here), as openMenu passes them to the VMU. "Unknown game" when there is no ID yet. |
 | **Bank** | Which VMU bank the game is using: each game has ten (0-9), switched with the mirror's + and - buttons. The highlighted square is the bank in use; while it switches, an arrow shows the bank it's moving to. |
 | **VMU screen** | The picture the game draws on the VMU, at 3x (landscape) or 4x (portrait). The Second Swirl logo until a game draws, and whenever the link to the receiver is lost. |

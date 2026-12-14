@@ -70,6 +70,10 @@ Battery (top right): this unit's (the mirror's) charge, read every 2 s.
   smoothed over about 15 s, so expect it to move in steps of a few percent. While USB power is in, the bolt shows and
   the percentage reads dashes: the Pico then runs from USB and can't see the battery. The SHIM's red light shows the
   charge; it goes out when full. The gauge is only looked for during the first 3 minutes after power-on.
+  Charger-board build without a gauge (second-swirl-mirror-st7789-portrait-charger.uf2, from 14 December 2026):
+  the same estimate (with the diode's 0.3 V added back), but never the bolt: the battery charges from the charger
+  board's USB-C, which the Pico can't see. Its own light shows the charge. USB in the Pico's micro-USB only powers
+  the Pico, and the percentage reads dashes while it's in.
 The SD card's free space is not reported.
 If the colour screen shows dashes with no USB power in, for the first 3 minutes after power-on its top bar says why
 instead of CONNECTED (fuel gauge builds; the VSYS reading normally takes over before this matters):
