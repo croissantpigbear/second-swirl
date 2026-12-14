@@ -116,8 +116,8 @@ a few degrees at full push, nearly a right angle at a light push. When either ga
 receiver recognises it by its title (any region) and sends each stick axis pushed out by that same 12. The game's own
 subtraction then lands on where your stick really is. Every other game gets the stick unchanged.
 
-Because the mirror's controller view shows what's sent to the Dreamcast, in these games the stick sits slightly up and
-left of centre when you're not touching it. On the colour screen it reads 140 instead of 128 and the dot stays orange.
+Because the mirror's controller view shows what's sent to the Dreamcast, in these games the stick sits slightly down and
+right of centre when you're not touching it. On the colour screen it reads 140 instead of 128 and the dot stays orange.
 That's the fix working.
 
 **Windows CE games** (Resident Evil 2 and others) stop using the VMU and rumble pack for good if a single message to
