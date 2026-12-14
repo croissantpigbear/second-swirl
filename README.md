@@ -49,9 +49,24 @@ The 128x64 OLED shows the same essentials on one screen, the same on the receive
 | **SD card icon** | A tick when the card is fine, a dot while changes are waiting to be saved, a down arrow while writing, an up arrow while reading, a blinking ! on a card error, and a cross with no card. |
 | **BANK** | The VMU bank in use (0-9); it blinks the new number while switching. |
 
-The mirror's OLED also has a controller view (the screen button switches to it): what the receiver is sending the
-Dreamcast right now, with the triggers, stick, d-pad and buttons, and the mirror's own battery. It's a quick way to
-check a pad.
+#### The mirror's controller view (OLED only)
+
+<img src="docs/images/oled-controller-view.png" width="400" alt="Controller view: trigger bars, stick box, d-pad, A B X Y, Start, C and Z, Bluetooth and the mirror's battery">
+
+The mirror's OLED has a second view; its **o** button switches to it and back. It shows what the receiver is sending
+the Dreamcast right now, after its button mapping and dead zone, so it's a quick way to check a pad. Here: A and
+d-pad right held, the stick pushed up and right, R pressed most of the way.
+
+| Part | What it shows |
+|---|---|
+| **L and R bars** | The analog triggers, filling as you press. |
+| **Box** | The analog stick: the filled square is where it is, the dot is the centre. |
+| **D-pad, A B X Y, the long bar** | Filled while held. The long bar is Start. |
+| **Bluetooth, C and Z** | The connection to the receiver, and the Dreamcast's extra C and Z buttons. |
+| **Battery** | The mirror's own battery, with "+" in front of the percentage while it charges. |
+
+The receiver only sends this while the view is showing, about 30 updates a second. The colour screen has no
+controller view.
 
 ## Buttons
 

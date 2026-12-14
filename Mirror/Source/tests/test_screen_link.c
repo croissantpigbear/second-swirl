@@ -328,6 +328,20 @@ static void test_end_to_end(void)
     deliver();
     run(200);
     shot("shots/4_controller_view_ps5.pgm");
+    /* for the README: a few inputs held, and this unit's battery shown (VSYS) */
+    power_ok = true; fake_vbus = false; fake_vsys = 3900; dw_battery_init();
+    g_cs.buttons = (uint16_t)(DC_BUTTONS_RELEASED & ~(DC_BTN_A | DC_BTN_DPAD_RIGHT));
+    g_cs.joy_x = 200; g_cs.joy_y = 60; g_cs.left_trigger = 0; g_cs.right_trigger = 170;
+    rx_link_publish(&rv, &st, "VMU/Sonic Adventure (HDR-0001)", ms());
+    deliver();
+    run(300);
+    shot("shots/9_controller_view_readme.pgm");
+    power_ok = false; dw_battery_init();
+    g_cs.buttons = (uint16_t)(DC_BUTTONS_RELEASED & ~(DC_BTN_A | DC_BTN_Z));
+    g_cs.joy_x = 255; g_cs.joy_y = 128; g_cs.left_trigger = 255; g_cs.right_trigger = 0;
+    rx_link_publish(&rv, &st, "VMU/Sonic Adventure (HDR-0001)", ms());
+    deliver();
+    run(200);
     CHECK(count_lit(71, 79, 42, 50) > 60);                      /* A filled */
     CHECK(count_lit(71, 79, 16, 24) < 30);                      /* Y not */
     CHECK(count_lit(7, 43, 1, 5) == 37 * 5);                    /* L trigger full */
