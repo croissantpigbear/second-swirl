@@ -115,7 +115,7 @@ code { font: 13px var(--f-mono); }
   <section class="sheet" aria-label="Wiring diagram">
     <div class="dgm">
 <svg viewBox="0 0 940 680" role="img" aria-labelledby="dgm-title" xmlns="http://www.w3.org/2000/svg">
-<title id="dgm-title">Second Swirl mirror wiring: Pico 2 W with an SSD1306 or ST7789 screen, the screen button, a LiPo battery, charger and fuel gauge, and an optional USB-C charge-through</title>
+<title id="dgm-title">Second Swirl mirror wiring: Pico 2 W with an SSD1306 or ST7789 screen, the screen button, a LiPo battery and charger, an optional fuel gauge, and an optional USB-C charge-through</title>
 <path d="M220,240 L380,240" class="w sda"/>
 <text x="268" y="234" class="wl sdat" text-anchor="middle">SDA</text>
 <path d="M220,266 L380,266" class="w scl"/>
@@ -292,9 +292,10 @@ code { font: 13px var(--f-mono); }
 <text x="212" y="608" class="mpin" text-anchor="end">RST</text>
 <circle cx="110" cy="380" r="4.2" class="pin po"/>
 <text x="126" y="376" class="mpin" text-anchor="start">VCC</text>
-<rect x="620" y="296" width="120" height="156" rx="8" class="mod"/>
+<rect x="620" y="296" width="120" height="156" rx="8" class="mod dashmod"/>
 <text x="680" y="426" class="modname small" text-anchor="middle">Fuel gauge</text>
 <text x="680" y="442" class="note" text-anchor="middle">MAX17048 · I2C 0x36</text>
+<text x="680" y="410" class="note" text-anchor="middle">optional</text>
 <circle cx="620" cy="292" r="4.2" class="pin pu"/>
 <text x="629" y="296" class="mpin" text-anchor="start">GND</text>
 <circle cx="620" cy="318" r="4.2" class="pin pu"/>

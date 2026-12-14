@@ -136,8 +136,13 @@ Full diagrams with every connection are in the HTML pages in each unit's folder 
 
 ![Mirror wiring: Pico 2 W with the LiPo SHIM, ST7789 screen, three buttons, the USB-C plug to the pad and the Joy-Con battery](docs/images/mirror-wiring-lipo-shim.png)
 
-The OLED receiver and the charger-board mirror have their own pages: [Receiver wiring.html](Receiver/Receiver%20wiring.html)
-and [Mirror wiring.html](Mirror/Mirror%20wiring.html).
+**Receiver with the OLED** ([Receiver wiring.html](Receiver/Receiver%20wiring.html)). Leave the OLED out for a receiver with no screen:
+
+![Receiver wiring: Pico 2 W, SSD1306 OLED, microSD breakout, GP22 button, Schottky diode and the Dreamcast controller plug](docs/images/receiver-wiring-oled.png)
+
+**Mirror with a charger board** ([Mirror wiring.html](Mirror/Mirror%20wiring.html)). Dashed parts are optional:
+
+![Mirror wiring: Pico 2 W with an OLED or ST7789 screen, three buttons, TP4056 charger, switch, Schottky diode, LiPo, optional fuel gauge and USB-C charge-through](docs/images/mirror-wiring-charger.png)
 
 ## Bill of materials
 
