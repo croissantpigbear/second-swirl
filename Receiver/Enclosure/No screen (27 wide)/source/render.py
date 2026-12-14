@@ -37,7 +37,7 @@ axs[0,2].cla(); draw(axs[0,2], [(B, backc, 1)], ([-1,0,0],[0,0,1],[0,-1,0]), "ba
 shim = hasattr(u, "USB_X")
 T = getattr(u, "VIEW_TITLES", None)
 draw(axs[1,0], [(S, shellc, 1), (B, backc, 1)], ([1,0,0],[0,-1,0],[0,0,1]), T[0] if T else ("from above: micro-USB, power tab, buttons" if shim else "from above: buttons"))
-cut = u.box(-1, -1, -1, getattr(u, "USB_X", u.PICO_X0 + u.PICO_W / 2) if hasattr(u, "PICO_W") and not T else u.PICO_X0 + 0.5, 60, 100)
+cut = u.box(-1, -1, -1, getattr(u, "CUT_X", None) or (getattr(u, "USB_X", u.PICO_X0 + u.PICO_W / 2) if hasattr(u, "PICO_W") and not T else u.PICO_X0 + 0.5), 60, 100)
 draw(axs[1,1], [(S - cut, shellc, 1), (B - cut, backc, 1)] + [(m - cut, c, a) for m, c, a in ghosts], ([0,-1,0],[0,0,1],[-1,0,0]),
      T[1] if T else ("cut through the micro-USB, seen from the left (front at right)" if shim else "cut through the Pico, seen from the left (front at right)"))
 if shim:
