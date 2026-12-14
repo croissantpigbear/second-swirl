@@ -203,7 +203,7 @@ flashing, a 1.5 mm flat screwdriver for the case latches.
 | `Receiver/README.txt` | Using the receiver: pairing, the GP22 button, rumble, game fixes, the Maple log. |
 | `Receiver/GP22 button.md` | What the receiver's one button does. |
 | `Receiver/SD card extras/` | Optional files for the SD card (logging; see the receiver's README). |
-| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is a narrower version with the Pico and SD board on the back plate. `OLED (33 wide)/` is the same idea for the 0.96" OLED. `latch-test-*.stl`: one snap latch to try first. |
+| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is a narrower version with the Pico and SD board on the back plate. `OLED (33 wide)/` is the same idea for the 0.96" OLED. `No screen (flat)/` is a low box (43 tall) for a receiver with no screen. `latch-test-*.stl`: one snap latch to try first. |
 | `Receiver/Source/` | The receiver's source code and tests. |
 | `Mirror/second-swirl-mirror-oled.uf2` | Mirror firmware for the SSD1306 OLED. |
 | `Mirror/second-swirl-mirror-st7789.uf2` | The same for the ST7789 lying flat (landscape). |
