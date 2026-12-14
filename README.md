@@ -49,24 +49,25 @@ The 128x64 OLED shows the same essentials on one screen, the same on the receive
 | **SD card icon** | A tick when the card is fine, a dot while changes are waiting to be saved, a down arrow while writing, an up arrow while reading, a blinking ! on a card error, and a cross with no card. |
 | **BANK** | The VMU bank in use (0-9); it blinks the new number while switching. |
 
-#### The mirror's controller view (OLED only)
+### The mirror's controller view
 
-<img src="docs/images/oled-controller-view.png" width="400" alt="Controller view: trigger bars, stick box, d-pad, A B X Y, Start, C and Z, Bluetooth and the mirror's battery">
+<img src="docs/images/oled-controller-view.png" width="400" alt="OLED controller view: trigger bars, stick box, d-pad, A B X Y, Start, C and Z, Bluetooth and the mirror's battery"> <img src="docs/images/st7789-controller-view.png" width="240" alt="Colour screen controller view: trigger bars, the stick and second stick, A B X Y, C and Z, d-pad, Start, the pad's battery and the numbers">
 
-The mirror's OLED has a second view; its **o** button switches to it and back. It shows what the receiver is sending
-the Dreamcast right now, after its button mapping and dead zone, so it's a quick way to check a pad. Here: A and
-d-pad right held, the stick pushed up and right, R pressed most of the way.
+The mirror has a second view on either screen; its **o** button switches to it and back. It shows what the receiver
+is sending the Dreamcast right now, after its button mapping and dead zone, so it's a quick way to check a pad. In
+both pictures: A and d-pad right held, the stick pushed up and right, R pressed most of the way.
 
 | Part | What it shows |
 |---|---|
 | **L and R bars** | The analog triggers, filling as you press. |
-| **Box** | The analog stick: the filled square is where it is, the dot is the centre. |
-| **D-pad, A B X Y, the long bar** | Filled while held. The long bar is Start. |
-| **Bluetooth, C and Z** | The connection to the receiver, and the Dreamcast's extra C and Z buttons. |
-| **Battery** | The mirror's own battery, with "+" in front of the percentage while it charges. |
+| **Stick** | Where the analog stick is: a filled square in the OLED's box, an orange dot in the colour screen's circle (white while it's centred). |
+| **2nd stick** (colour screen) | The second stick, which moves in the dual analog and twin stick modes (SELECT+B, SELECT+X). |
+| **D-pad, A B X Y, Start, C and Z** | Lit while held. On the OLED the long bar is Start, and C and Z sit under the Bluetooth icon. |
+| **Numbers** (colour screen) | The stick's X and Y and the triggers, 0-255 (128 is the centre). |
+| **Battery** | The OLED: the mirror's own, with "+" in front while it charges. The colour screen: your pad's, at the top right; the mirror's stays in the status bar. |
 
-The receiver only sends this while the view is showing, about 30 updates a second. The colour screen has no
-controller view.
+The receiver only sends this while the view is showing, about 30 updates a second. Until it arrives, the colour
+screen says "waiting for the receiver".
 
 ## Buttons
 
@@ -84,7 +85,7 @@ Letting go between 1 and 3 s does nothing. More detail in [GP22 button.md](Recei
 
 | Button | What it does |
 |---|---|
-| **o** (screen, GP6) | OLED: switches between the receiver view and the controller view. Does nothing on the colour screen, which shows everything at once. |
+| **o** (screen, GP6) | Switches between the main view and the controller view, on either screen. |
 | **+** (bank +, GP7) | The next VMU bank, one per press. |
 | **-** (bank -, GP8) | The previous VMU bank. |
 | LiPo SHIM button (the tab on top of the case) | Switches the mirror on and off. It charges either way. On the charger-board build, the slide switch does this. |

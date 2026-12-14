@@ -24,7 +24,7 @@ SSD1306:  VCC -> 3V3(OUT) (pin 36)   GND -> GND (pin 38)   SDA -> GP4 (pin 6)   
 ST7789:   VCC -> 3V3(OUT) (pin 36)   GND -> GND
           SCL -> GP10 (pin 14)   SDA -> GP11 (pin 15)   CS -> GP13 (pin 17)   DC -> GP14 (pin 19)   RST -> GP15 (pin 20)
 Buttons, each a push button from the GPIO to GND (no resistors):
-  GP6 (pin 9)    screen: tap to switch the OLED between the receiver view and the controller view
+  GP6 (pin 9)    screen: tap to switch between the main view and the controller view (either screen)
   GP7 (pin 10)   bank +: the receiver moves to the next VMU bank, one per press
   GP8 (pin 11)   bank -: the previous VMU bank
 LiPo SHIM build: the SHIM on the back of the Pico, battery in its JST-PH socket; the pad's USB-C plug V -> VBUS
@@ -45,7 +45,7 @@ OLED, two views (GP6 switches; it starts on the receiver view):
                     With a fuel gauge, the bottom right shows this unit's battery and its percentage ("+" in front
                     while it charges).
 
-ST7789, everything on one screen: Bluetooth, the game title and ID, the bank (0-9), the VMU screen, and the SD card
+ST7789, two views (GP6 switches; it starts on the main view). The main view has everything on one screen: Bluetooth, the game title and ID, the bank (0-9), the VMU screen, and the SD card
 with "safe to power off". Landscape shows the VMU screen at 3x beside the Maple bus and link boxes; portrait stacks
 everything with the VMU screen at 4x in the middle (the same layout as the receiver's upright box). The VMU area shows the Second Swirl logo until a game draws, and again whenever the
 link to the receiver is lost.
@@ -59,6 +59,10 @@ the receiver: a small gauge and the percentage ("pad" on the upright screen, "co
 Needs the receiver firmware from 14 December 2026 too; with an older receiver, or before the pad reports one, it
 shows dashes. Pads report in coarse steps (about 10 %) and don't say when they're charging. The OLED build doesn't
 show it.
+Controller view: the same as the OLED's (what the receiver is sending the Dreamcast, streamed only while showing):
+                  L and R bars, the stick and the second stick (dual analog / twin stick modes), A/B/X/Y, C and Z,
+                  the d-pad and Start lit while held, the stick and trigger values (0-255) along the bottom, and the
+                  pad's battery at the top right. "waiting for the receiver" until the first update arrives.
 Battery (top right): this unit's (the mirror's) charge, read every 2 s.
   With a fuel gauge: the gauge's percentage, a lightning bolt while it charges. Right after the cell is first plugged
   into the gauge the percentage can be a few percent off; it settles during the first hour.

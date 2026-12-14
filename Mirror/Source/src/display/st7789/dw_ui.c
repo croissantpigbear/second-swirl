@@ -387,6 +387,174 @@ static void draw_link(gfx_t *g, const view_t *v)
     }
 }
 
+
+/* ---------------------------------------------------------------- controller view (the mirror: its o button) */
+
+/* What the receiver is sending the Dreamcast right now: triggers, the stick (and the second stick, for dual-analog
+ * modes), the d-pad, A B X Y, C and Z, Start, and the pad's battery. Each group is its own widget, so a moving stick
+ * only redraws the stick. */
+typedef struct {
+    int   title_base, trig_y, trig_h, lbar0, lbar1, rbar0, rbar1;
+    float st_cx, st_cy, st_r;           /* the stick */
+    float s2_cx, s2_cy, s2_r;           /* the second stick */
+    float dp_cx, dp_cy;                 /* d-pad centre */
+    float bt_cx, bt_cy;                 /* A B X Y centre */
+    float cz_y;                         /* C and Z row */
+    float start_cx, start_cy;
+    int   read_x, read_base;            /* the numbers */
+} pad_layout_t;
+
+static const pad_layout_t PAD_PORTRAIT  = { 42, 56, 12, 22, 112, 128, 218,  64, 121, 38,  178, 234, 25,
+                                            64, 220,  178, 118, 176,  118, 198,   8, 296 };
+static const pad_layout_t PAD_LANDSCAPE = { 40, 50, 10, 22, 150, 170, 298,  70, 110, 36,  160,  94, 25,
+                                            70, 190,  250, 110, 172,  160, 172, 118, 234 };
+static pad_layout_t PL;
+
+static void pad_button(gfx_t *g, float cx, float cy, float r, const char *label, bool held)
+{
+    if (held)
+        gfx_round_rect(g, cx - r, cy - r, 2 * r, 2 * r, r, true, C_ACCENT, 1.2f, C_ACCENT);
+    else
+        gfx_round_rect(g, cx - r, cy - r, 2 * r, 2 * r, r, false, 0, 1.2f, C_DIM);
+    int w = gfx_text_width(F_TEXT_B, label, 0);
+    gfx_text(g, F_TEXT_B, (int)(cx - w / 2.0f + 0.5f), (int)(cy + 5), label, held ? C_BG : C_MUTED, 0);
+}
+
+static void pad_stick(gfx_t *g, float cx, float cy, float r, uint8_t x, uint8_t y, bool valid, const char *label)
+{
+    gfx_round_rect(g, cx - r, cy - r, 2 * r, 2 * r, r, false, 0, 1.2f, C_DIM);
+    gfx_line(g, cx - r + 4, cy, cx + r - 4, cy, 1.0f, C_LINE);
+    gfx_line(g, cx, cy - r + 4, cx, cy + r - 4, 1.0f, C_LINE);
+    gfx_fill_rect(g, (int)cx - 1, (int)cy - 1, 3, 3, C_MUTED);
+    if (valid)
+    {
+        float k = (r - 7) / 128.0f;
+        float px = cx + ((int)x - 128) * k, py = cy + ((int)y - 128) * k;
+        bool moved = x < 118 || x > 138 || y < 118 || y > 138;
+        gfx_round_rect(g, px - 6, py - 6, 12, 12, 6, true, moved ? C_ACCENT : C_TEXT, 1.0f, moved ? C_ACCENT : C_TEXT);
+    }
+    if (label)
+    {
+        int w = caps_width(F_LABEL, label, 1);
+        caps_label(g, (int)(cx - w / 2.0f), (int)(cy + r + 13), label, C_MUTED);
+    }
+}
+
+/* title row: "CONTROLLER", and the pad's battery (or "waiting for the receiver") */
+static void draw_pad_title(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    caps_label(g, 8, PL.title_base, "Controller", C_MUTED);
+    if (!p->valid)
+    {
+        const char *t = "waiting for the receiver";
+        int w = gfx_text_width(F_LABEL, t, 0);
+        gfx_text(g, F_LABEL, LL.w - 8 - w, PL.title_base, t, C_MUTED, 0);
+        return;
+    }
+    int pct = v->s->link.pad_battery_pct;
+    bool known = pct >= 0, low = known && pct < 20;
+    char c[8];
+    if (known) snprintf(c, sizeof(c), "%d%%", pct); else snprintf(c, sizeof(c), "--%%");
+    int tw = gfx_text_width(F_MONO_B, c, 0);
+    int tx = LL.w - 8 - tw;
+    gfx_text(g, F_MONO_B, tx, PL.title_base, c, known ? (low ? C_BAD : C_TEXT) : C_MUTED, 0);
+    int bx = tx - 21, by = PL.title_base - 9;
+    gfx_color_t ic = known ? C_TEXT : C_MUTED;
+    gfx_round_rect(g, (float)bx, (float)by, 15.0f, 9.0f, 1.5f, false, 0, 1.1f, ic);
+    gfx_fill_rect(g, bx + 15, by + 3, 2, 3, ic);
+    if (known)
+    {
+        int fw = (pct * 11 + 50) / 100;
+        if (fw < 1 && pct > 0) fw = 1;
+        if (fw > 0) gfx_fill_rect(g, bx + 2, by + 2, fw, 5, low ? C_BAD : (pct < 35 ? C_WARN : C_OK));
+    }
+    int lw = caps_width(F_LABEL, "Battery", 1);
+    caps_label(g, bx - 6 - lw, PL.title_base, "Battery", C_MUTED);
+}
+
+static void pad_trigger(gfx_t *g, int x0, int x1, uint8_t val, bool valid)
+{
+    float w = (float)(x1 - x0);
+    gfx_round_rect(g, (float)x0, (float)PL.trig_y, w, (float)PL.trig_h, 3.0f, false, 0, 1.0f, C_DIM);
+    int fw = valid ? (int)((w - 4) * val / 255.0f + 0.5f) : 0;
+    if (fw > 0)
+        gfx_fill_rect(g, x0 + 2, PL.trig_y + 2, fw, PL.trig_h - 4, C_ACCENT);
+}
+
+static void draw_pad_triggers(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    int base = PL.trig_y + PL.trig_h - 1;
+    gfx_text(g, F_TEXT_B, 8, base, "L", C_MUTED, 0);
+    pad_trigger(g, PL.lbar0, PL.lbar1, p->lt, p->valid);
+    pad_trigger(g, PL.rbar0, PL.rbar1, p->rt, p->valid);
+    gfx_text(g, F_TEXT_B, PL.rbar1 + 5, base, "R", C_MUTED, 0);
+}
+
+static void draw_pad_stick(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    pad_stick(g, PL.st_cx, PL.st_cy, PL.st_r, p->jx, p->jy, p->valid, NULL);
+}
+
+static void draw_pad_stick2(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    pad_stick(g, PL.s2_cx, PL.s2_cy, PL.s2_r, p->j2x, p->j2y, p->valid, "2nd stick");
+}
+
+static void draw_pad_buttons(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    uint16_t h = p->valid ? p->held : 0;
+    const float d = 26.0f, r = 12.0f;
+    pad_button(g, PL.bt_cx, PL.bt_cy - d, r, "Y", h & UI_PAD_Y);
+    pad_button(g, PL.bt_cx - d, PL.bt_cy, r, "X", h & UI_PAD_X);
+    pad_button(g, PL.bt_cx + d, PL.bt_cy, r, "B", h & UI_PAD_B);
+    pad_button(g, PL.bt_cx, PL.bt_cy + d, r, "A", h & UI_PAD_A);
+    pad_button(g, PL.bt_cx - 16, PL.cz_y, 10.0f, "C", h & UI_PAD_C);
+    pad_button(g, PL.bt_cx + 16, PL.cz_y, 10.0f, "Z", h & UI_PAD_Z);
+}
+
+static void draw_pad_dpad(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    uint16_t h = p->valid ? p->held : 0;
+    const float a = 15.0f, s = 7.0f;            /* arm offset, half a square */
+    const struct { float dx, dy; uint16_t bit; } arms[] = {
+        { 0, -a, UI_PAD_UP }, { 0, a, UI_PAD_DOWN }, { -a, 0, UI_PAD_LEFT }, { a, 0, UI_PAD_RIGHT } };
+    for (unsigned i = 0; i < 4; i++)
+    {
+        float x = PL.dp_cx + arms[i].dx - s, y = PL.dp_cy + arms[i].dy - s;
+        bool held = h & arms[i].bit;
+        gfx_round_rect(g, x, y, 2 * s, 2 * s, 2.5f, held, C_ACCENT, 1.2f, held ? C_ACCENT : C_DIM);
+    }
+    gfx_round_rect(g, PL.dp_cx - s, PL.dp_cy - s, 2 * s, 2 * s, 1.0f, false, 0, 1.0f, C_LINE);
+    bool st = h & UI_PAD_START;
+    gfx_round_rect(g, PL.start_cx - 17, PL.start_cy - 6, 34.0f, 12.0f, 6.0f, st, C_ACCENT, 1.2f, st ? C_ACCENT : C_DIM);
+    int w = caps_width(F_LABEL, "Start", 1);
+    caps_label(g, (int)(PL.start_cx - w / 2.0f), (int)PL.start_cy + 20, "Start", C_MUTED);
+}
+
+static void draw_pad_numbers(gfx_t *g, const view_t *v)
+{
+    const ui_pad_t *p = &v->s->pad;
+    char t[48];
+    if (p->valid)
+        snprintf(t, sizeof(t), "X %3u  Y %3u   L %3u  R %3u", p->jx, p->jy, p->lt, p->rt);
+    else
+        snprintf(t, sizeof(t), "X  --  Y  --   L  --  R  --");
+    gfx_text(g, F_MONO, PL.read_x, PL.read_base, t, C_MUTED, 0);
+}
+
+static uint32_t sig_pad_title(const view_t *v);
+static uint32_t sig_pad_triggers(const view_t *v);
+static uint32_t sig_pad_stick(const view_t *v);
+static uint32_t sig_pad_stick2(const view_t *v);
+static uint32_t sig_pad_buttons(const view_t *v);
+static uint32_t sig_pad_numbers(const view_t *v);
+
 /* ---- SD panel: three rows ---- */
 static void draw_sd_icon(gfx_t *g, float x, float y, gfx_color_t c)
 {
@@ -611,6 +779,53 @@ static uint32_t sig_sd3(const view_t *v)
     return h;
 }
 
+
+static uint32_t sig_pad_title(const view_t *v)
+{
+    uint32_t h = H0;
+    HV(h, v->s->pad.valid); HV(h, v->s->link.pad_battery_pct);
+    return h;
+}
+static uint32_t sig_pad_triggers(const view_t *v)
+{
+    uint32_t h = H0;
+    HV(h, v->s->pad.valid); HV(h, v->s->pad.lt); HV(h, v->s->pad.rt);
+    return h;
+}
+static uint32_t sig_pad_stick(const view_t *v)
+{
+    uint32_t h = H0;
+    HV(h, v->s->pad.valid); HV(h, v->s->pad.jx); HV(h, v->s->pad.jy);
+    return h;
+}
+static uint32_t sig_pad_stick2(const view_t *v)
+{
+    uint32_t h = H0;
+    HV(h, v->s->pad.valid); HV(h, v->s->pad.j2x); HV(h, v->s->pad.j2y);
+    return h;
+}
+static uint32_t sig_pad_buttons(const view_t *v)
+{
+    uint32_t h = H0;
+    uint16_t b = v->s->pad.held & (UI_PAD_A | UI_PAD_B | UI_PAD_X | UI_PAD_Y | UI_PAD_C | UI_PAD_Z);
+    HV(h, v->s->pad.valid); HV(h, b);
+    return h;
+}
+static uint32_t sig_pad_dpad(const view_t *v)
+{
+    uint32_t h = H0;
+    uint16_t b = v->s->pad.held & (UI_PAD_UP | UI_PAD_DOWN | UI_PAD_LEFT | UI_PAD_RIGHT | UI_PAD_START);
+    HV(h, v->s->pad.valid); HV(h, b);
+    return h;
+}
+static uint32_t sig_pad_numbers(const view_t *v)
+{
+    uint32_t h = H0;
+    const ui_pad_t *p = &v->s->pad;
+    HV(h, p->valid); HV(h, p->jx); HV(h, p->jy); HV(h, p->lt); HV(h, p->rt);
+    return h;
+}
+
 typedef struct {
     int x, y, w, h;
     gfx_color_t bg;
@@ -644,6 +859,31 @@ static const widget_t WIDGETS_P[] = {
     {   0, 284, 240, 17, C_PANEL, draw_sd2,    sig_sd2    },
     {   0, 301, 240, 19, C_PANEL, draw_sd3,    sig_sd3    },
 };
+
+/* Controller view: the status bar, then the controller, one widget per group */
+static const widget_t WIDGETS_C[] = {
+    {   0,   0, 320, 24, C_PANEL, draw_status,       sig_status       },
+    {   0,  24, 320, 22, C_BG,    draw_pad_title,    sig_pad_title    },
+    {   0,  46, 320, 18, C_BG,    draw_pad_triggers, sig_pad_triggers },
+    {  26,  66,  88, 88, C_BG,    draw_pad_stick,    sig_pad_stick    },
+    { 120,  64,  80, 74, C_BG,    draw_pad_stick2,   sig_pad_stick2   },
+    { 200,  66, 100, 120, C_BG,   draw_pad_buttons,  sig_pad_buttons  },
+    {  40, 160, 150, 58, C_BG,    draw_pad_dpad,     sig_pad_dpad     },
+    { 110, 222, 210, 18, C_BG,    draw_pad_numbers,  sig_pad_numbers  },
+};
+static const widget_t WIDGETS_CP[] = {
+    {   0,   0, 240, 24, C_PANEL, draw_status,       sig_status       },
+    {   0,  24, 240, 26, C_BG,    draw_pad_title,    sig_pad_title    },
+    {   0,  50, 240, 22, C_BG,    draw_pad_triggers, sig_pad_triggers },
+    {  20,  78,  90, 88, C_BG,    draw_pad_stick,    sig_pad_stick    },
+    { 126,  78, 106, 110, C_BG,   draw_pad_buttons,  sig_pad_buttons  },
+    {  30, 190, 110, 60, C_BG,    draw_pad_dpad,     sig_pad_dpad     },
+    { 140, 200,  80, 80, C_BG,    draw_pad_stick2,   sig_pad_stick2   },
+    {   0, 282, 240, 22, C_BG,    draw_pad_numbers,  sig_pad_numbers  },
+};
+_Static_assert(sizeof(WIDGETS_C) / sizeof(WIDGETS_C[0]) <= DW_UI_WIDGETS, "widget table too big");
+_Static_assert(sizeof(WIDGETS_CP) / sizeof(WIDGETS_CP[0]) <= DW_UI_WIDGETS, "widget table too big");
+
 _Static_assert(sizeof(WIDGETS) / sizeof(WIDGETS[0]) <= DW_UI_WIDGETS, "widget table too big");
 _Static_assert(sizeof(WIDGETS_P) / sizeof(WIDGETS_P[0]) <= DW_UI_WIDGETS, "widget table too big");
 
@@ -662,6 +902,14 @@ void dw_ui_init(dw_ui_t *ui, const dw_ui_sink_t *sink)
 void dw_ui_set_portrait(dw_ui_t *ui, bool portrait)
 {
     ui->portrait = portrait;
+    dw_ui_invalidate(ui);
+}
+
+void dw_ui_set_controller_view(dw_ui_t *ui, bool on)
+{
+    if (ui->controller_view == on)
+        return;
+    ui->controller_view = on;
     dw_ui_invalidate(ui);
 }
 
@@ -687,13 +935,27 @@ static void paint_background(dw_ui_t *ui, int x, int y, int w, int h, gfx_color_
 
 int dw_ui_task(dw_ui_t *ui, uint32_t now_ms, int max_widgets)
 {
-    const widget_t *table = ui->portrait ? WIDGETS_P : WIDGETS;
-    const int n_widgets = ui->portrait ? (int)(sizeof(WIDGETS_P) / sizeof(WIDGETS_P[0]))
-                                       : (int)(sizeof(WIDGETS) / sizeof(WIDGETS[0]));
+    const widget_t *table;
+    int n_widgets;
+    if (ui->controller_view)
+    {
+        table = ui->portrait ? WIDGETS_CP : WIDGETS_C;
+        n_widgets = ui->portrait ? (int)(sizeof(WIDGETS_CP) / sizeof(WIDGETS_CP[0]))
+                                 : (int)(sizeof(WIDGETS_C) / sizeof(WIDGETS_C[0]));
+    }
+    else
+    {
+        table = ui->portrait ? WIDGETS_P : WIDGETS;
+        n_widgets = ui->portrait ? (int)(sizeof(WIDGETS_P) / sizeof(WIDGETS_P[0]))
+                                 : (int)(sizeof(WIDGETS) / sizeof(WIDGETS[0]));
+    }
     LL = ui->portrait ? LAYOUT_PORTRAIT : LAYOUT_LANDSCAPE;
+    PL = ui->portrait ? PAD_PORTRAIT : PAD_LANDSCAPE;
     if (!ui->chrome_drawn)
     {
-        if (ui->portrait)
+        if (ui->controller_view)                    /* everything under the status bar, between the widgets */
+            paint_background(ui, 0, 24, LL.w, ui->portrait ? 296 : 216, C_BG);
+        else if (ui->portrait)
             paint_background(ui, 0, 80, 240, 185, C_BG);
         else
             paint_background(ui, 0, 80, 320, 104, C_BG);

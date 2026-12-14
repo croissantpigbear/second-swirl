@@ -113,9 +113,20 @@ void dw_screen_init(void)
     }
 }
 
+/* The screen button: the main screen or the controller view. The receiver streams the controller state only while
+ * the controller view is showing. */
+static void toggle_view(void)
+{
+    if (!s_ok)
+        return;
+    bool on = !s_tft.ui.controller_view;
+    dw_link_set_pad_stream(on);
+    dw_ui_set_controller_view(&s_tft.ui, on);
+}
+
 void dw_screen_task(void)
 {
-    button_task(NULL);          /* one screen shows everything: only the bank buttons do something */
+    button_task(toggle_view);
     if (!s_ok)
         return;
     static bool linked;

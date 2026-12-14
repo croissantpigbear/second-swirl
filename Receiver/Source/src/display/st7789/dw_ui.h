@@ -84,6 +84,27 @@ typedef struct {
     uint32_t     saved_at_ms;       /* controller-side time of the last completed save */
 } ui_sd_t;
 
+/* The controller state the receiver is sending the Dreamcast, for the controller view (the mirror). Bits as the Maple
+ * controller's (and the link's DW_LINK_BTN_*), but 1 = held. */
+#define UI_PAD_C      (1u << 0)
+#define UI_PAD_B      (1u << 1)
+#define UI_PAD_A      (1u << 2)
+#define UI_PAD_START  (1u << 3)
+#define UI_PAD_UP     (1u << 4)
+#define UI_PAD_DOWN   (1u << 5)
+#define UI_PAD_LEFT   (1u << 6)
+#define UI_PAD_RIGHT  (1u << 7)
+#define UI_PAD_Z      (1u << 8)
+#define UI_PAD_Y      (1u << 9)
+#define UI_PAD_X      (1u << 10)
+
+typedef struct {
+    bool     valid;                 /* false until the first state arrives: "waiting for the receiver" */
+    uint16_t held;                  /* UI_PAD_* */
+    uint8_t  lt, rt;                /* triggers, 0 released .. 255 full */
+    uint8_t  jx, jy, j2x, j2y;      /* sticks, 128 = centre, 0 = left / up */
+} ui_pad_t;
+
 typedef struct {
     ui_status_t status;
     ui_game_t   game;
@@ -91,6 +112,7 @@ typedef struct {
     ui_maple_t  maple;
     ui_link_t   link;
     ui_sd_t     sd;
+    ui_pad_t    pad;                /* the controller view only */
 } dw_ui_state_t;
 
 /** Where finished rectangles go. */
@@ -111,12 +133,16 @@ typedef struct {
     bool          drawn[DW_UI_WIDGETS];
     bool          chrome_drawn;
     bool          portrait;         /* 240x320 layout (dw_ui_set_portrait); default 320x240 */
+    bool          controller_view;  /* the controller view in place of the main screen (dw_ui_set_controller_view) */
 } dw_ui_t;
 
 void dw_ui_init(dw_ui_t *ui, const dw_ui_sink_t *sink);
 
 /** Use the 240x320 portrait layout (true) or the 320x240 landscape one (false, the default). Redraws everything. */
 void dw_ui_set_portrait(dw_ui_t *ui, bool portrait);
+
+/** Show the controller view (true) or the main screen (false). Redraws everything. The status bar stays. */
+void dw_ui_set_controller_view(dw_ui_t *ui, bool on);
 
 /** Force everything to be redrawn on the next task. */
 void dw_ui_invalidate(dw_ui_t *ui);

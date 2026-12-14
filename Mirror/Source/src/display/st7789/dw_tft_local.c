@@ -144,6 +144,21 @@ void dw_tft_collect_local(dw_tft_t *t)
         s->status.name[0] = s->status.detail[0] = '\0';
 
     collect_receiver(s);
+
+    /* The controller view: what the receiver is sending the Dreamcast (streamed only while that view is showing) */
+    dw_link_pad_t lp;
+    ui_pad_t *pd = &s->pad;
+    if (dw_link_pad(&lp))
+    {
+        pd->valid = true;
+        pd->held = (uint16_t)(~lp.buttons & (DW_LINK_BTN_C | DW_LINK_BTN_B | DW_LINK_BTN_A | DW_LINK_BTN_START |
+                                             DW_LINK_BTN_UP | DW_LINK_BTN_DOWN | DW_LINK_BTN_LEFT | DW_LINK_BTN_RIGHT |
+                                             DW_LINK_BTN_Z | DW_LINK_BTN_Y | DW_LINK_BTN_X));
+        pd->lt = lp.left_trigger;  pd->rt = lp.right_trigger;
+        pd->jx = lp.joy_x;  pd->jy = lp.joy_y;  pd->j2x = lp.joy2_x;  pd->j2y = lp.joy2_y;
+    }
+    else
+        pd->valid = false;
     int32_t lat = dw_link_latency_ms();     /* round trip to the receiver and back */
     s->link.latency_ms = (int16_t)(lat < 0 ? -1 : lat < 9999 ? lat : 9999);
 }

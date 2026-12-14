@@ -336,6 +336,20 @@ static void test_end_to_end(void)
     deliver();
     run(300);
     shot("shots/9_controller_view_readme.pgm");
+    /* the colour screen's controller view gets the same state */
+    {
+        static dw_tft_t ct;
+        memset(&ct, 0, sizeof(ct));
+        dw_tft_collect_local(&ct);
+        const ui_pad_t *pd = &dw_tft_state(&ct)->pad;
+        CHECK(pd->valid && pd->held == (UI_PAD_A | UI_PAD_RIGHT));
+        CHECK(pd->jx == 200 && pd->jy == 60 && pd->lt == 0 && pd->rt == 170 && pd->j2x == 128);
+        dw_link_set_pad_stream(false);                          /* the view closed: no state any more */
+        dw_tft_collect_local(&ct);
+        CHECK(!dw_tft_state(&ct)->pad.valid);
+        dw_link_set_pad_stream(true);
+        controller_radio();
+    }
     power_ok = false; dw_battery_init();
     g_cs.buttons = (uint16_t)(DC_BUTTONS_RELEASED & ~(DC_BTN_A | DC_BTN_Z));
     g_cs.joy_x = 255; g_cs.joy_y = 128; g_cs.left_trigger = 255; g_cs.right_trigger = 0;
