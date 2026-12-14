@@ -27,7 +27,7 @@ anything, in the order you assemble them, and the latches sit in their recesses.
 
 Where things are (you, facing the screen)
 -----------------------------------------
-  Front    The screen, portrait, pins at the TOP: second-swirl-mirror-st7789-portrait.uf2.
+  Front    The screen, portrait, pins at the TOP: second-swirl-mirror-st7789-portrait-charger.uf2.
   Top      Three buttons, marked - o +: bank - (GP8), screen (GP6), bank + (GP7).
   Right    The charging USB-C (the charger board's own socket) high up, under the top, so the cable clears R1 and
            R2; the power switch near the bottom.
@@ -94,7 +94,8 @@ Wiring additions for this case
 
 Putting it together
 -------------------
- 1. Wire and test everything on the bench first (Mirror wiring.html), with long enough wires (8-10 cm) to take the
+ 1. Wire and test everything on the bench first (Mirror wiring ST7789 charger.html: the battery to VSYS, pin 39,
+    through the Schottky diode, never to VBUS, pin 40), with long enough wires (8-10 cm) to take the
     back plate off with the Pico on it.
  2. Screen FIRST (it passes over everything else on its way in): glass into the pocket behind the window, pins at the
     TOP, four M2 x 5 screws through its holes into the posts.

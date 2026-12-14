@@ -140,9 +140,11 @@ Full diagrams with every connection, as web pages (the same pages are in each un
 
 ![Receiver wiring: Pico 2 W, SSD1306 OLED, microSD breakout, GP22 button, Schottky diode and the Dreamcast controller plug](docs/images/receiver-wiring-oled.png)
 
-**Mirror with a charger board** ([Mirror wiring.html](https://croissantpigbear.github.io/second-swirl/Mirror/Mirror%20wiring.html)). Dashed parts are optional:
+**Mirror with the colour screen and a charger board**, for the charger-board case ([Mirror wiring ST7789 charger.html](https://croissantpigbear.github.io/second-swirl/Mirror/Mirror%20wiring%20ST7789%20charger.html)). The battery goes to VSYS (pin 39) through the Schottky diode, never to VBUS (pin 40):
 
-![Mirror wiring: Pico 2 W with an OLED or ST7789 screen, three buttons, TP4056 charger, switch, Schottky diode, LiPo, optional fuel gauge and USB-C charge-through](docs/images/mirror-wiring-charger.png)
+![Mirror wiring: Pico 2 W, ST7789 screen, three buttons, TP4056 charger, switch and Schottky diode to VSYS, LiPo, and the USB-C plug to the pad](docs/images/mirror-wiring-st7789-charger.png)
+
+The same with the OLED, or with the optional fuel gauge: [Mirror wiring.html](https://croissantpigbear.github.io/second-swirl/Mirror/Mirror%20wiring.html).
 
 ## Bill of materials
 
