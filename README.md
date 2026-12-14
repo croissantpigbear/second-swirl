@@ -53,6 +53,44 @@ The mirror's OLED also has a controller view (the screen button switches to it):
 Dreamcast right now, with the triggers, stick, d-pad and buttons, and the mirror's own battery. It's a quick way to
 check a pad.
 
+## Buttons
+
+### On the receiver: GP22
+
+| Press | What it does |
+|---|---|
+| Hold while powering on | Opens the Wi-Fi settings page instead of the normal receiver: join the open network **SecondSwirl** and browse to http://192.168.7.1. |
+| Tap (under 1 s) | Searches for new pads for 60 s, so you can pair one while another is connected. The LED blinks twice. |
+| Hold 3 s | Forgets every Bluetooth pairing (pads and the mirror). The LED flashes three long times. |
+
+Letting go between 1 and 3 s does nothing. More detail in [GP22 button.md](Receiver/GP22%20button.md).
+
+### On the mirror
+
+| Button | What it does |
+|---|---|
+| **o** (screen, GP6) | OLED: switches between the receiver view and the controller view. Does nothing on the colour screen, which shows everything at once. |
+| **+** (bank +, GP7) | The next VMU bank, one per press. |
+| **-** (bank -, GP8) | The previous VMU bank. |
+| LiPo SHIM button (the tab on top of the case) | Switches the mirror on and off. It charges either way. On the charger-board build, the slide switch does this. |
+
+### Combinations on your pad
+
+Hold **SELECT** (Create on a PS5 pad, Share on PS4, View on Xbox) and press:
+
+| Combination | What it does |
+|---|---|
+| SELECT + R1 | Next VMU bank (one per press; quick presses keep stepping). |
+| SELECT + L1 | Previous VMU bank. |
+| SELECT + R2 | Unplugs the VMU and rumble pack for a moment and plugs them back in, for a game that has stopped seeing them. The receiver also does this by itself when it notices. |
+| SELECT + A | Standard mode (the default): the left stick is the analog stick, the right stick works as the d-pad. |
+| SELECT + B | Dual analog: both sticks, for the few games that read a second analog stick. |
+| SELECT + X | Twin stick: the same two-stick layout. |
+| SELECT + Y | Fight stick: the sticks do nothing, only the d-pad and buttons. |
+| SELECT + L2 | Racing: the left stick steers (left and right only). |
+
+A game's own settings saved on the settings page can fix its mode; that overrides these combinations for that game.
+
 ## Wiring
 
 Full diagrams with every connection are in the HTML pages in each unit's folder (they open in any browser).
