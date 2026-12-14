@@ -77,12 +77,8 @@ restarts by itself when the copy finishes.
 4. Switch the mirror on. It pairs with the receiver by itself and then shows its screen. If a pad is already
    connected, tap the receiver's GP22 button first, so the receiver searches for 60 seconds.
 
-Both remember their pairings, so after this everything reconnects on its own.
-
-Upgrading from the earlier "Dreamwave" and "MapleSyrup" builds: pairings are kept, and the receiver still recognises a
-mirror with the old firmware. The mirror's Bluetooth name is now "Second Swirl Mirror" and the receiver's Wi-Fi
-settings network is now "SecondSwirl". If something will not reconnect, hold GP22 for 3 s to clear the receiver's
-pairings and pair again.
+Both remember their pairings, so after this everything reconnects on its own. If something will not reconnect, hold
+GP22 for 3 s to clear the receiver's pairings and pair again.
 
 ## Where it came from
 
