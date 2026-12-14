@@ -107,6 +107,22 @@ Hold **SELECT** (Create on a PS5 pad, Share on PS4, View on Xbox) and press:
 
 A game's own settings saved on the settings page can fix its mode; that overrides these combinations for that game.
 
+## Game fixes
+
+**Sonic Adventure and Sonic Adventure 2** have a bug in their own stick dead zone. Once the stick is pushed past a
+small amount, the game pulls both axes 12 (out of 127) towards the centre, and it counts an exactly centred axis as
+positive, so that axis ends up at -12. Push straight forward and the game sees forward and a little to the left:
+a few degrees at full push, nearly a right angle at a light push. When either game is started from openMenu, the
+receiver recognises it by its title (any region) and sends each stick axis pushed out by that same 12. The game's own
+subtraction then lands on where your stick really is. Every other game gets the stick unchanged.
+
+Because the mirror's controller view shows what's sent to the Dreamcast, in these games it shows the stick's resting
+value as 140 instead of 128, and the stick dot stays orange even when you're not touching it. That's the fix working.
+
+**Windows CE games** (Resident Evil 2 and others) stop using the VMU and rumble pack for good if a single message to
+them goes unanswered. Whenever the receiver notices it missed messages from the console, it unplugs both for about a
+third of a second and plugs them back in, so the game finds them again. SELECT + R2 does the same by hand.
+
 ## Wiring
 
 Full diagrams with every connection are in the HTML pages in each unit's folder (they open in any browser).
