@@ -126,21 +126,21 @@ third of a second and plugs them back in, so the game finds them again. SELECT +
 
 ## Wiring
 
-Full diagrams with every connection are in the HTML pages in each unit's folder (they open in any browser).
+Full diagrams with every connection, as web pages (the same pages are in each unit's folder):
 
-**Receiver with the ST7789 screen** ([Receiver wiring ST7789.html](Receiver/Receiver%20wiring%20ST7789.html)):
+**Receiver with the ST7789 screen** ([Receiver wiring ST7789.html](https://croissantpigbear.github.io/second-swirl/Receiver/Receiver%20wiring%20ST7789.html)):
 
 ![Receiver wiring: Pico 2 W, ST7789 screen, microSD breakout, GP22 button, Schottky diode and the Dreamcast controller plug](docs/images/receiver-wiring-st7789.png)
 
-**Mirror with Pimoroni's LiPo SHIM** ([Mirror wiring LiPo SHIM.html](Mirror/Mirror%20wiring%20LiPo%20SHIM.html)):
+**Mirror with Pimoroni's LiPo SHIM** ([Mirror wiring LiPo SHIM.html](https://croissantpigbear.github.io/second-swirl/Mirror/Mirror%20wiring%20LiPo%20SHIM.html)):
 
 ![Mirror wiring: Pico 2 W with the LiPo SHIM, ST7789 screen, three buttons, the USB-C plug to the pad and the Joy-Con battery](docs/images/mirror-wiring-lipo-shim.png)
 
-**Receiver with the OLED** ([Receiver wiring.html](Receiver/Receiver%20wiring.html)). Leave the OLED out for a receiver with no screen:
+**Receiver with the OLED** ([Receiver wiring.html](https://croissantpigbear.github.io/second-swirl/Receiver/Receiver%20wiring.html)). Leave the OLED out for a receiver with no screen:
 
 ![Receiver wiring: Pico 2 W, SSD1306 OLED, microSD breakout, GP22 button, Schottky diode and the Dreamcast controller plug](docs/images/receiver-wiring-oled.png)
 
-**Mirror with a charger board** ([Mirror wiring.html](Mirror/Mirror%20wiring.html)). Dashed parts are optional:
+**Mirror with a charger board** ([Mirror wiring.html](https://croissantpigbear.github.io/second-swirl/Mirror/Mirror%20wiring.html)). Dashed parts are optional:
 
 ![Mirror wiring: Pico 2 W with an OLED or ST7789 screen, three buttons, TP4056 charger, switch, Schottky diode, LiPo, optional fuel gauge and USB-C charge-through](docs/images/mirror-wiring-charger.png)
 
