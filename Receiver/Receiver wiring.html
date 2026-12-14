@@ -287,8 +287,8 @@ code { font: 13px var(--f-mono); }
 <text x="718" y="304" class="note" text-anchor="start" >e.g. 1N5817, band toward the Pico</text>
 <circle cx="640" cy="402" r="2.6" class="pin po"/><circle cx="640" cy="416" r="2.6" class="pin po"/>
 <path d="M638,403 L649,413" class="sw"/>
-<text x="576" y="366" class="modname small" text-anchor="start" >Config button</text>
-<text x="576" y="444" class="note" text-anchor="start" >hold at power-on</text>
+<text x="576" y="366" class="modname small" text-anchor="start" >GP22 button</text>
+<text x="576" y="444" class="note" text-anchor="start" >pairing · settings</text>
 <text x="576" y="382" class="note" text-anchor="start" >optional</text>
 </svg>    </div>
     <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used · hollow pads: optional</span><span>Wires that cross without a dot are not joined</span></div>
@@ -371,6 +371,10 @@ code { font: 13px var(--f-mono); }
       <div class="check sheet">
         <h3>3.3 V or 5 V SD breakout</h3>
         <p>A plain 3.3 V breakout goes to 3V3 OUT, as drawn. If yours has its own regulator and level-shifter chip and is marked 5 V, power it from VSYS instead. Its signal pins still connect as shown.</p>
+      </div>
+      <div class="check sheet">
+        <h3>No screen</h3>
+        <p>The receiver works without one: leave the OLED out and flash <code>second-swirl-receiver-oled.uf2</code> anyway. The printed case for that build is in <code>Enclosure/No screen (27 wide)</code>.</p>
       </div>
       <div class="check sheet">
         <h3>Screen type and address</h3>

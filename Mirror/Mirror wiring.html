@@ -109,7 +109,7 @@ code { font: 13px var(--f-mono); }
   <header>
     <div class="eyebrow">Second Swirl · mirror · Pico 2 W</div>
     <h1>Second Swirl Mirror Wiring</h1>
-    <p class="lede">The mirror: a VMU screen that sits on your PS5 pad. A Pico 2 W running the Second Swirl mirror firmware, a screen, three buttons (screen view, bank +, bank −) and its own LiPo battery. A fuel gauge reports the charge, and a USB-C plug on the bottom locates the unit on the pad.</p>
+    <p class="lede">The mirror: a VMU screen that sits on your PS5 pad. A Pico 2 W running the Second Swirl mirror firmware, a screen, three buttons (screen view, bank +, bank −) and its own LiPo battery. The firmware reads the charge from the Pico's VSYS, or from a MAX17048 fuel gauge if you fit one (optional), and a USB-C plug on the bottom locates the unit on the pad.</p>
   </header>
 
   <section class="sheet" aria-label="Wiring diagram">
@@ -388,11 +388,11 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--scl)"></span>7</td><td class="gpio">GP5 · I2C0 SCL</td><td>SCL</td><td class="why">Check your module's header order; many are VCC, GND, SCL, SDA</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Buttons</th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>9</td><td class="gpio">GP6</td><td>Screen button, other leg to GND</td><td class="why">Tap: switch between the receiver view and the controller view</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>9</td><td class="gpio">GP6</td><td>Screen button, other leg to GND</td><td class="why">Tap: switch between the main view and the controller view (either screen)</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>10</td><td class="gpio">GP7</td><td>Bank + button, other leg to GND</td><td class="why">The receiver moves to the next VMU bank, one per press</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>11</td><td class="gpio">GP8</td><td>Bank − button, other leg to GND</td><td class="why">The previous VMU bank. No resistors: the Pico's pull-ups are used. All three share one ground wire</td></tr>
 
-          <tr><th colspan="4" scope="rowgroup">ST7789 screen · second-swirl-mirror-st7789.uf2</th></tr>
+          <tr><th colspan="4" scope="rowgroup">ST7789 screen · second-swirl-mirror-st7789-portrait-charger.uf2 in the printed case (pins at the top); second-swirl-mirror-st7789.uf2 lying flat</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">3.3 V. Confirm with the seller before trying 5 V</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>13</td><td class="gpio">GND</td><td>GND</td><td class="why"></td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--sck)"></span>14</td><td class="gpio">GP10 · SPI1 SCK</td><td>SCL</td><td class="why">SPI clock, despite the I2C-style label</td></tr>
@@ -447,7 +447,7 @@ code { font: 13px var(--f-mono); }
       </div>
       <div class="check sheet">
         <h3>Button without a screen</h3>
-        <p>The button works with any build. With no screen, only the hold does something: the receiver moves to the next VMU bank.</p>
+        <p>With no screen, the screen button (GP6) does nothing; bank + and bank − still step the receiver's VMU bank.</p>
       </div>
     </div>
   </section>
