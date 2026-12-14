@@ -37,6 +37,58 @@ Full diagrams with every connection are in the HTML pages in each unit's folder 
 The OLED receiver and the charger-board mirror have their own pages: [Receiver wiring.html](Receiver/Receiver%20wiring.html)
 and [Mirror wiring.html](Mirror/Mirror%20wiring.html).
 
+## Bill of materials
+
+Per unit. No prices here: [Second Swirl parts list.xlsx](Second%20Swirl%20parts%20list.xlsx) has the same parts with
+columns for prices, suppliers and what you already have, and adds up the cost.
+
+### Receiver
+
+| Qty | Part | Notes |
+|---:|---|---|
+| 1 | Raspberry Pi Pico 2 W | RP2350 with Bluetooth. The 520 KB of RAM holds the 128 KB VMU image alongside Bluetooth. |
+| 1 | Dreamcast controller plug | Harvested from a controller extension cable or a controller's lead. Wire the cable's shield to GND. |
+| 1 | Screen: 2" ST7789 TFT, GMT020-02 (320x240, SPI) | Or a 128x64 SSD1306 I2C OLED (the case is for the ST7789). |
+| 1 | microSD SPI breakout | Must accept 3.3 V logic. |
+| 1 | microSD card, FAT32 | Holds the VMU saves; a good-quality or high-endurance card. |
+| 1 | Schottky diode, 1 A (1N5817 or SS14) | The console's 5 V into VSYS without back-feeding USB. |
+| 1 | 6 mm tactile button | GP22: pairing, clearing pairings, the Wi-Fi settings page. Optional but handy. |
+| 1 | Capacitor, 100-470 µF | Optional: near VSYS, absorbs SD write current peaks. |
+| | Wire | Thin stranded wire. |
+
+### Mirror (LiPo SHIM build)
+
+| Qty | Part | Notes |
+|---:|---|---|
+| 1 | Raspberry Pi Pico 2 W | |
+| 1 | Pimoroni LiPo SHIM for Pico (PIM557) | Charging from the Pico's micro-USB, power button, battery protection. Soldered to the back of the Pico. |
+| 1 | LiPo cell, 1-cell with protection | The case fits a Nintendo Switch Joy-Con cell (51 x 24 x 5.3 mm). |
+| 1 | JST-PH 2.0 plug, 2-pin | For the cell, to fit the SHIM. Check polarity: red to +. |
+| 1 | Screen: 2" ST7789 TFT, GMT020-02 | Or a 128x64 SSD1306 I2C OLED (the case is for the ST7789). |
+| 3 | 6 mm tactile buttons, 2-pin | 6.2 mm tall with the stem: screen view, bank +, bank -. |
+| 1 | USB-C male plug breakout, 4 pads (V, D+, D-, G) | Holds the unit on the pad's port and charges the pad from the mirror's cable. Needs a 56 kΩ resistor on CC (most four-pad boards have it). |
+| | Wire | |
+
+**Charger-board build instead:** leave out the LiPo SHIM and the JST plug, and add a TP4056 USB-C charger board with
+protection (HW-373), a slide switch (body 8.7 x 4.1 mm) and a 1 A Schottky diode (1N5817 or SS14). A MAX17048 fuel
+gauge is optional; the firmware reads the battery without one.
+
+### Cases (both units)
+
+| Qty | Part | Notes |
+|---:|---|---|
+| | PETG filament | Filament printer, 0.4 mm nozzle. Print the latch test and the fit tests first. |
+| 8 | M2 x 5 self-tapping screws | Screens: 4 for the receiver, 4 for the mirror. |
+| 2 | M2 x 4 self-tapping screws | The receiver's Pico. |
+| | Epoxy | The receiver's controller plug and the mirror's USB-C plug in their pockets. |
+| | Hot glue, foam tape, insulating tape | Pico, SD board, buttons, battery. |
+| 4 | Small rubber feet | Optional, under the receiver. |
+
+### Tools
+
+Soldering iron, multimeter (check the console's lines and the battery's polarity before connecting), a USB cable for
+flashing, a 1.5 mm flat screwdriver for the case latches.
+
 ## What's here
 
 | Path | What |
