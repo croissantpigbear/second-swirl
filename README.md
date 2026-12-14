@@ -22,6 +22,37 @@ The VMU picture here is Second Swirl's own logo, which shows until a game draws 
 
 *The colour screen lying flat (landscape).*
 
+### Reading the colour screen
+
+The receiver and the mirror use the same layout. From the top:
+
+| Part | What it shows |
+|---|---|
+| **Status bar** | Bluetooth: CONNECTED, RECONNECTING, PAIRING or DISCONNECTED, with what it's connected to. The mirror shows "receiver"; the receiver shows your pad's name. The battery at the right is the **mirror's own** battery on the mirror, with a lightning bolt while USB power is in, and your **pad's** battery on the receiver. LOW appears in red below 20 %. |
+| **Now playing** | The game's title and its ID (HDR-0001 here), as openMenu passes them to the VMU. "Unknown game" when there is no ID yet. |
+| **Bank** | Which VMU bank the game is using: each game has ten (0-9), switched with the mirror's + and - buttons. The highlighted square is the bank in use; while it switches, an arrow shows the bank it's moving to. |
+| **VMU screen** | The picture the game draws on the VMU, at 3x (landscape) or 4x (portrait). The Second Swirl logo until a game draws, and whenever the link to the receiver is lost. |
+| **Maple bus** | What the receiver offers the Dreamcast: Controller, VMU and Rumble pak show OK while the console is talking to it, and "searching" while the console is off or not polling yet. |
+| **Receiver link** (mirror) | **latency**: the round trip from the mirror to the receiver and back. **reports**: how many updates a second your pad sends the receiver. **pad** (or **controller** when the screen lies flat): your pad's battery. Each shows dashes until it's known. |
+| **Pad link** (receiver) | Your pad's reports a second. |
+| **SD card** | The card's state (card ready, NO CARD, CARD ERROR), with R and W lighting up while the receiver reads or writes it. Under it, the bank and how long ago it was last saved, or a progress bar while saving. Without a card, the saves are kept in RAM only. |
+| **Power-off bar** | **SAFE TO POWER OFF** (green) once every change is on the card. **WRITING - DO NOT POWER OFF** (amber) while a save is still to be written: wait for it before switching the console off. **SAVES NOT STORED** (red) if there is no card to save to. |
+
+### Reading the OLED
+
+The 128x64 OLED shows the same essentials on one screen, the same on the receiver and on the mirror's receiver view:
+
+| Part | What it shows |
+|---|---|
+| **Left** | The VMU screen at 2x. |
+| **Pad icon** | A tick once a pad is connected; it blinks while one connects, and a cross means none. |
+| **SD card icon** | A tick when the card is fine, a dot while changes are waiting to be saved, a down arrow while writing, an up arrow while reading, a blinking ! on a card error, and a cross with no card. |
+| **BANK** | The VMU bank in use (0-9); it blinks the new number while switching. |
+
+The mirror's OLED also has a controller view (the screen button switches to it): what the receiver is sending the
+Dreamcast right now, with the triggers, stick, d-pad and buttons, and the mirror's own battery. It's a quick way to
+check a pad.
+
 ## Wiring
 
 Full diagrams with every connection are in the HTML pages in each unit's folder (they open in any browser).
