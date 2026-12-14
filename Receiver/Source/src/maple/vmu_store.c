@@ -1,0 +1,440 @@
+/**
+ * vmu_store.c
+ *
+ * See vmu_store.h for the design. Pure C; the card and the clock come in through the backend, so this is tested on a PC
+ * with real threads standing in for the two cores.
+ */
+
+#include <stdio.h>
+#include <string.h>
+
+#include "vmu_store.h"
+#include "vmu_format.h"
+
+#define ATOM_LOAD(p)        __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define ATOM_STORE(p, v)    __atomic_store_n((p), (v), __ATOMIC_RELEASE)
+
+enum { PH_IDLE = 0, PH_SWAP_WAIT, PH_FLUSH_OLD };
+enum { SW_NONE = 0, SW_POSTED = 1, SW_DONE = 2 };
+
+void vmu_store_policy_default(vmu_store_policy_t *pol)
+{
+    pol->flush_idle_ms = 2000;
+    pol->flush_max_ms = 10000;
+    pol->retry_backoff_ms = 5000;
+}
+
+uint32_t vmu_store_hash(const uint8_t *bytes, size_t len)
+{
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < len; i++)
+    {
+        h ^= bytes[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+void vmu_store_filename(uint32_t game_hash, uint8_t bank, char *out, size_t n)
+{
+    if (game_hash == 0)
+        snprintf(out, n, "vmu_%c.bin", 'a' + (bank % VMU_STORE_BANKS));
+    else
+        snprintf(out, n, "%08lX.V%u", (unsigned long)game_hash, (unsigned)(bank % VMU_STORE_BANKS));
+}
+
+void vmu_store_path(const char *dir, uint32_t game_hash, uint8_t bank, char *out, size_t n)
+{
+    if (dir && dir[0] && game_hash != 0)
+        snprintf(out, n, "%s/bank%u.bin", dir, (unsigned)(bank % VMU_STORE_BANKS));
+    else
+        vmu_store_filename(game_hash, bank, out, n);
+}
+
+void vmu_store_init(vmu_store_t *s, const vmu_store_backend_t *be, const vmu_store_policy_t *pol, uint8_t *buf_a, uint8_t *buf_b)
+{
+    memset(s, 0, sizeof(*s));
+    s->be = *be;
+    if (pol)
+        s->pol = *pol;
+    else
+        vmu_store_policy_default(&s->pol);
+    s->buf[0] = buf_a;
+    s->buf[1] = buf_b;
+    vmu_format(buf_a);                                       /* a formatted, empty VMU until a bank is loaded */
+    memset(buf_b, 0xFF, VMU_STORE_IMAGE_SIZE);
+    s->live = buf_a;
+    s->stage = buf_b;
+    s->bank_req = -1;
+    s->swap_ptr = NULL;
+    s->retired = NULL;
+}
+
+/* ---------------------------------------------------------------- [core0] */
+
+void vmu_store_commit_begin(vmu_store_t *s)
+{
+    __atomic_fetch_add(&s->gen, 1, __ATOMIC_ACQ_REL);       /* odd: a copy is in progress */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+}
+
+void vmu_store_commit_end(vmu_store_t *s)
+{
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    __atomic_fetch_add(&s->gen, 1, __ATOMIC_RELEASE);        /* even again */
+    uint32_t now = s->be.now_ms();
+    if (!ATOM_LOAD(&s->dirty))
+        ATOM_STORE(&s->first_dirty_ms, now);
+    ATOM_STORE(&s->last_commit_ms, now);
+    ATOM_STORE(&s->dirty, 1u);
+}
+
+void vmu_store_note_game_id(vmu_store_t *s, const uint8_t *bytes, size_t len)
+{
+    if (len > VMU_STORE_GAMEID_MAX)
+        len = VMU_STORE_GAMEID_MAX;
+    __atomic_fetch_add(&s->gid_seq, 1, __ATOMIC_ACQ_REL);    /* odd: being written */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    memcpy(s->gid_bytes, bytes, len);
+    s->gid_len = (uint32_t)len;
+    s->gid_named = 0;
+    s->gid_title_len = 0;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    __atomic_fetch_add(&s->gid_seq, 1, __ATOMIC_RELEASE);    /* even: published */
+}
+
+void vmu_store_note_game(vmu_store_t *s, const uint8_t *id, size_t id_len, const char *title, size_t title_len)
+{
+    if (id_len > VMU_STORE_GAMEID_MAX)
+        id_len = VMU_STORE_GAMEID_MAX;
+    if (title_len > VMU_STORE_TITLE_MAX)
+        title_len = VMU_STORE_TITLE_MAX;
+    __atomic_fetch_add(&s->gid_seq, 1, __ATOMIC_ACQ_REL);    /* odd: being written */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    memcpy(s->gid_bytes, id, id_len);
+    s->gid_len = (uint32_t)id_len;
+    if (title_len)
+        memcpy(s->gid_title, title, title_len);
+    s->gid_title_len = (uint32_t)title_len;
+    s->gid_named = 1;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    __atomic_fetch_add(&s->gid_seq, 1, __ATOMIC_RELEASE);    /* even: published */
+}
+
+uint8_t *vmu_store_poll_swap(vmu_store_t *s, bool write_in_progress)
+{
+    if (ATOM_LOAD(&s->swap_state) != SW_POSTED || write_in_progress)
+        return NULL;
+
+    uint8_t *old = s->live;
+    /* Whatever is dirty belongs to the image we are retiring; the incoming image is clean as loaded */
+    s->retired_dirty = __atomic_exchange_n(&s->dirty, 0u, __ATOMIC_ACQ_REL);
+    s->live = s->swap_ptr;
+    s->live_game = s->swap_game;
+    s->live_bank = s->swap_bank;
+    s->retired = old;
+    ATOM_STORE(&s->swap_state, SW_DONE);
+    return s->live;
+}
+
+void vmu_store_set_maple_running(vmu_store_t *s, bool running)
+{
+    ATOM_STORE(&s->maple_running, running ? 1u : 0u);
+}
+
+/* ---------------------------------------------------------------- any core */
+
+void vmu_store_request_bank(vmu_store_t *s, uint8_t bank)
+{
+    if (bank < VMU_STORE_BANKS)
+        __atomic_store_n(&s->bank_req, (int32_t)bank, __ATOMIC_RELEASE);
+}
+
+void vmu_store_get_live(const vmu_store_t *s, uint32_t *game_hash, uint8_t *bank)
+{
+    if (game_hash) *game_hash = s->live_game;
+    if (bank) *bank = (uint8_t)s->live_bank;
+}
+
+const char *vmu_store_game_dir(const vmu_store_t *s)
+{
+    return s->cur_dir;
+}
+
+vmu_store_status_t vmu_store_status(const vmu_store_t *s)
+{
+    vmu_store_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.bank = (uint8_t)s->live_bank;
+    st.game_hash = s->live_game;
+    st.sd_available = s->sd;
+    st.dirty = s->dirty != 0;
+    st.busy = s->phase != PH_IDLE;
+    st.switching = s->phase == PH_SWAP_WAIT;
+    st.next_bank = (uint8_t)s->tgt_bank;
+    st.sd_error = s->sd_error;
+    st.saved_known = s->saved_known;
+    st.saved_at_ms = s->saved_at_ms;
+    st.saves = s->saves;
+    st.loads = s->loads;
+    st.failures = s->failures;
+    return st;
+}
+
+/* ---------------------------------------------------------------- [core1] */
+
+#ifdef VMU_STORE_TEST_HOOKS
+/* Test builds copy in 256-byte chunks and call a hook between them, so a test can land a "console write" in the middle of a
+ * snapshot deterministically. Production builds use a single memcpy. */
+void (*vmu_store_hook_copy)(size_t offset);
+static void copy_image(uint8_t *dst, const uint8_t *src)
+{
+    for (size_t off = 0; off < VMU_STORE_IMAGE_SIZE; off += 256)
+    {
+        memcpy(dst + off, src + off, 256);
+        if (vmu_store_hook_copy)
+            vmu_store_hook_copy(off);
+    }
+}
+#else
+static void copy_image(uint8_t *dst, const uint8_t *src) { memcpy(dst, src, VMU_STORE_IMAGE_SIZE); }
+#endif
+
+/* Read the live image consistently, retrying if the Maple core wrote a block meanwhile. */
+static bool snapshot(vmu_store_t *s, uint8_t *dst)
+{
+    for (int tries = 0; tries < 8; tries++)
+    {
+        uint32_t g1 = ATOM_LOAD(&s->gen);
+        if (g1 & 1u)
+            continue;                                        /* a block copy is in flight: it takes microseconds */
+        copy_image(dst, s->live);
+        __atomic_thread_fence(__ATOMIC_ACQUIRE);
+        if (__atomic_load_n(&s->gen, __ATOMIC_RELAXED) == g1)
+            return true;
+    }
+    return false;
+}
+
+static void load_image(vmu_store_t *s, uint8_t *dst, const char *dir, uint32_t game, uint8_t bank)
+{
+    char name[VMU_STORE_NAME_MAX];
+    vmu_store_path(dir, game, bank, name, sizeof(name));
+    bool ok = s->be.load(dst, name);
+    if (!ok || vmu_is_blank(dst))
+        vmu_format(dst);         /* a new bank, or a file written out blank by the original vmu_load(): a formatted, empty VMU.
+                                  * Not marked dirty: it reaches the card with the console's first save to it. */
+    s->loads++;
+}
+
+/* Put the staged image up for the Maple core to adopt (or adopt it ourselves if the Maple core is not running yet). */
+static void begin_switch(vmu_store_t *s, bool discard_old)
+{
+    s->tgt_game = s->want_game;
+    s->tgt_bank = s->want_bank;
+    s->old_game = s->cur_game;
+    s->old_bank = s->cur_bank;
+    memcpy(s->tgt_dir, s->want_dir, sizeof(s->tgt_dir));
+    memcpy(s->old_dir, s->cur_dir, sizeof(s->old_dir));
+
+    if (s->sd)
+        load_image(s, s->stage, s->tgt_dir, s->tgt_game, (uint8_t)s->tgt_bank);
+    else
+        vmu_format(s->stage);                                /* no card: an empty VMU that lives in RAM */
+
+    s->discard_old_flag = discard_old;
+    s->swap_ptr = s->stage;
+    s->swap_game = s->tgt_game;
+    s->swap_bank = s->tgt_bank;
+    s->stage = NULL;                                         /* it is the live image's now (or will be) */
+
+    if (!ATOM_LOAD(&s->maple_running))
+    {
+        uint8_t *old = s->live;
+        s->retired_dirty = __atomic_exchange_n(&s->dirty, 0u, __ATOMIC_ACQ_REL);
+        s->live = s->swap_ptr;
+        s->live_game = s->swap_game;
+        s->live_bank = s->swap_bank;
+        s->retired = old;
+        ATOM_STORE(&s->swap_state, SW_DONE);
+    }
+    else
+    {
+        ATOM_STORE(&s->swap_state, SW_POSTED);
+    }
+    s->phase = PH_SWAP_WAIT;
+}
+
+#ifdef VMU_STORE_TEST_HOOKS
+void (*vmu_store_hook_gameid)(void);        /* test hook: called after the mailbox bytes were copied */
+#endif
+
+static bool read_game_id(vmu_store_t *s, uint8_t *out, size_t *len, char *title, size_t *title_len, bool *named)
+{
+    uint32_t q1 = ATOM_LOAD(&s->gid_seq);
+    if ((q1 & 1u) || q1 == s->gid_seen_seq)
+        return false;
+    size_t n = s->gid_len;
+    if (n > VMU_STORE_GAMEID_MAX)
+        n = VMU_STORE_GAMEID_MAX;
+    memcpy(out, s->gid_bytes, n);
+    size_t tn = s->gid_title_len;
+    if (tn > VMU_STORE_TITLE_MAX)
+        tn = VMU_STORE_TITLE_MAX;
+    memcpy(title, s->gid_title, tn);
+    bool nm = s->gid_named != 0;
+#ifdef VMU_STORE_TEST_HOOKS
+    if (vmu_store_hook_gameid)
+        vmu_store_hook_gameid();
+#endif
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    if (__atomic_load_n(&s->gid_seq, __ATOMIC_RELAXED) != q1)
+        return false;                                        /* rewritten while we read: next tick */
+    s->gid_seen_seq = q1;
+    *len = n;
+    *title_len = tn;
+    *named = nm;
+    return true;
+}
+
+static bool flush_due(const vmu_store_t *s, uint32_t now)
+{
+    if (!ATOM_LOAD(&s->dirty))
+        return false;
+    uint32_t idle = now - ATOM_LOAD(&s->last_commit_ms);
+    uint32_t age = now - ATOM_LOAD(&s->first_dirty_ms);
+    return idle >= s->pol.flush_idle_ms || age >= s->pol.flush_max_ms;
+}
+
+static void do_flush(vmu_store_t *s, uint32_t now)
+{
+    /* Clear the flag BEFORE the snapshot: a write that lands after this sets it again, so it is never lost. */
+    __atomic_exchange_n(&s->dirty, 0u, __ATOMIC_ACQ_REL);
+    if (!snapshot(s, s->stage))
+    {
+        ATOM_STORE(&s->dirty, 1u);                           /* writes kept interrupting: try again next tick */
+        return;
+    }
+    char name[VMU_STORE_NAME_MAX];
+    vmu_store_path(s->cur_dir, s->cur_game, (uint8_t)s->cur_bank, name, sizeof(name));
+    if (s->be.save(s->stage, name))
+    {
+        s->saves++;
+        s->saved_known = true;
+        s->saved_at_ms = now;
+        s->sd_error = false;
+    }
+    else
+    {
+        s->failures++;
+        s->sd_error = true;
+        ATOM_STORE(&s->dirty, 1u);                           /* nothing is lost: still dirty, retry after a pause */
+        s->backoff_until = now + s->pol.retry_backoff_ms;
+    }
+}
+
+void vmu_store_attach_sd(vmu_store_t *s, bool available)
+{
+    s->sd = available;
+    if (!available)
+        return;
+    if (!ATOM_LOAD(&s->maple_running))
+    {
+        /* The console is not polling yet, so loading straight into the live image is safe */
+        load_image(s, s->live, s->cur_dir, s->cur_game, (uint8_t)s->cur_bank);
+    }
+    else
+    {
+        s->starting = true;                                  /* reload through the normal swap when the service next runs */
+    }
+}
+
+void vmu_store_service(vmu_store_t *s)
+{
+    uint32_t now = s->be.now_ms();
+
+    if (s->phase == PH_SWAP_WAIT)
+    {
+        if (ATOM_LOAD(&s->swap_state) != SW_DONE)
+            return;                                          /* the Maple core has not had a gap between frames yet */
+        s->stage = s->retired;                               /* the old image is ours now */
+        s->cur_game = s->tgt_game;
+        s->cur_bank = s->tgt_bank;
+        memcpy(s->cur_dir, s->tgt_dir, sizeof(s->cur_dir));
+        ATOM_STORE(&s->swap_state, SW_NONE);
+        if (s->retired_dirty && s->sd && !s->discard_old_flag)
+            s->phase = PH_FLUSH_OLD;
+        else
+            s->phase = PH_IDLE;
+        return;
+    }
+
+    if (s->phase == PH_FLUSH_OLD)
+    {
+        if (now < s->backoff_until)
+            return;
+        char name[VMU_STORE_NAME_MAX];
+        vmu_store_path(s->old_dir, s->old_game, (uint8_t)s->old_bank, name, sizeof(name));
+        if (s->be.save(s->stage, name))
+        {
+            s->saves++;
+            s->saved_known = true;
+            s->saved_at_ms = now;
+            s->sd_error = false;
+            s->phase = PH_IDLE;
+        }
+        else
+        {
+            s->failures++;
+            s->sd_error = true;
+            s->backoff_until = now + s->pol.retry_backoff_ms;
+        }
+        return;
+    }
+
+    /* idle: read requests */
+    uint8_t id[VMU_STORE_GAMEID_MAX + 1];
+    char title[VMU_STORE_TITLE_MAX + 1];
+    size_t id_len = 0, title_len = 0;
+    bool named = false;
+    if (read_game_id(s, id, &id_len, title, &title_len, &named) && id_len > 0)
+    {
+        uint32_t h = vmu_store_hash(id, id_len);
+        if (h != 0 && h != s->want_game)
+        {
+            int def = s->be.game_default_bank ? s->be.game_default_bank(h) : -1;
+            s->want_game = h;
+            s->want_bank = (def >= 0 && def < VMU_STORE_BANKS) ? (uint32_t)def : 0u;
+            s->want_dir[0] = '\0';
+            if (named && s->be.game_dir)
+            {
+                id[id_len] = 0;
+                title[title_len] = 0;
+                s->be.game_dir(h, (const char *)id, title, s->want_dir, sizeof(s->want_dir));
+                s->want_dir[sizeof(s->want_dir) - 1] = '\0';
+            }
+            if (s->be.game_changed)
+                s->be.game_changed(h);
+        }
+    }
+    int32_t br = __atomic_exchange_n(&s->bank_req, -1, __ATOMIC_ACQ_REL);
+    if (br >= 0 && br < VMU_STORE_BANKS)
+        s->want_bank = (uint32_t)br;
+
+    if (s->starting)
+    {
+        s->starting = false;
+        s->want_game = s->cur_game;
+        s->want_bank = s->cur_bank;
+        memcpy(s->want_dir, s->cur_dir, sizeof(s->want_dir));
+        begin_switch(s, true);                               /* a reload: whatever the console wrote before the card was ready is discarded */
+        return;
+    }
+    if (s->want_game != s->cur_game || s->want_bank != s->cur_bank)
+    {
+        begin_switch(s, false);
+        return;
+    }
+    if (s->sd && now >= s->backoff_until && flush_due(s, now))
+        do_flush(s, now);
+}

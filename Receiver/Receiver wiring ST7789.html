@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Receiver Wiring ST7789</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one technical sheet. Header, the diagram full width, a wire legend, the connection table by device, then checks. */
+:root {
+  --bg: #f3f6f2; --surface: #ffffff; --ink: #17201a; --muted: #5a675f; --line: #d3dcd5; --accent: #1d6f45;
+  --board: #1f6a43; --board-edge: #154d30; --silk: #eef7f1; --silk-dim: #9cc3ad; --pad: #c69a21; --pad-off: #6f9a81;
+  --mod: #ffffff; --mod-edge: #9fb0a5; --screen: #0e1411; --screen-ink: #d9f2e4;
+  --p5: #cf2e2e; --p33: #d97300; --gnd: #26302a; --sda: #2563d9; --scl: #a88300; --sck: #178a4c; --mosi: #7446cf;
+  --miso: #0b8f98; --cs: #c43f8c; --ma: #8b5a12; --mb: #55700a; --opt: #6b7a71;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1411; --surface: #151d18; --ink: #e2ebe5; --muted: #95a59c; --line: #26332b; --accent: #5cc78f;
+  --board: #1b5a39; --board-edge: #2a7a50; --silk: #eaf6ef; --silk-dim: #8db8a0; --pad: #e0b43a; --pad-off: #5f8a72;
+  --mod: #1a2420; --mod-edge: #3b4c42; --screen: #050806; --screen-ink: #cdeedc;
+  --p5: #ff6b6b; --p33: #ffa04d; --gnd: #c8d3cc; --sda: #6fa6ff; --scl: #f2cc4b; --sck: #4fd18b; --mosi: #b28dff;
+  --miso: #4fd4dd; --cs: #ff8cc8; --ma: #e0a45c; --mb: #b6d04f; --opt: #8fa197; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1411; --surface: #151d18; --ink: #e2ebe5; --muted: #95a59c; --line: #26332b; --accent: #5cc78f;
+  --board: #1b5a39; --board-edge: #2a7a50; --silk: #eaf6ef; --silk-dim: #8db8a0; --pad: #e0b43a; --pad-off: #5f8a72;
+  --mod: #1a2420; --mod-edge: #3b4c42; --screen: #050806; --screen-ink: #cdeedc;
+  --p5: #ff6b6b; --p33: #ffa04d; --gnd: #c8d3cc; --sda: #6fa6ff; --scl: #f2cc4b; --sck: #4fd18b; --mosi: #b28dff;
+  --miso: #4fd4dd; --cs: #ff8cc8; --ma: #e0a45c; --mb: #b6d04f; --opt: #8fa197; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.page { max-width: 1040px; margin: 0 auto; padding-block: 36px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 36px; }
+.page > * { min-width: 0; }
+header { display: grid; gap: 8px; }
+.eyebrow { font: 600 12px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 5vw, 44px)/1.05 var(--f-head); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.lede { margin: 0; max-width: 64ch; color: var(--muted); }
+h2 { font: 700 22px/1.2 var(--f-head); margin: 0 0 12px; text-wrap: balance; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.dgm { overflow-x: auto; padding: 12px; }
+.dgm svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; border-top: 1px solid var(--line);
+  font: 12px/1.4 var(--f-mono); color: var(--muted); }
+
+/* SVG */
+.w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.w.dash { stroke-dasharray: 5 5; stroke-width: 2; }
+.halo { fill: none; stroke: var(--surface); stroke-width: 9; stroke-linejoin: round; }
+.halo2 { fill: var(--surface); }
+.p5 { stroke: var(--p5); } .p33 { stroke: var(--p33); } .gnd { stroke: var(--gnd); } .sda { stroke: var(--sda); }
+.scl { stroke: var(--scl); } .sck { stroke: var(--sck); } .mosi { stroke: var(--mosi); } .miso { stroke: var(--miso); }
+.cs { stroke: var(--cs); } .ma { stroke: var(--ma); } .mb { stroke: var(--mb); } .opt, .muted { stroke: var(--opt); }
+.jd.gnd { fill: var(--gnd); } .jd.p33 { fill: var(--p33); }
+.wl { font: 600 11px var(--f-mono); }
+.p5t { fill: var(--p5); } .p33t { fill: var(--p33); } .gndt { fill: var(--gnd); } .sdat { fill: var(--sda); }
+.sclt { fill: var(--scl); } .sckt { fill: var(--sck); } .mosit { fill: var(--mosi); } .misot { fill: var(--miso); }
+.cst { fill: var(--cs); } .mat { fill: var(--ma); } .mbt { fill: var(--mb); }
+.board { fill: var(--board); stroke: var(--board-edge); stroke-width: 2; }
+.usb { fill: var(--silk-dim); }
+.boardname { font: 600 13px var(--f-head); letter-spacing: .06em; fill: var(--silk); }
+.pin { stroke-width: 1.5; }
+.pin.pu { fill: var(--pad); stroke: var(--pad); } .pin.po { fill: var(--surface); stroke: var(--pad); } .pin.pn { fill: var(--board); stroke: var(--pad-off); }
+.plabel { font: 11px var(--f-mono); }
+.plabel.pu { fill: var(--silk); font-weight: 600; } .plabel.po { fill: var(--silk); } .plabel.pn { fill: var(--silk-dim); }
+.pnum { opacity: .7; }
+.mod { fill: var(--mod); stroke: var(--mod-edge); stroke-width: 1.5; }
+.screen { fill: var(--screen); }
+.screentxt { font: 600 12px var(--f-mono); fill: var(--screen-ink); }
+.card { fill: var(--screen); }
+.modname { font: 700 14px var(--f-head); fill: var(--ink); }
+.modname.small { font-size: 13px; }
+.mpin { font: 600 11px var(--f-mono); fill: var(--ink); }
+.mpin .pnum { fill: var(--muted); opacity: 1; font-weight: 400; }
+.note { font: 11px var(--f-body); fill: var(--muted); }
+.diode { fill: var(--p5); } .diodebar { stroke: var(--p5); stroke-width: 3; }
+.sw { stroke: var(--opt); stroke-width: 2.5; stroke-linecap: round; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sw-line { width: 26px; height: 4px; border-radius: 2px; flex: none; }
+
+/* table */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 600 11px/1.2 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+tbody th[colspan] { font: 700 15px var(--f-head); padding-top: 20px; color: var(--accent); border-bottom-color: var(--accent); }
+td.pin, td.gpio { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.pin { font-weight: 600; }
+td .chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+td.why { color: var(--muted); }
+.tag { font: 600 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+
+/* checks */
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.check { padding: 16px 18px; min-width: 0; }
+.check h3 { font: 700 16px/1.25 var(--f-head); margin: 0 0 6px; }
+.check p { margin: 0; color: var(--muted); font-size: 14px; }
+.check p + p { margin-top: 6px; }
+.check.warn { border-left: 4px solid var(--p5); }
+code { font: 13px var(--f-mono); }
+</style>
+</head><body>
+<main class="page">
+  <header>
+    <div class="eyebrow">Second Swirl · receiver · Pico 2 W</div>
+    <h1>Second Swirl Receiver Wiring · ST7789</h1>
+    <p class="lede">The receiver with the 2" ST7789 colour screen (GMT020-02, the same module as the mirror): a Pico 2 W running <code>second-swirl-receiver-st7789.uf2</code>, a microSD breakout for the VMU saves, the controller port cable and the GP22 button. For the 128 × 64 OLED instead, see "Receiver wiring.html". The pins match the firmware.</p>
+  </header>
+
+  <section class="sheet" aria-label="Wiring diagram">
+    <div class="dgm">
+<svg viewBox="0 0 1010 720" role="img" aria-labelledby="dgm-title" xmlns="http://www.w3.org/2000/svg">
+<title id="dgm-title">Receiver wiring: Pico 2 W to the 2 inch ST7789 colour screen, SD card breakout and Dreamcast controller port</title>
+<!-- 3.3 V: Pico pin 36 to the SD breakout (left) and the screen (right) -->
+<path d="M560,214 L596,214 L596,40 L40,40 L40,356 L110,356 L110,378" class="halo"/>
+<path d="M560,214 L596,214 L596,40 L40,40 L40,356 L110,356 L110,378" class="w p33"/>
+<path d="M596,214 L760,214" class="w p33"/>
+<circle cx="596" cy="214" r="4.2" class="jd p33"/>
+<text x="604" y="100" class="wl p33t" text-anchor="start">3V3</text>
+<!-- screen -->
+<path d="M560,292 L760,292" class="w gnd"/>
+<text x="690" y="286" class="wl gndt" text-anchor="middle">GND</text>
+<text x="690" y="208" class="wl p33t" text-anchor="middle">3V3</text>
+<path d="M560,344 L760,344" class="w opt"/>
+<text x="690" y="338" class="wl" style="fill:var(--opt)" text-anchor="middle">RST</text>
+<path d="M560,448 L760,448" class="w opt"/>
+<text x="690" y="442" class="wl" style="fill:var(--opt)" text-anchor="middle">DC</text>
+<path d="M560,474 L760,474" class="w cs"/>
+<text x="690" y="468" class="wl cst" text-anchor="middle">CS</text>
+<path d="M560,500 L760,500" class="w mosi"/>
+<text x="690" y="494" class="wl mosit" text-anchor="middle">SDA · data</text>
+<path d="M560,526 L760,526" class="w sck"/>
+<text x="690" y="520" class="wl sckt" text-anchor="middle">SCL · clock</text>
+<rect x="760" y="176" width="170" height="358" rx="8" class="mod"/>
+<text x="845" y="198" class="modname" text-anchor="middle">ST7789 2.0" TFT</text>
+<text x="852" y="234" class="note" text-anchor="middle">GMT020-02 · SPI · 3.3 V</text>
+<rect x="800" y="246" width="110" height="186" rx="3" class="screen"/>
+<text x="855" y="328" class="screentxt" text-anchor="middle">240 × 320</text>
+<text x="855" y="346" class="screentxt" text-anchor="middle" style="font-weight:400;font-size:11px">colour</text>
+<circle cx="760" cy="214" r="4.2" class="pin pu"/>
+<text x="772" y="218" class="mpin" text-anchor="start">VCC</text>
+<circle cx="760" cy="292" r="4.2" class="pin pu"/><text x="772" y="296" class="mpin" text-anchor="start">GND</text>
+<circle cx="760" cy="344" r="4.2" class="pin pu"/><text x="772" y="348" class="mpin" text-anchor="start">RES</text>
+<circle cx="760" cy="448" r="4.2" class="pin pu"/><text x="772" y="452" class="mpin" text-anchor="start">DC</text>
+<circle cx="760" cy="474" r="4.2" class="pin pu"/><text x="772" y="478" class="mpin" text-anchor="start">CS</text>
+<circle cx="760" cy="500" r="4.2" class="pin pu"/><text x="772" y="504" class="mpin" text-anchor="start">SDA</text>
+<circle cx="760" cy="526" r="4.2" class="pin pu"/><text x="772" y="530" class="mpin" text-anchor="start">SCL</text>
+<text x="845" y="452" class="note" text-anchor="middle">labels as printed</text>
+<text x="845" y="468" class="note" text-anchor="middle">on the module</text>
+<!-- Dreamcast controller port -->
+<path d="M560,552 L760,552" class="w gnd"/>
+<text x="650" y="546" class="wl gndt" text-anchor="middle">GND</text>
+<path d="M560,578 L760,578" class="w mb"/>
+<text x="650" y="572" class="wl mbt" text-anchor="middle">SDCKB</text>
+<path d="M560,604 L760,604" class="w ma"/>
+<text x="650" y="598" class="wl mat" text-anchor="middle">SDCKA</text>
+<path d="M956,604 L984,604 L984,136 L560,136" class="halo"/>
+<path d="M956,604 L984,604 L984,136 L560,136" class="w p5"/>
+<text x="720" y="130" class="wl p5t" text-anchor="middle">+5 V from the console</text>
+<rect x="886" y="124" width="28" height="24" class="halo2"/>
+<path d="M908,126 L908,146 L892,136 Z" class="diode"/>
+<path d="M891,125 L891,147" class="diodebar"/>
+<text x="900" y="164" class="modname small" text-anchor="middle">Schottky diode</text>
+<text x="880" y="112" class="note" text-anchor="middle">1N5817/1N5819 · band toward the Pico</text>
+<rect x="760" y="540" width="196" height="146" rx="10" class="mod"/>
+<text x="858" y="704" class="note" text-anchor="middle">standard numbering · check with a meter</text>
+<text x="858" y="660" class="modname" text-anchor="middle">Dreamcast</text>
+<text x="858" y="676" class="modname small" text-anchor="middle">controller port</text>
+<circle cx="760" cy="578" r="4.2" class="pin pu"/><text x="772" y="582" class="mpin" text-anchor="start"><tspan class="pnum">pin 5</tspan>  SDCKB</text>
+<circle cx="760" cy="604" r="4.2" class="pin pu"/><text x="772" y="608" class="mpin" text-anchor="start"><tspan class="pnum">pin 1</tspan>  SDCKA</text>
+<circle cx="760" cy="552" r="4.2" class="pin pu"/><text x="772" y="556" class="mpin" text-anchor="start"><tspan class="pnum">pins 3 + 4</tspan>  GND, Sense</text>
+<circle cx="956" cy="604" r="4.2" class="pin pu"/><text x="944" y="608" class="mpin" text-anchor="end"><tspan class="pnum">pin 2</tspan>  +5 V</text>
+<!-- config button -->
+<path d="M560,396 L640,396 L640,402" class="w opt"/>
+<path d="M640,416 L640,422 L560,422" class="w gnd"/>
+<circle cx="640" cy="402" r="2.6" class="pin po"/><circle cx="640" cy="416" r="2.6" class="pin po"/>
+<path d="M638,403 L649,413" class="sw"/>
+<text x="656" y="400" class="modname small" text-anchor="start">GP22 button</text>
+<text x="656" y="416" class="note" text-anchor="start">optional · see GP22 button.md</text>
+<path d="M220,422 L380,422" class="w gnd"/>
+<text x="300" y="416" class="wl gndt" text-anchor="middle">GND</text>
+<path d="M220,448 L380,448" class="w sck"/>
+<text x="300" y="442" class="wl sckt" text-anchor="middle">SCK</text>
+<path d="M220,474 L380,474" class="w mosi"/>
+<text x="300" y="468" class="wl mosit" text-anchor="middle">MOSI</text>
+<path d="M220,500 L380,500" class="w miso"/>
+<text x="300" y="494" class="wl misot" text-anchor="middle">MISO</text>
+<path d="M220,526 L380,526" class="w cs"/>
+<text x="300" y="520" class="wl cst" text-anchor="middle">CS</text>
+<path d="M380,214 L338,214" class="w muted dash"/>
+<text x="332" y="218" class="note" text-anchor="end" >GP3 · buzzer (not used yet)</text>
+<rect x="380" y="88" width="180" height="540" rx="10" class="board"/>
+<rect x="450" y="74" width="40" height="20" rx="3" class="usb"/>
+<text x="470" y="66" class="note" text-anchor="middle" >USB</text>
+<text x="470" y="652" class="modname small" text-anchor="middle" >Raspberry Pi Pico 2 W · top view</text>
+<circle cx="380" cy="110" r="4.6" class="pin pn"/>
+<text x="389" y="114" class="plabel pn" text-anchor="start" ><tspan class="pnum">1</tspan> GP0</text>
+<circle cx="380" cy="136" r="4.6" class="pin pn"/>
+<text x="389" y="140" class="plabel pn" text-anchor="start" ><tspan class="pnum">2</tspan> GP1</text>
+<circle cx="380" cy="162" r="4.6" class="pin pn"/>
+<text x="389" y="166" class="plabel pn" text-anchor="start" ><tspan class="pnum">3</tspan> GND</text>
+<circle cx="380" cy="188" r="4.6" class="pin pn"/>
+<text x="389" y="192" class="plabel pn" text-anchor="start" ><tspan class="pnum">4</tspan> GP2</text>
+<circle cx="380" cy="214" r="4.6" class="pin po"/>
+<text x="389" y="218" class="plabel po" text-anchor="start" ><tspan class="pnum">5</tspan> GP3</text>
+<circle cx="380" cy="240" r="4.6" class="pin pn"/>
+<text x="389" y="244" class="plabel pn" text-anchor="start" ><tspan class="pnum">6</tspan> GP4</text>
+<circle cx="380" cy="266" r="4.6" class="pin pn"/>
+<text x="389" y="270" class="plabel pn" text-anchor="start" ><tspan class="pnum">7</tspan> GP5</text>
+<circle cx="380" cy="292" r="4.6" class="pin pn"/>
+<text x="389" y="296" class="plabel pn" text-anchor="start" ><tspan class="pnum">8</tspan> GND</text>
+<circle cx="380" cy="318" r="4.6" class="pin pn"/>
+<text x="389" y="322" class="plabel pn" text-anchor="start" ><tspan class="pnum">9</tspan> GP6</text>
+<circle cx="380" cy="344" r="4.6" class="pin pn"/>
+<text x="389" y="348" class="plabel pn" text-anchor="start" ><tspan class="pnum">10</tspan> GP7</text>
+<circle cx="380" cy="370" r="4.6" class="pin pn"/>
+<text x="389" y="374" class="plabel pn" text-anchor="start" ><tspan class="pnum">11</tspan> GP8</text>
+<circle cx="380" cy="396" r="4.6" class="pin pn"/>
+<text x="389" y="400" class="plabel pn" text-anchor="start" ><tspan class="pnum">12</tspan> GP9</text>
+<circle cx="380" cy="422" r="4.6" class="pin pu"/>
+<text x="389" y="426" class="plabel pu" text-anchor="start" ><tspan class="pnum">13</tspan> GND</text>
+<circle cx="380" cy="448" r="4.6" class="pin pu"/>
+<text x="389" y="452" class="plabel pu" text-anchor="start" ><tspan class="pnum">14</tspan> GP10</text>
+<circle cx="380" cy="474" r="4.6" class="pin pu"/>
+<text x="389" y="478" class="plabel pu" text-anchor="start" ><tspan class="pnum">15</tspan> GP11</text>
+<circle cx="380" cy="500" r="4.6" class="pin pu"/>
+<text x="389" y="504" class="plabel pu" text-anchor="start" ><tspan class="pnum">16</tspan> GP12</text>
+<circle cx="380" cy="526" r="4.6" class="pin pu"/>
+<text x="389" y="530" class="plabel pu" text-anchor="start" ><tspan class="pnum">17</tspan> GP13</text>
+<circle cx="380" cy="552" r="4.6" class="pin pu"/>
+<text x="389" y="556" class="plabel pu" text-anchor="start" ><tspan class="pnum">18</tspan> GND</text>
+<circle cx="380" cy="578" r="4.6" class="pin pn"/>
+<text x="389" y="582" class="plabel pn" text-anchor="start" ><tspan class="pnum">19</tspan> GP14</text>
+<circle cx="380" cy="604" r="4.6" class="pin pn"/>
+<text x="389" y="608" class="plabel pn" text-anchor="start" ><tspan class="pnum">20</tspan> GP15</text>
+<circle cx="560" cy="604" r="4.6" class="pin pu"/>
+<text x="551" y="608" class="plabel pu" text-anchor="end" >GP16 <tspan class="pnum">21</tspan></text>
+<circle cx="560" cy="578" r="4.6" class="pin pu"/>
+<text x="551" y="582" class="plabel pu" text-anchor="end" >GP17 <tspan class="pnum">22</tspan></text>
+<circle cx="560" cy="552" r="4.6" class="pin pu"/>
+<text x="551" y="556" class="plabel pu" text-anchor="end" >GND <tspan class="pnum">23</tspan></text>
+<circle cx="560" cy="526" r="4.6" class="pin pu"/>
+<text x="551" y="530" class="plabel pu" text-anchor="end" >GP18 <tspan class="pnum">24</tspan></text>
+<circle cx="560" cy="500" r="4.6" class="pin pu"/>
+<text x="551" y="504" class="plabel pu" text-anchor="end" >GP19 <tspan class="pnum">25</tspan></text>
+<circle cx="560" cy="474" r="4.6" class="pin pu"/>
+<text x="551" y="478" class="plabel pu" text-anchor="end" >GP20 <tspan class="pnum">26</tspan></text>
+<circle cx="560" cy="448" r="4.6" class="pin pu"/>
+<text x="551" y="452" class="plabel pu" text-anchor="end" >GP21 <tspan class="pnum">27</tspan></text>
+<circle cx="560" cy="422" r="4.6" class="pin po"/>
+<text x="551" y="426" class="plabel po" text-anchor="end" >GND <tspan class="pnum">28</tspan></text>
+<circle cx="560" cy="396" r="4.6" class="pin po"/>
+<text x="551" y="400" class="plabel po" text-anchor="end" >GP22 <tspan class="pnum">29</tspan></text>
+<circle cx="560" cy="370" r="4.6" class="pin pn"/>
+<text x="551" y="374" class="plabel pn" text-anchor="end" >RUN <tspan class="pnum">30</tspan></text>
+<circle cx="560" cy="344" r="4.6" class="pin pu"/>
+<text x="551" y="348" class="plabel pu" text-anchor="end" >GP26 <tspan class="pnum">31</tspan></text>
+<circle cx="560" cy="318" r="4.6" class="pin pn"/>
+<text x="551" y="322" class="plabel pn" text-anchor="end" >GP27 <tspan class="pnum">32</tspan></text>
+<circle cx="560" cy="292" r="4.6" class="pin pu"/>
+<text x="551" y="296" class="plabel pu" text-anchor="end" >GND <tspan class="pnum">33</tspan></text>
+<circle cx="560" cy="266" r="4.6" class="pin pn"/>
+<text x="551" y="270" class="plabel pn" text-anchor="end" >GP28 <tspan class="pnum">34</tspan></text>
+<circle cx="560" cy="240" r="4.6" class="pin pn"/>
+<text x="551" y="244" class="plabel pn" text-anchor="end" >ADC_VREF <tspan class="pnum">35</tspan></text>
+<circle cx="560" cy="214" r="4.6" class="pin pu"/>
+<text x="551" y="218" class="plabel pu" text-anchor="end" >3V3 OUT <tspan class="pnum">36</tspan></text>
+<circle cx="560" cy="188" r="4.6" class="pin pn"/>
+<text x="551" y="192" class="plabel pn" text-anchor="end" >3V3_EN <tspan class="pnum">37</tspan></text>
+<circle cx="560" cy="162" r="4.6" class="pin pn"/>
+<text x="551" y="166" class="plabel pn" text-anchor="end" >GND <tspan class="pnum">38</tspan></text>
+<circle cx="560" cy="136" r="4.6" class="pin pu"/>
+<text x="551" y="140" class="plabel pu" text-anchor="end" >VSYS <tspan class="pnum">39</tspan></text>
+<circle cx="560" cy="110" r="4.6" class="pin pn"/>
+<text x="551" y="114" class="plabel pn" text-anchor="end" >VBUS <tspan class="pnum">40</tspan></text>
+<rect x="70" y="378" width="150" height="176" rx="8" class="mod"/>
+<path d="M88,436 h46 l10,10 v62 h-56 z" class="card"/>
+<text x="116" y="478" class="screentxt" text-anchor="middle" >μSD</text>
+<text x="145" y="400" class="modname" text-anchor="middle" >microSD breakout</text>
+<text x="145" y="536" class="note" text-anchor="middle" >SPI · FAT32 card</text>
+<circle cx="220" cy="422" r="4.2" class="pin pu"/>
+<text x="212" y="426" class="mpin" text-anchor="end" >GND</text>
+<circle cx="220" cy="448" r="4.2" class="pin pu"/>
+<text x="212" y="452" class="mpin" text-anchor="end" >SCK</text>
+<circle cx="220" cy="474" r="4.2" class="pin pu"/>
+<text x="212" y="478" class="mpin" text-anchor="end" >MOSI</text>
+<circle cx="220" cy="500" r="4.2" class="pin pu"/>
+<text x="212" y="504" class="mpin" text-anchor="end" >MISO</text>
+<circle cx="220" cy="526" r="4.2" class="pin pu"/>
+<text x="212" y="530" class="mpin" text-anchor="end" >CS</text>
+<circle cx="110" cy="378" r="4.2" class="pin pu"/>
+<text x="126" y="374" class="mpin" text-anchor="start" >VCC</text>
+</svg>    </div>
+    <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used · hollow pads: optional</span><span>Wires that cross without a dot are not joined</span></div>
+  </section>
+
+  <section aria-labelledby="legend-h">
+    <h2 id="legend-h">Wire colours</h2>
+    <ul class="legend">
+      <li><span class="sw-line" style="background:var(--p5)"></span>+5 V from the console</li>
+      <li><span class="sw-line" style="background:var(--p33)"></span>3.3 V from the Pico</li>
+      <li><span class="sw-line" style="background:var(--gnd)"></span>Ground</li>
+      <li><span class="sw-line" style="background:var(--opt)"></span>Screen DC, RST · button</li>
+      <li><span class="sw-line" style="background:var(--sck)"></span>SPI clock (SCK, the screen's SCL)</li>
+      <li><span class="sw-line" style="background:var(--mosi)"></span>SPI data out (MOSI, the screen's SDA)</li>
+      <li><span class="sw-line" style="background:var(--miso)"></span>SPI MISO</li>
+      <li><span class="sw-line" style="background:var(--cs)"></span>SPI CS</li>
+      <li><span class="sw-line" style="background:var(--ma)"></span>Maple SDCKA</li>
+      <li><span class="sw-line" style="background:var(--mb)"></span>Maple SDCKB</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="conn-h">
+    <h2 id="conn-h">Every connection</h2>
+    <div class="tablewrap sheet">
+      <table>
+        <thead><tr><th scope="col">Pico pin</th><th scope="col">Signal</th><th scope="col">Goes to</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+          <tr><th colspan="4" scope="rowgroup">ST7789 screen · second-swirl-receiver-st7789.uf2</th></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">The 2" GMT020-02 module, as on the mirror. It has no backlight pin</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>33</td><td class="gpio">GND</td><td>GND</td><td class="why">Drawn to pin 33; any GND pin works</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--sck)"></span>24</td><td class="gpio">GP18 · SPI0 SCK</td><td>SCL</td><td class="why">The SPI clock, despite the I2C-style label. SPI0: the SD card keeps SPI1, so they never share a bus</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--mosi)"></span>25</td><td class="gpio">GP19 · SPI0 TX</td><td>SDA</td><td class="why">The SPI data line</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--cs)"></span>26</td><td class="gpio">GP20</td><td>CS</td><td class="why"></td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>27</td><td class="gpio">GP21</td><td>DC</td><td class="why"></td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>31</td><td class="gpio">GP26</td><td>RES / RST</td><td class="why">Reset</td></tr>
+
+          <tr><th colspan="4" scope="rowgroup">microSD breakout</th></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC / 3V3</td><td class="why">For a 3.3 V breakout; see the note on 5 V modules below</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>13</td><td class="gpio">GND</td><td>GND</td><td class="why"></td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--sck)"></span>14</td><td class="gpio">GP10 · SPI1 SCK</td><td>SCK / CLK</td><td class="why"></td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--mosi)"></span>15</td><td class="gpio">GP11 · SPI1 TX</td><td>MOSI / DI</td><td class="why">Pico out, card in</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--miso)"></span>16</td><td class="gpio">GP12 · SPI1 RX</td><td>MISO / DO</td><td class="why">Card out, Pico in</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--cs)"></span>17</td><td class="gpio">GP13</td><td>CS</td><td class="why">FAT32-formatted card</td></tr>
+
+          <tr><th colspan="4" scope="rowgroup">Dreamcast controller port</th></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--ma)"></span>21</td><td class="gpio">GP16</td><td>Pin 1 · SDCKA</td><td class="why">Your board labels this DC PIN 1. Must stay on the GPIO just before SDCKB</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--mb)"></span>22</td><td class="gpio">GP17</td><td>Pin 5 · SDCKB</td><td class="why">Your board labels this DC PIN 2</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>23</td><td class="gpio">GND</td><td>Pin 3 · GND and pin 4 · Sense</td><td class="why">Sense tied to ground tells the console a controller is plugged in. Your build uses pin 38; any GND works</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p5)"></span>39</td><td class="gpio">VSYS</td><td>Pin 2 · +5 V, through the diode</td><td class="why">Your build feeds pin 40 (VBUS) directly; see the power note</td></tr>
+
+          <tr><th colspan="4" scope="rowgroup">Optional</th></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>29</td><td class="gpio">GP22</td><td>Push button to GND (pin 28)<span class="tag">optional</span></td><td class="why">Hold at power-on: web config. Tap while running: pair another controller (60 s). Hold 3 s while running: forget all pairings. See "GP22 button.md". Has an internal pull-up, so leaving it unwired is fine</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>5</td><td class="gpio">GP3</td><td>Buzzer<span class="tag">reserved</span></td><td class="why">Set aside for the VMU beep; the firmware doesn't drive it yet</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>1, 2</td><td class="gpio">GP0 · GP1</td><td>3.3 V serial adapter RX, TX<span class="tag">optional</span></td><td class="why">The same log as the USB serial port; keep these pins free for it</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>USB</td><td class="gpio">micro-USB</td><td>Your computer</td><td class="why">Flashing (hold BOOTSEL) and the log at 115200 baud</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="checks-h">
+    <h2 id="checks-h">Before you power it up</h2>
+    <div class="checks">
+      <div class="check sheet warn">
+        <h3>Find +5 V with a meter</h3>
+        <p>With the console on and the receiver unplugged, measure each wire of the controller cable against ground. Only port pin 2 should read about 5 V. That wire goes to the diode, never to GP16 or GP17.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Console power and USB together</h3>
+        <p>With the diode into VSYS, you can leave USB plugged in while the console is on: each supply is kept off the other.</p>
+        <p>Your current build feeds the console's 5 V straight into VBUS (pin 40). That works, but then unplug one before connecting the other.</p>
+      </div>
+      <div class="check sheet">
+        <h3>3.3 V or 5 V SD breakout</h3>
+        <p>A plain 3.3 V breakout goes to 3V3 OUT, as drawn. If yours has its own regulator and level-shifter chip and is marked 5 V, power it from VSYS instead. Its signal pins still connect as shown.</p>
+      </div>
+      <div class="check sheet">
+        <h3>SCL and SDA are SPI here</h3>
+        <p>The module's SCL is the SPI clock (GP18) and SDA the SPI data (GP19), despite the I2C-style names. There is no MISO and no backlight pin: the backlight is always on.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Which firmware</h3>
+        <p><code>second-swirl-receiver-st7789.uf2</code>: standing upright, pins at the top (the upright case). <code>-st7789-flipped.uf2</code>: upright, picture upside down. <code>-st7789-flat.uf2</code>: lying flat, pins on the left.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Maple bus wires</h3>
+        <p>SDCKA and SDCKB are 3.3 V signals and connect straight to the Pico, as in your working build. Keep them short. On a longer cable, run a ground wire alongside them.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body></html>

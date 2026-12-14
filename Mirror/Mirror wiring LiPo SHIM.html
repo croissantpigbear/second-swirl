@@ -1,0 +1,244 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}.shim { fill: #202322; stroke: #4a504c; stroke-width: 1.5; }
+.shimtxt { font: 600 11px var(--f-mono); fill: #e8ece9; }
+</style></head><body><title>Second Swirl Mirror Wiring (LiPo SHIM)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one technical sheet, the twin of the receiver page. Header, the diagram full width, a wire legend, the connection table by device, then checks. */
+:root {
+  --bg: #f3f6f2; --surface: #ffffff; --ink: #17201a; --muted: #5a675f; --line: #d3dcd5; --accent: #1d6f45;
+  --board: #1f6a43; --board-edge: #154d30; --silk: #eef7f1; --silk-dim: #9cc3ad; --pad: #c69a21; --pad-off: #6f9a81;
+  --mod: #ffffff; --mod-edge: #9fb0a5; --screen: #0e1411; --screen-ink: #d9f2e4;
+  --p5: #cf2e2e; --p33: #d97300; --gnd: #26302a; --sda: #2563d9; --scl: #a88300; --sck: #178a4c; --mosi: #7446cf;
+  --miso: #0b8f98; --cs: #c43f8c; --ma: #8b5a12; --mb: #55700a; --opt: #6b7a71; --dc: #5b6bb5; --rst: #9a4a2a; --btn: #0f766e; --bat: #b5179e;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1411; --surface: #151d18; --ink: #e2ebe5; --muted: #95a59c; --line: #26332b; --accent: #5cc78f;
+  --board: #1b5a39; --board-edge: #2a7a50; --silk: #eaf6ef; --silk-dim: #8db8a0; --pad: #e0b43a; --pad-off: #5f8a72;
+  --mod: #1a2420; --mod-edge: #3b4c42; --screen: #050806; --screen-ink: #cdeedc;
+  --p5: #ff6b6b; --p33: #ffa04d; --gnd: #c8d3cc; --sda: #6fa6ff; --scl: #f2cc4b; --sck: #4fd18b; --mosi: #b28dff;
+  --miso: #4fd4dd; --cs: #ff8cc8; --ma: #e0a45c; --mb: #b6d04f; --opt: #8fa197; --dc: #9aa8ff; --rst: #ff9e7a; --btn: #4fd1c5; --bat: #f472d0; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1411; --surface: #151d18; --ink: #e2ebe5; --muted: #95a59c; --line: #26332b; --accent: #5cc78f;
+  --board: #1b5a39; --board-edge: #2a7a50; --silk: #eaf6ef; --silk-dim: #8db8a0; --pad: #e0b43a; --pad-off: #5f8a72;
+  --mod: #1a2420; --mod-edge: #3b4c42; --screen: #050806; --screen-ink: #cdeedc;
+  --p5: #ff6b6b; --p33: #ffa04d; --gnd: #c8d3cc; --sda: #6fa6ff; --scl: #f2cc4b; --sck: #4fd18b; --mosi: #b28dff;
+  --miso: #4fd4dd; --cs: #ff8cc8; --ma: #e0a45c; --mb: #b6d04f; --opt: #8fa197; --dc: #9aa8ff; --rst: #ff9e7a; --btn: #4fd1c5; --bat: #f472d0; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.page { max-width: 1040px; margin: 0 auto; padding-block: 36px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 36px; }
+.page > * { min-width: 0; }
+header { display: grid; gap: 8px; }
+.eyebrow { font: 600 12px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 5vw, 44px)/1.05 var(--f-head); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.lede { margin: 0; max-width: 64ch; color: var(--muted); }
+h2 { font: 700 22px/1.2 var(--f-head); margin: 0 0 12px; text-wrap: balance; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.dgm { overflow-x: auto; padding: 12px; }
+.dgm svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; border-top: 1px solid var(--line);
+  font: 12px/1.4 var(--f-mono); color: var(--muted); }
+
+/* SVG */
+.w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.w.dash { stroke-dasharray: 5 5; stroke-width: 2; }
+.halo { fill: none; stroke: var(--surface); stroke-width: 9; stroke-linejoin: round; }
+.halo2 { fill: var(--surface); }
+.p5 { stroke: var(--p5); } .p33 { stroke: var(--p33); } .gnd { stroke: var(--gnd); } .sda { stroke: var(--sda); }
+.scl { stroke: var(--scl); } .sck { stroke: var(--sck); } .mosi { stroke: var(--mosi); } .miso { stroke: var(--miso); }
+.cs { stroke: var(--cs); } .dc { stroke: var(--dc); } .rst { stroke: var(--rst); } .btn { stroke: var(--btn); } .bat { stroke: var(--bat); } .ma { stroke: var(--ma); } .mb { stroke: var(--mb); } .opt, .muted { stroke: var(--opt); }
+.jd.gnd { fill: var(--gnd); } .jd.p33 { fill: var(--p33); }
+.wl { font: 600 11px var(--f-mono); }
+.p5t { fill: var(--p5); } .p33t { fill: var(--p33); } .gndt { fill: var(--gnd); } .sdat { fill: var(--sda); }
+.sclt { fill: var(--scl); } .sckt { fill: var(--sck); } .mosit { fill: var(--mosi); } .misot { fill: var(--miso); }
+.cst { fill: var(--cs); } .dct { fill: var(--dc); } .rstt { fill: var(--rst); } .mat { fill: var(--ma); } .mbt { fill: var(--mb); }
+.board { fill: var(--board); stroke: var(--board-edge); stroke-width: 2; }
+.usb { fill: var(--silk-dim); }
+.boardname { font: 600 13px var(--f-head); letter-spacing: .06em; fill: var(--silk); }
+.pin { stroke-width: 1.5; }
+.pin.pu { fill: var(--pad); stroke: var(--pad); } .pin.po { fill: var(--surface); stroke: var(--pad); } .pin.pn { fill: var(--board); stroke: var(--pad-off); }
+.plabel { font: 11px var(--f-mono); }
+.plabel.pu { fill: var(--silk); font-weight: 600; } .plabel.po { fill: var(--silk); } .plabel.pn { fill: var(--silk-dim); }
+.pnum { opacity: .7; }
+.mod { fill: var(--mod); stroke: var(--mod-edge); stroke-width: 1.5; }
+.mod.dashmod { stroke-dasharray: 6 4; }
+.screen { fill: var(--screen); }
+.screentxt { font: 600 12px var(--f-mono); fill: var(--screen-ink); }
+.card { fill: var(--screen); }
+.modname { font: 700 14px var(--f-head); fill: var(--ink); }
+.modname.small { font-size: 13px; }
+.mpin { font: 600 11px var(--f-mono); fill: var(--ink); }
+.mpin .pnum { fill: var(--muted); opacity: 1; font-weight: 400; }
+.note { font: 11px var(--f-body); fill: var(--muted); }
+.diode { fill: var(--p5); } .diodebar { stroke: var(--p5); stroke-width: 3; }
+.diode.bat { fill: var(--bat); stroke: none; } .diodebar.bat { stroke: var(--bat); }
+.sw { stroke: var(--opt); stroke-width: 2.5; stroke-linecap: round; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sw-line { width: 26px; height: 4px; border-radius: 2px; flex: none; }
+
+/* table */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 600 11px/1.2 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+tbody th[colspan] { font: 700 15px var(--f-head); padding-top: 20px; color: var(--accent); border-bottom-color: var(--accent); }
+td.pin, td.gpio { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.pin { font-weight: 600; }
+td .chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+td.why { color: var(--muted); }
+.tag { font: 600 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+
+/* checks */
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.check { padding: 16px 18px; min-width: 0; }
+.check h3 { font: 700 16px/1.25 var(--f-head); margin: 0 0 6px; }
+.check p { margin: 0; color: var(--muted); font-size: 14px; }
+.check p + p { margin-top: 6px; }
+.check.warn { border-left: 4px solid var(--p5); }
+code { font: 13px var(--f-mono); }
+.shim { fill: #202322; stroke: #4a504c; stroke-width: 1.5; }
+.shimtxt { font: 600 11px var(--f-mono); fill: #e8ece9; }
+</style>
+
+<main class="page">
+  <header>
+    <div class="eyebrow">Second Swirl · mirror · Pico 2 W · LiPo SHIM edition</div>
+    <h1>Second Swirl Mirror Wiring (LiPo SHIM)</h1>
+    <p class="lede">The mirror built with Pimoroni's LiPo SHIM on the back of the Pico. The SHIM charges the battery from the Pico's micro-USB, switches the unit on and off with its button and protects the cell, so there is no charger board, slide switch, diode or fuel gauge. The USB-C plug on the bottom holds the unit on the pad, and a cable in the micro-USB charges the unit and the pad together. For the charger-board build see Mirror wiring.html.</p>
+  </header>
+  <section class="sheet" aria-label="Wiring diagram">
+    <div class="dgm"><svg viewBox="0 0 1000 690" role="img" aria-label="Mirror wiring with the LiPo SHIM">
+<rect class="board" x="350" y="50" width="240" height="560" rx="8"/>
+<rect class="usb" x="450" y="38" width="40" height="20" rx="3"/><text class="boardname" x="470" y="346" text-anchor="middle">PICO 2 W</text>
+<text class="boardname" x="470" y="366" text-anchor="middle" style="font-size:11px">from the top</text>
+<rect class="shim" x="356" y="56" width="268" height="214" rx="5" opacity=".55"/>
+<text class="shimtxt" x="598" y="150" text-anchor="middle" transform="rotate(90 598 150)">LiPo SHIM (on the back)</text>
+
+<circle cx="380" cy="96" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="100">GP0 <tspan class="pnum">1</tspan></text>
+<circle cx="560" cy="96" r="4.6" class="pin pu"/><text class="plabel pu" x="548" y="100" text-anchor="end"><tspan class="pnum">40</tspan> VBUS</text>
+<circle cx="380" cy="122" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="126">GP1 <tspan class="pnum">2</tspan></text>
+<circle cx="560" cy="122" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="126" text-anchor="end"><tspan class="pnum">39</tspan> VSYS</text>
+<circle cx="380" cy="148" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="152">GND <tspan class="pnum">3</tspan></text>
+<circle cx="560" cy="148" r="4.6" class="pin pu"/><text class="plabel pu" x="548" y="152" text-anchor="end"><tspan class="pnum">38</tspan> GND</text>
+<circle cx="380" cy="174" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="178">GP2 <tspan class="pnum">4</tspan></text>
+<circle cx="560" cy="174" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="178" text-anchor="end"><tspan class="pnum">37</tspan> 3V3_EN</text>
+<circle cx="380" cy="200" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="204">GP3 <tspan class="pnum">5</tspan></text>
+<circle cx="560" cy="200" r="4.6" class="pin pu"/><text class="plabel pu" x="548" y="204" text-anchor="end"><tspan class="pnum">36</tspan> 3V3</text>
+<circle cx="380" cy="226" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="230">GP4 <tspan class="pnum">6</tspan></text>
+<circle cx="560" cy="226" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="230" text-anchor="end"><tspan class="pnum">35</tspan> ADC_VREF</text>
+<circle cx="380" cy="252" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="256">GP5 <tspan class="pnum">7</tspan></text>
+<circle cx="560" cy="252" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="256" text-anchor="end"><tspan class="pnum">34</tspan> GP28</text>
+<circle cx="380" cy="278" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="282">GND <tspan class="pnum">8</tspan></text>
+<circle cx="560" cy="278" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="282" text-anchor="end"><tspan class="pnum">33</tspan> GND</text>
+<circle cx="380" cy="304" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="308">GP6 <tspan class="pnum">9</tspan></text>
+<circle cx="560" cy="304" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="308" text-anchor="end"><tspan class="pnum">32</tspan> GP27</text>
+<circle cx="380" cy="330" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="334">GP7 <tspan class="pnum">10</tspan></text>
+<circle cx="560" cy="330" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="334" text-anchor="end"><tspan class="pnum">31</tspan> GP26</text>
+<circle cx="380" cy="356" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="360">GP8 <tspan class="pnum">11</tspan></text>
+<circle cx="560" cy="356" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="360" text-anchor="end"><tspan class="pnum">30</tspan> RUN</text>
+<circle cx="380" cy="382" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="386">GP9 <tspan class="pnum">12</tspan></text>
+<circle cx="560" cy="382" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="386" text-anchor="end"><tspan class="pnum">29</tspan> GP22</text>
+<circle cx="380" cy="408" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="412">GND <tspan class="pnum">13</tspan></text>
+<circle cx="560" cy="408" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="412" text-anchor="end"><tspan class="pnum">28</tspan> GND</text>
+<circle cx="380" cy="434" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="438">GP10 <tspan class="pnum">14</tspan></text>
+<circle cx="560" cy="434" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="438" text-anchor="end"><tspan class="pnum">27</tspan> GP21</text>
+<circle cx="380" cy="460" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="464">GP11 <tspan class="pnum">15</tspan></text>
+<circle cx="560" cy="460" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="464" text-anchor="end"><tspan class="pnum">26</tspan> GP20</text>
+<circle cx="380" cy="486" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="490">GP12 <tspan class="pnum">16</tspan></text>
+<circle cx="560" cy="486" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="490" text-anchor="end"><tspan class="pnum">25</tspan> GP19</text>
+<circle cx="380" cy="512" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="516">GP13 <tspan class="pnum">17</tspan></text>
+<circle cx="560" cy="512" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="516" text-anchor="end"><tspan class="pnum">24</tspan> GP18</text>
+<circle cx="380" cy="538" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="542">GND <tspan class="pnum">18</tspan></text>
+<circle cx="560" cy="538" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="542" text-anchor="end"><tspan class="pnum">23</tspan> GND</text>
+<circle cx="380" cy="564" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="568">GP14 <tspan class="pnum">19</tspan></text>
+<circle cx="560" cy="564" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="568" text-anchor="end"><tspan class="pnum">22</tspan> GP17</text>
+<circle cx="380" cy="590" r="4.6" class="pin pu"/><text class="plabel pu" x="392" y="594">GP15 <tspan class="pnum">20</tspan></text>
+<circle cx="560" cy="590" r="4.6" class="pin pn"/><text class="plabel pn" x="548" y="594" text-anchor="end"><tspan class="pnum">21</tspan> GP16</text>
+<rect class="mod" x="40" y="300" width="170" height="250" rx="8"/><rect class="screen" x="54" y="340" width="100" height="150" rx="3"/>
+<text class="modname" x="54" y="326">ST7789 2″</text><text class="screentxt" x="104" y="420" text-anchor="middle">screen</text>
+<text class="mpin" x="200" y="344" text-anchor="end">GND</text>
+<path class="w gnd" d="M210 340 H300 V408 H380"/>
+<text class="mpin" x="200" y="368" text-anchor="end">VCC</text>
+<path class="w p33" d="M210 364 H250 V650 H860 V200 H560"/>
+<text class="mpin" x="200" y="392" text-anchor="end">SCL</text>
+<path class="w sck" d="M210 388 H284 V434 H380"/>
+<text class="mpin" x="200" y="416" text-anchor="end">SDA</text>
+<path class="w mosi" d="M210 412 H276 V460 H380"/>
+<text class="mpin" x="200" y="440" text-anchor="end">RES</text>
+<path class="w rst" d="M210 436 H268 V590 H380"/>
+<text class="mpin" x="200" y="464" text-anchor="end">DC</text>
+<path class="w dc" d="M210 460 H260 V564 H380"/>
+<text class="mpin" x="200" y="488" text-anchor="end">CS</text>
+<path class="w cs" d="M210 484 H252 V512 H380"/>
+<text class="note" x="40" y="570">pins at the BOTTOM in the case:</text><text class="note" x="40" y="584">flash …-portrait-flipped.uf2</text>
+<rect class="mod" x="40" y="60" width="110" height="40" rx="6"/><text class="mpin" x="52" y="85">screen  o</text>
+<path class="w btn" d="M150 74 H330 V304 H380"/>
+<path class="w gnd" d="M150 88 H200"/>
+<rect class="mod" x="40" y="120" width="110" height="40" rx="6"/><text class="mpin" x="52" y="145">bank +</text>
+<path class="w btn" d="M150 134 H320 V330 H380"/>
+<path class="w gnd" d="M150 148 H200"/>
+<rect class="mod" x="40" y="180" width="110" height="40" rx="6"/><text class="mpin" x="52" y="205">bank −</text>
+<path class="w btn" d="M150 194 H310 V356 H380"/>
+<path class="w gnd" d="M150 208 H200"/>
+<path class="w gnd" d="M200 88 V208 M200 148 H200 M200 208 V402 H290"/>
+<text class="note" x="40" y="250">buttons: other leg to GND</text>
+<rect class="mod" x="760" y="60" width="200" height="96" rx="8"/><text class="modname" x="774" y="84">USB-C plug (to the pad)</text>
+<text class="mpin" x="774" y="112">V</text><text class="mpin" x="774" y="138">G</text><text class="note" x="800" y="112">D+ D−: not connected</text>
+<path class="w p5" d="M760 108 H700 V96 H560"/>
+<path class="w gnd" d="M760 134 H720 V148 H560"/>
+<rect class="mod" x="760" y="300" width="200" height="110" rx="8"/><text class="modname" x="774" y="324">Joy-Con battery</text>
+<text class="note" x="774" y="346">fit a 2-pin JST-PH plug:</text><text class="note" x="774" y="362">red to the SHIM’s +, black to −</text>
+<path class="w bat" d="M760 384 H690 V230 H624"/><text class="wl" x="700" y="250" style="fill:var(--bat)">to the SHIM’s</text><text class="wl" x="700" y="264" style="fill:var(--bat)">JST-PH socket</text>
+</svg></div>
+    <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used</span><span>The SHIM is soldered under the USB end: the pins it covers still take wires on their header stubs</span></div>
+  </section>
+  <section aria-labelledby="conn-h">
+    <h2 id="conn-h">Every connection</h2>
+    <div class="sheet tablewrap"><table>
+      <thead><tr><th>Pico pin</th><th>Signal</th><th>Goes to</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><th colspan="4">LiPo SHIM · Pimoroni PIM557</th></tr>
+        <tr><td class="pin">1–8, 33–40</td><td class="gpio">header pins</td><td>The SHIM, on the BACK of the Pico, button at the USB end</td><td class="why">Its printed side faces the Pico's printed side (Pimoroni's instructions). Back to back on short pins keeps it thinnest; the case has room for it on a header's plastic too (up to 9.5 mm from the Pico's back to the top of its socket)</td></tr>
+        <tr><td class="pin">–</td><td class="gpio">JST-PH</td><td>Battery</td><td class="why">The Joy-Con cell needs a 2-pin JST-PH 2.0 plug. LiPo plugs are not standard: red must go to the SHIM's + mark</td></tr>
+        <tr><th colspan="4">USB-C plug · charge-through</th></tr>
+        <tr><td class="pin">40</td><td class="gpio">VBUS</td><td>Plug V</td><td class="why">5 V from the Pico's micro-USB reaches the pad. Use a 2 A charger: it then charges the unit (215 mA) and the pad together</td></tr>
+        <tr><td class="pin">38</td><td class="gpio">GND</td><td>Plug G</td><td class="why">D+ and D− stay unconnected. The pad only takes power from a plug board with a 56 kΩ resistor on CC (most four-pad boards have one)</td></tr>
+        <tr><th colspan="4">ST7789 screen · second-swirl-mirror-st7789-portrait-flipped.uf2 (pins at the bottom, as in the case)</th></tr>
+        <tr><td class="pin">36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">Under the SHIM: solder to the pin's stub</td></tr>
+        <tr><td class="pin">13</td><td class="gpio">GND</td><td>GND</td><td></td></tr>
+        <tr><td class="pin">14</td><td class="gpio">GP10 · SPI1 SCK</td><td>SCL</td><td class="why">SPI clock, despite the label</td></tr>
+        <tr><td class="pin">15</td><td class="gpio">GP11 · SPI1 TX</td><td>SDA</td><td class="why">SPI data out</td></tr>
+        <tr><td class="pin">17</td><td class="gpio">GP13</td><td>CS</td><td></td></tr>
+        <tr><td class="pin">19</td><td class="gpio">GP14</td><td>DC</td><td></td></tr>
+        <tr><td class="pin">20</td><td class="gpio">GP15</td><td>RES</td><td></td></tr>
+        <tr><th colspan="4">Buttons (each from the pin to GND, no resistors)</th></tr>
+        <tr><td class="pin">9</td><td class="gpio">GP6</td><td>Screen button</td><td class="why">The middle one (o)</td></tr>
+        <tr><td class="pin">10</td><td class="gpio">GP7</td><td>Bank +</td><td></td></tr>
+        <tr><td class="pin">11</td><td class="gpio">GP8</td><td>Bank −</td><td class="why">All three share one ground wire</td></tr>
+        <tr><th colspan="4">Battery reading (no wires)</th></tr>
+        <tr><td class="pin">–</td><td class="gpio">VSYS, VBUS</td><td>Read inside the Pico</td><td class="why">The firmware from 5 December 2026 estimates the charge from VSYS and shows the bolt while USB power is in. On USB the percentage shows dashes (VSYS then comes from USB, not the battery)</td></tr>
+        <tr><th colspan="4">Not used in this build</th></tr>
+        <tr><td class="pin">–</td><td class="gpio">–</td><td>Charger board, slide switch, Schottky diode, MAX17048</td><td class="why">The SHIM replaces them. A MAX17048 on GP26/GP27 still works if you ever fit one: the firmware prefers it</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="checks-h">
+    <h2 id="checks-h">Before you power it up</h2>
+    <div class="checks">
+      <div class="check sheet warn"><h3>Plug V to VBUS only</h3><p>Never wire the plug to VSYS, the SHIM's battery side or 3V3: the pad would then drain the unit's battery. On VBUS it only has power while a cable is in the micro-USB.</p></div>
+      <div class="check sheet warn"><h3>Battery polarity</h3><p>Check red goes to the + mark on the SHIM before plugging in. A reversed cell can destroy the SHIM.</p></div>
+      <div class="check sheet"><h3>On and off</h3><p>Press the SHIM's button (the tab on top of the case) to switch on or off. It charges while off.</p></div>
+      <div class="check sheet"><h3>Flashing</h3><p>Unclip the back plate (the Pico comes with it), hold BOOTSEL and plug in the micro-USB. Or, with the battery in: hold BOOTSEL and double-press the SHIM's button.</p></div>
+    </div>
+  </section>
+</main>
+</body></html>

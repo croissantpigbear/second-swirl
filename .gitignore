@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+build/
+# host test binaries and their screenshots
+Mirror/Source/tests/test_*
+!Mirror/Source/tests/test_*.c
+Mirror/Source/tests/shots/
+Receiver/Source/tests/test_*
+!Receiver/Source/tests/test_*.c
