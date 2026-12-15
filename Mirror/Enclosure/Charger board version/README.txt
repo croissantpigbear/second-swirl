@@ -1,6 +1,6 @@
 Second Swirl mirror: case for the PS5 pad, charger-board edition (PETG, filament printer, 0.4 mm nozzle)
 =========================================================================================================
-For the build with the HW-373 charger board, slide switch and (optional) fuel gauge. The LiPo SHIM edition is one
+For the build with the HW-373 charger board and slide switch (no fuel gauge: the firmware reads the battery itself). The LiPo SHIM edition is one
 folder up.
 
 A small portrait box that stands on the top edge of your DualSense, held by a USB-C plug in the pad's charging port,
@@ -25,9 +25,10 @@ Updated 15 December 2026, from the first build:
   - 4 mm deeper (26.6). The screen's header pins, with the wires soldered on them, ended right behind the two left
     buttons; the buttons now sit 4 mm further back, so there's room behind the pins for the wires. The shaped bottom
     is unchanged (the extra 4 mm at the back stay clear of the pad).
-  - No Pico posts or pins: they stopped the case closing. The Pico slides sideways into a pocket on the back plate
-    (a grooved rail over each end of its board, two ribs behind it, a stop at its right edge); the case's left wall
-    closes it. No screws, no glue.
+  - A FLAT back plate: only its edge lip and the six latches stand up from it. Raised parts on it made the case hard to
+    close. The Pico is taped flat to the plate with double-sided foam tape (no posts, pins or pocket); the charger
+    sits on a small shelf on the right wall and is epoxied; the fuel gauge frame is gone (there's no room for a gauge
+    in this version; the firmware reads the battery without one).
   Reprint the shell AND the back plate.
 Checked on the computer: every part fits, the screen and the back plate (with the Pico on it) go in without hitting
 anything, in the order you assemble them, and the latches sit in their recesses. Not test-printed yet.
@@ -41,17 +42,16 @@ Where things are (you, facing the screen)
            R2; the power switch near the bottom.
   Back     The snap-on back plate, with a slot that shows the charger's red/blue lights.
   Bottom   The USB-C plug into the pad.
-Inside, front to back: the screen; the Pico (left, on the back plate) and the Joy-Con battery (right), standing; the
-charger high at the right under the buttons, the fuel gauge space below it, the switch at the bottom right.
+Inside, front to back: the screen; the Joy-Con battery (right), standing; the charger high at the right under the
+buttons, the switch at the bottom right; the Pico, taped flat to the inside of the back plate.
 
 
 Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking.
   shell.stl           Front (screen window), sides, top, floor.
-  back.stl            Back plate: Pico pocket, fuel gauge frame, charge-light slot and the six snap latches.
+  back.stl            Back plate: flat, with the charge-light slot and the six snap latches.
   preview.png         Pictures, including the latches.
-  back-plate-pocket.png  The back plate's Pico pocket, labelled, and a cut through one of its rails.
   source/             The model (Python): mirror_case_charger_fdm.py, snapfit.py (the latches), foot.py and
                       pad_top_charger.npz (the shaped bottom; pad_profile.py makes the .npz from your DualSense
                       model), and the checks.
@@ -72,7 +72,7 @@ How the latches work
 --------------------
 Six strips are cut free in the back plate (two on each side, one at the bottom, one at the top). Each ends in a hook
 with a small bump that clicks into a recess inside the wall when you press the plate home.
-  To close:  line the plate up (the Pico in its pocket goes in beside the battery), press straight in until they click.
+  To close:  line the plate up (the Pico on it goes in behind the battery), press straight in until they click.
   To open:   push a small flat screwdriver (1.5 mm) into the narrow slot on the OUTSIDE of a latch, lever the strip
              towards the middle and lift that edge. One side first, then the rest. The Pico comes out with the plate,
              ready for flashing.
@@ -83,7 +83,7 @@ What you need
   4 x M2 x 5 self-tapping screws            screen to the front
   Epoxy                                     the USB-C plug in its collar
   Hot glue or epoxy                         buttons, switch, charger board
-  Double-sided foam tape                    the battery (to the back of the screen, over insulating tape) and the gauge
+  Double-sided foam tape (about 1 mm)       the battery (to the back of the screen, over insulating tape), the Pico
 No screws for the back plate.
 
 
@@ -114,17 +114,17 @@ Putting it together
     ledge at the bottom right.
  5. Charger: hold its board against the right side just under the top, parts (and LEDs) facing the back, LED edge
     UP, and slide it right until its socket sits in the opening high in the right side and the board's end is in the
-    slot in the wall. A dot of glue. When the back plate goes on, its ledge (under the board) and end stop (at the
-    board's inner end, taking the push when a cable goes in) hold it; the lights show through the plate's slot.
+    slot in the wall, its edge resting on the small shelf on the wall. Epoxy it (along the shelf and round the
+    socket): the glue takes the push when a cable goes in. The lights show through the back plate's slot.
  6. Switch: into its pocket at the bottom of the right side, lever out through the slot. Glue.
  7. Buttons: push each one up into its square recess under the top, stem through the hole, its two LEGS POINTING
     FRONT AND BACK (not left and right, where they would touch the next button). Glue. One leg of each to GND, the
     other to GP8 (-), GP6 (o), GP7 (+); bend the wires towards the back.
- 8. Back plate, inside face up, top edge away from you (back-plate-pocket.png): slide the Pico into its pocket from
-    the plate's RIGHT edge (the pocket's open side), parts facing up (into the case), micro-USB end in the top rail's groove, the other end in the bottom
-    rail's groove, until it meets the stop. Solder its wires to the back of the board if you like: there's room
-    behind it. The fuel gauge (if fitted) taped into its frame. Press the plate on until the six latches click: the
-    case's left wall closes the pocket.
+ 8. Pico: solder its wires on the FRONT (the parts side), so its back stays flat. Lay the back plate inside face up,
+    top edge away from you, and stick the Pico to it with two strips of foam tape between its pin rows, parts facing
+    up, micro-USB at the top edge. Place it with its right edge 5 mm in from the plate's right edge and its bottom
+    end 5.5 mm up from the plate's bottom edge: that keeps it clear of the latches and the buttons. Press the plate
+    on until the six latches click.
 To flash new firmware: unclip the back plate and the Pico comes with it: hold BOOTSEL, plug in its micro-USB.
 
 
