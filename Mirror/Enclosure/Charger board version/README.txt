@@ -51,6 +51,7 @@ Files
   shell.stl           Front (screen window), sides, top, floor.
   back.stl            Back plate: Pico pocket, fuel gauge frame, charge-light slot and the six snap latches.
   preview.png         Pictures, including the latches.
+  back-plate-pocket.png  The back plate's Pico pocket, labelled, and a cut through one of its rails.
   source/             The model (Python): mirror_case_charger_fdm.py, snapfit.py (the latches), foot.py and
                       pad_top_charger.npz (the shaped bottom; pad_profile.py makes the .npz from your DualSense
                       model), and the checks.
@@ -119,8 +120,8 @@ Putting it together
  7. Buttons: push each one up into its square recess under the top, stem through the hole, its two LEGS POINTING
     FRONT AND BACK (not left and right, where they would touch the next button). Glue. One leg of each to GND, the
     other to GP8 (-), GP6 (o), GP7 (+); bend the wires towards the back.
- 8. Back plate, inside face up: slide the Pico into its pocket from the LEFT edge of the plate (the side nearest the
-    pocket), parts facing up (into the case), micro-USB end in the top rail's groove, the other end in the bottom
+ 8. Back plate, inside face up, top edge away from you (back-plate-pocket.png): slide the Pico into its pocket from
+    the plate's RIGHT edge (the pocket's open side), parts facing up (into the case), micro-USB end in the top rail's groove, the other end in the bottom
     rail's groove, until it meets the stop. Solder its wires to the back of the board if you like: there's room
     behind it. The fuel gauge (if fitted) taped into its frame. Press the plate on until the six latches click: the
     case's left wall closes the pocket.
