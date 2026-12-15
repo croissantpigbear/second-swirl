@@ -8,12 +8,12 @@ Coordinates (mm), as you look at the screen (the same way you look at the pad):
   y  0 = front face (the screen, the touchpad side of the pad) -> D = back face (the trigger side)
   z  0 = bottom (resting on the pad's top edge) -> H = top
 Inside, front to back:
-  1. the screen behind the front window, pins at the TOP (firmware second-swirl-mirror-st7789-portrait.uf2)
-  2. the Pico 2 W (left, screwed to posts on the back plate, components facing the screen) and the Joy-Con battery
-     (right), both standing up; under them, in the middle, the USB-C plug that goes into the pad
+  1. the screen behind the front window, pins at the TOP (firmware second-swirl-mirror-st7789-portrait-charger.uf2)
+  2. the Pico 2 W (left, in a pocket on the back plate: no screws, components facing the screen) and the Joy-Con
+     battery (right), both standing up; under them, in the middle, the USB-C plug that goes into the pad
   3. the charger board along the floor at the right, its USB-C socket in the right side; the fuel gauge above it, taped
      to the back plate; the slide switch on the right side; the three buttons under the top
-Parts: shell (front, sides, top, floor) and back (plate, Pico posts). Plus a fit test: the bottom of the case with the
+Parts: shell (front, sides, top, floor) and back (plate, Pico pocket). Plus a fit test: the bottom of the case with the
 plug pocket, to try on the pad first.
 Run: python3 mirror_case_charger_fdm.py <out dir>
 The bottom is shaped to the pad (foot.py, pad_top_charger.npz from pad_profile.py).
@@ -37,6 +37,7 @@ SCREEN_L, SCREEN_W = 61.9, 37.3
 SCREEN_HOLE_L, SCREEN_HOLE_W = 57.9, 28.2
 GLASS_FROM_PIN_EDGE, GLASS_L, GLASS_W = 5.8, 52.4, 36.3
 GLASS_TO_PCB_TOP, PCB_T, PINS_BELOW = 3.2, 1.6, 6.3
+PIN_WIRES = 4.0                                   # behind the pins' tips: the soldered wires and their bend
 ACTIVE_CENTRE_FROM_PIN_EDGE = 29.0
 WINDOW_ACROSS, WINDOW_ALONG = 32.0, 42.0          # picture 30.6 x 40.8
 
@@ -85,10 +86,13 @@ BAT_Y0 = 7.0
 LAYER3_Y0 = 13.2
 CHG_Y0 = 13.5                                       # charger PCB 13.5..14.5, parts and socket behind it
 GAUGE_PCB_Y1 = None                                 # set below (on the back plate)
-IY1 = 20.6                                          # inside of the back plate
+FOOT_D = 22.6                                       # the shaped bottom stops here (the case's back before 15 Dec):
+                                                    # behind it the pad falls away and the last 4 mm stay clear of it
+IY1 = 24.6                                          # inside of the back plate (4 mm deeper than before 15 Dec 2026:
+                                                    # the buttons sit behind the screen's pins AND their wires)
 D = IY1 + BACK_T                                    # 22.6
 GAUGE_PCB_Y1 = IY1
-BTN_Y = 16.6
+BTN_Y = 20.5                                        # legs from 16.5: 4 mm behind the screen's pin tips, for their wires
 SW_Y0 = 14.6
 
 # z stack
@@ -142,7 +146,9 @@ BTN_LABELS = ['-', 'o', '+']
 SCREWS = []                                         # the back plate snaps on
 SNAPS = [('L', 18.0, 32.0), ('L', 36.0, 50.0), ('R', 14.0, 26.0), ('R', 26.0, 37.5), ('B', 6.0, 18.0), ('T', 3.5, 15.5)]
 PICO_Z1 = STAND_Z1                                  # USB end at the top
-PICO_POSTS = [(PICO_X0 + v, PICO_Z1 - u) for u, v in PICO_HOLES]
+PICO_POSTS = []                                     # no posts: the Pico sits in a pocket on the back plate
+POCKET_GROOVE = 0.6                                 # how far the pocket's grooves reach over the board's ends
+USB_GAP = (PICO_X0 + PICO_W / 2 - 4.6, PICO_X0 + PICO_W / 2 + 4.6)   # the micro-USB overhangs the top end here
 
 
 # ---------------------------------------------------------------- helpers
@@ -296,15 +302,32 @@ def make_back():
     lip -= box(CHG_X0 - 1, IY1 - 3, CHG_Z0 - 2, IX1 + 1, IY1 + 1, CHG_Z1 + 1)
     lip -= box(SW_X0 - 2, IY1 - 3, SW_Z0 - 2, IX1 + 1, IY1 + 1, SW_Z1 + 2)
     lip -= box(PLUG_X - 7, IY1 - 3, IZ0 - 1, PLUG_X + 7, IY1 + 1, PLUG_Z1)
-    lip -= box(BTN_XS[0] - 4.6, IY1 - 3, IZ1 - 5, BTN_XS[-1] + 4.6, IY1 + 1, IZ1 + 1)
+    lip -= box(BTN_XS[0] - 4.6, IY1 - 3, IZ1 - 10.5, BTN_XS[-1] + 4.6, IY1 + 1, IZ1 + 1)
     back = plate + lip
 
-    # Pico posts: from the plate to the back of the Pico's board, 1.6 mm holes for M2 x 4
-    for x, z in PICO_POSTS:
-        # slim post: a 3.2 mm shoulder the board sits on and a 1.8 mm pin through its 2.1 mm hole (no screw);
-        # fix with a dab of glue on each pin tip, or melt the tip over with a soldering iron
-        p = cyl('y', PICO_Y1, IY1 + 0.01, x, z, 3.2) + cyl('y', PICO_Y0 - 1.2, PICO_Y1 + 0.01, x, z, 1.8)
-        back += p
+    # Pico pocket: a rail across each end of the board with a groove the board's end sits in, and a stop at its right
+    # edge. The Pico slides in sideways from the left (components facing away from the plate), before the plate goes
+    # on; then the case's left wall closes the pocket. No screws, no glue. The grooves only reach 0.6 mm over the
+    # board's ends, clear of the pin pads; the top rail is left of the micro-USB only.
+    g0, g1 = PICO_Y0 - 0.2, PICO_Y1 + 0.2                           # the groove (board 1.0 thick)
+    lip_y0 = PICO_Y0 - 1.0                                          # the rails' front lip, in front of the board
+    def rail(x0, x1, z_end, up):
+        zb = z_end + 0.25 if up else z_end - 0.25                   # the groove's floor, 0.25 past the board's end
+        if up:   # top end: rail above the board
+            r = box(x0, lip_y0, z_end - POCKET_GROOVE, x1, IY1 + 0.01, zb + 1.4)
+            r -= box(x0 - 1, g0, z_end - POCKET_GROOVE - 1, x1 + 1, g1, zb)
+        else:
+            r = box(x0, lip_y0, zb - 1.4, x1, IY1 + 0.01, z_end + POCKET_GROOVE)
+            r -= box(x0 - 1, g0, zb, x1 + 1, g1, z_end + POCKET_GROOVE + 1)
+        return r
+    px0, px1 = PICO_X0, PICO_X0 + PICO_W
+    back += rail(IX0 + CLEAR, USB_GAP[0], STAND_Z1, True)
+    # (no rail right of the micro-USB: the screen's pins and their wires are there; the board is rigid enough)
+    back += rail(px0 + 3.0, px1 - 3.0, STAND_Z0, False)                       # clear of the pin rows at the corners
+    # behind the board: two ribs it rests against, and a stop at its right edge (low down, clear of the wires)
+    for x in (px0 + 7.0, px1 - 7.0):
+        back += box(x - 1.0, PICO_Y1 + 0.2, STAND_Z0 + 12, x + 1.0, IY1 + 0.01, STAND_Z1 - 12)
+    back += box(px1 + 0.25, PICO_Y0 - 0.6, STAND_Z0 - 1.0, px1 + 0.95, IY1 + 0.01, STAND_Z0 + 4.0)   # under the gauge
     # gauge: a low frame to tape it into (it is optional)
     fr = box(GAUGE_X0 - 1.0, IY1 - 1.0, GAUGE_Z0 - 1.0, GAUGE_X1 + 0.6, IY1 + 0.01, GAUGE_Z1 + 1.0)
     fr -= box(GAUGE_X0 - 0.2, IY1 - 2, GAUGE_Z0 - 0.2, GAUGE_X1 + 0.2, IY1 + 1, GAUGE_Z1 + 0.2)
@@ -349,6 +372,7 @@ def ghost_parts():
     g["screen_glass"] = box(gx0, GLASS_FRONT, gz1 - GLASS_L, gx0 + GLASS_W, PCB_FRONT, gz1)
     g["screen_pcb"] = box(SCR_X0, PCB_FRONT, SCR_Z0, SCR_X0 + SCREEN_W, PCB_BACK, SCR_Z1)
     g["screen_pins"] = box(W / 2 - 8.5, PCB_BACK, SCR_Z1 - 4.5, W / 2 + 8.5, PCB_BACK + PINS_BELOW, SCR_Z1 - 1.5)
+    g["screen_wires"] = box(W / 2 - 9.5, PCB_BACK + PINS_BELOW, SCR_Z1 - 5.0, W / 2 + 9.5, PCB_BACK + PINS_BELOW + PIN_WIRES, SCR_Z1 - 1.0)
     g["pico"] = box(PICO_X0, PICO_Y0, STAND_Z0, PICO_X0 + PICO_W, PICO_Y1, STAND_Z1)
     for x, z in PICO_POSTS:
         g["pico"] -= cyl('y', PICO_Y0 - 1, PICO_Y1 + 1, x, z, 2.1)           # its mounting holes

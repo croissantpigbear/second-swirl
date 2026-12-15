@@ -1,4 +1,4 @@
-/* The charger-board build (DW_VSYS_DIODE_MV=300): USB on the Pico's micro-USB is not the battery charging. */
+/* The charger-board build (DW_VSYS_DIODE_MV=300): the diode added back; VBUS (the charger's IN+ wire) = the bolt. */
 #include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -34,7 +34,7 @@ int main(void)
     CHECK(b.present && b.pct_known && b.mv == 4000 && !b.charging);       /* the diode's 0.3 V added back */
     fake_vbus = true; fake_vsys = 4750;
     wait_ms(3000); dw_battery_task(); b = dw_battery_get();
-    CHECK(b.present && !b.pct_known && !b.charging);                      /* on the Pico's USB: dashes, no bolt */
+    CHECK(b.present && !b.pct_known && b.charging);                       /* a cable in: the bolt, and dashes */
     printf("test_charger: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

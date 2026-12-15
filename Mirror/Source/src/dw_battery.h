@@ -6,8 +6,8 @@
  *      GP26 (pin 31) SDA, GP27 (pin 32) SCL, I2C1, address 0x36. The gauge is powered by the cell itself.
  *   2. otherwise the Pico's own VSYS and VBUS (dw_power.h): the percentage estimated from the battery's voltage, and
  *      "charging" whenever USB power is present. Made for the Pimoroni LiPo SHIM, which charges from VBUS; it also
- *      gives a rough percentage on the charger-board build (VSYS is the battery there too), but never "charging":
- *      that battery charges from the charger board's own USB-C, which the Pico can't see (DW_VBUS_CHARGES).
+ *      gives a rough percentage on the charger-board build (VSYS is the battery there too), where VBUS is the optional
+ *      wire from the charger's IN+, so the bolt shows while a cable is in the charger.
  *      While USB power is present VSYS is fed from it, so the percentage is unknown (dashes and the charging bolt).
  * The gauge is looked for during the first 3 minutes only; a unit without one stops looking after that.
  * Runs on core 0, from the main loop: a read every 2 s takes about 1 ms.

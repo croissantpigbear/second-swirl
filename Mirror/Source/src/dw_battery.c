@@ -47,13 +47,9 @@ static uint32_t s_vsys_ema;                 /* mV x 16, 0 = start again */
 #define DW_VSYS_DIODE_MV 0
 #endif
 
-/* Whether USB power on the Pico means the battery is charging. Yes on the LiPo SHIM, which charges from VBUS. Not on
- * the charger-board build: its battery charges from the charger board's own USB-C, which the Pico can't see, and
- * USB on the Pico's micro-USB only powers the Pico. There the bolt never shows (the percentage still shows dashes
- * while the Pico is on USB, as VSYS is fed from it). */
-#ifndef DW_VBUS_CHARGES
-#define DW_VBUS_CHARGES (DW_VSYS_DIODE_MV == 0)
-#endif
+/* VBUS present = "charging" (the bolt). LiPo SHIM: it charges from VBUS. Charger-board build: VBUS is the optional
+ * wire from the charger's IN+ (a cable in the charger's USB-C), or the Pico's own micro-USB. The battery must never be
+ * wired to VBUS: it goes to VSYS through the diode, or the Pico sees "USB" all the time (bolt and dashes). */
 
 /* Voltage under load -> charge, for a LiPo/Li-ion cell (4.2 V full) */
 static const struct { uint16_t mv; uint8_t pct; } CURVE[] = {
@@ -181,7 +177,7 @@ static bool read_vsys(dw_battery_t *b)
     bool had = b->present && b->source == DW_BAT_SRC_VSYS;
     b->present = true;
     b->source = DW_BAT_SRC_VSYS;
-    b->charging = vbus && DW_VBUS_CHARGES;
+    b->charging = vbus;
     b->rate_tenths = 0;
     if (vbus)
     {

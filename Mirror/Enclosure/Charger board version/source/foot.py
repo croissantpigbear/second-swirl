@@ -50,13 +50,14 @@ def make_foot(u, npz):
     """Fills the gap between the flat bottom and the pad's rounded top edge, so the case can't rock on its plug."""
     d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), npz))
     X, Y, Z = d["X"], d["Y"], d["Z"]
-    Z = symmetric(X, Y, Z, u.W, u.RELIEF_Y1, u.D)
+    fd = getattr(u, "FOOT_D", u.D)                  # how far back the shaped bottom reaches (the rest stays flat)
+    Z = symmetric(X, Y, Z, u.W, u.RELIEF_Y1, fd)
     from scipy.ndimage import maximum_filter
     Z = maximum_filter(Z, size=(1, 3))
     jx = (X >= FOOT_INSET - 0.01) & (X <= u.W - FOOT_INSET + 0.01)
-    iy = (Y >= u.RELIEF_Y1 - 0.01) & (Y <= u.D + 0.01)
+    iy = (Y >= u.RELIEF_Y1 - 0.01) & (Y <= fd + 0.01)
     xs, ys = X[jx].copy(), Y[iy].copy()
-    xs[0], xs[-1], ys[0], ys[-1] = FOOT_INSET, u.W - FOOT_INSET, u.RELIEF_Y1, u.D
+    xs[0], xs[-1], ys[0], ys[-1] = FOOT_INSET, u.W - FOOT_INSET, u.RELIEF_Y1, fd
     bot = np.minimum(Z[np.ix_(iy, jx)] + FOOT_CLEAR, 0.0)
     for i in range(1, len(ys)):
         bot[i] = np.maximum(bot[i], bot[i - 1] - FOOT_MAX_SLOPE * (ys[i] - ys[i - 1]))
