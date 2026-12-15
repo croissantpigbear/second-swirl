@@ -147,7 +147,7 @@ BTN_LABELS = ['-', 'o', '+']
 
 # back plate screws (bosses in the shell) and the Pico's posts (on the back plate)
 SCREWS = []                                         # the back plate snaps on
-SNAPS = [('L', 18.0, 32.0), ('L', 36.0, 50.0), ('R', 14.0, 26.0), ('R', 26.0, 37.5), ('B', 6.0, 18.0), ('T', 3.5, 15.5)]
+SNAPS = [('L', 18.0, 32.0), ('L', 36.0, 50.0), ('R', 14.0, 24.5), ('R', 27.0, 37.5), ('B', 6.0, 18.0), ('T', 3.5, 15.5)]   # right pair: a gap between (one's end slot cut the other's root)
 PICO_POSTS = []                                     # no posts: the Pico is taped to the back plate
 PICO_Z0 = IZ0 + 3.0                                 # above the bottom latch's hook
 PICO_Z1 = PICO_Z0 + PICO_L                          # USB end at the top, under the buttons' legs

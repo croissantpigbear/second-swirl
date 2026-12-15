@@ -24,3 +24,11 @@ worst = max((rigid.translate([0, d, 0]) ^ shell).volume() for d in pos)
 print("back plate sliding on: rigid parts vs shell %.2f" % worst)
 hit = [k for k in g if k not in carried and max((moving.translate([0, d, 0]) ^ g[k]).volume() for d in [0] + pos) > 0.05]
 print("back plate sliding on: hits fitted parts", hit)
+
+# every printed part must be one piece (a latch whose root was cut away prints loose)
+import trimesh as _tm, numpy as _np
+for _name, _m in (("shell", u.make_shell()), ("back", u.make_back())):
+    _mesh = _m.to_mesh()
+    _t = _tm.Trimesh(vertices=_np.asarray(_mesh.vert_properties)[:, :3], faces=_np.asarray(_mesh.tri_verts), process=False)
+    _bits = [b for b in _t.split(only_watertight=False) if abs(b.volume) > 0.5]
+    print(f"{_name}: {len(_bits)} piece(s)" + ("" if len(_bits) == 1 else "  <-- loose pieces!"))
