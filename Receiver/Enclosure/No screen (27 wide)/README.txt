@@ -39,9 +39,12 @@ Putting it together
  2. In the shell:
     a. Pico: parts facing you, micro-USB at the TOP. Slide it in about 4 mm LOW, to pass under the button's pocket,
        then lift it onto the four posts on the front: M2 x 4 screws, straight in.
-    b. Button (GP22), from the OUTSIDE: solder a wire to each leg, feed the wires down through the two slots in the
+    b. Button (GP22), from the OUTSIDE: solder two wires (see below), feed the wires down through the two slots in the
        pocket in the top, and press the button in, legs front and back. It sits on a floor, so pressing it can't push it
        inside. A dot of glue at one edge stops it lifting out. Use a 6 x 6 mm button about 6 mm tall including the stem.
+       Which legs: a 2-leg button, one wire each. A 4-leg button, two legs DIAGONALLY opposite: the other pairs can be
+       joined inside, and the receiver would see the button held all the time and start in update mode, not the game.
+       Check with a meter: no connection until you press.
  3. On the back plate, inside face up:
     a. Plug: from the OUTSIDE of the plate. Feed its cable through the hole and over the slot in the cradle's back
        wall, then push the plug in, metal strip UP, until it meets that wall (8 mm stays outside).
