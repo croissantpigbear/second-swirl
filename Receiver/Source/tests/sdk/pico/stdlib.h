@@ -10,6 +10,7 @@ typedef unsigned int uint;
 uint32_t time_us_32(void);
 void tight_loop_contents(void);
 void sleep_ms(uint32_t ms);
+void busy_wait_us(uint64_t us);
 #define __time_critical_func(x) x
 #define GPIO_IN  0
 #define GPIO_OUT 1

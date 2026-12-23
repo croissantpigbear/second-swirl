@@ -28,6 +28,8 @@
 #define RX_SCREEN_PAGES_PER_CALL  4      /* bounds one call to roughly 15 ms of I2C at 400 kHz */
 #define RX_SCREEN_ACTIVITY_MS     600    /* how long the read/write arrow stays up after a card operation */
 #define RX_SCREEN_MAX_PADS        4
+#define RX_SCREEN_VERSION_MS      4000   /* how long the version stays up after power-on */
+#define RX_SCREEN_RETRY_MS        3000   /* OLED not answering: try to start it again this often */
 
 /* ---- Bluetooth side (bt.c's Bluepad32 callbacks; `dev` is the uni_hid_device_t pointer) ---- */
 void     rx_screen_pad_connected(const void *dev);
@@ -50,6 +52,11 @@ void rx_screen_task(const uint8_t *vmu192_or_null, const vmu_store_status_t *st,
 
 /** The view drawn by the last rx_screen_task() call (for the controller link). */
 const rx_screen_view_t *rx_screen_last_view(void);
+
+/** Show the firmware version for RX_SCREEN_VERSION_MS from the first rx_screen_task() call. `version` must stay valid. */
+void rx_screen_show_version(const char *version);
+/** The version, while it should be on the screen; NULL otherwise (for the ST7789 screen). */
+const char *rx_screen_version(void);
 
 /** Forget what is on the panel so the next calls redraw all of it (also the state at start-up). */
 void rx_screen_invalidate(void);

@@ -23,6 +23,11 @@
 void gpio_set_function(unsigned p, unsigned f) { (void)p; (void)f; }
 void gpio_pull_up(unsigned p) { (void)p; }
 void sleep_ms(uint32_t ms) { (void)ms; }
+void busy_wait_us(uint64_t us) { (void)us; }
+void gpio_init(unsigned p) { (void)p; }
+void gpio_set_dir(unsigned p, bool out) { (void)p; (void)out; }
+void gpio_put(unsigned p, bool v) { (void)p; (void)v; }
+bool gpio_get(unsigned p) { (void)p; return true; }
 
 static int g_checks, g_fail, g_base;
 #define CHECK(c) do { g_checks++; if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -385,6 +390,59 @@ static void test_task(void)
 
 /* ------------------------------------------------------------------ screenshots for the README */
 
+/* the OLED drops out and comes back: set up again without a restart, everything redrawn; and while it is away nothing is slow */
+static void test_unplugged(void)
+{
+    section("an OLED that stops answering is started again every 3 s, and redrawn in full");
+    panel_unplugged = false; panel_reset(KIND);
+    CHECK(oled_init());
+    rx_screen_invalidate();
+    vmu_store_status_t st; memset(&st, 0, sizeof(st)); st.sd_available = true; st.bank = 5;
+    uint32_t t = 100000;
+    for (int i = 0; i < 20; i++) rx_screen_task(NULL, &st, t += 20);
+    uint8_t want[1024], now[1024];
+    panel_unplugged = true;
+    st.bank = 6;
+    rx_screen_task(NULL, &st, t += 20);
+    CHECK(!oled_ready());
+    long n = panel_transfers;
+    for (int i = 0; i < 300; i++) rx_screen_task(NULL, &st, t += 20);           /* 6 s: two or three questions, no more */
+    CHECK(panel_transfers - n >= 1 && panel_transfers - n <= 3);
+    CHECK(rx_screen_last_view()->bank == 6);                                    /* the mirror still gets the news */
+    panel_reset(KIND);                                                          /* back, with power-on noise in it */
+    panel_unplugged = false; st.bank = 5;
+    for (int i = 0; i < 200; i++) rx_screen_task(NULL, &st, t += 20);
+    panel_visible(now);
+    rx_screen_render(rx_screen_last_view(), want);
+    CHECK(oled_ready() && memcmp(want, now, 1024) == 0);
+    verdict();
+}
+
+static void test_version(const char *dir)
+{
+    section("the version is shown for 4 s from the first call, then the normal screen");
+    panel_reset(KIND); oled_init(); rx_screen_invalidate();
+    vmu_store_status_t st; memset(&st, 0, sizeof(st)); st.sd_available = true;
+    uint8_t vis[1024];
+    rx_screen_show_version("2026.12.23");
+    uint32_t t = 7000;
+    for (int i = 0; i < 100; i++) rx_screen_task(NULL, &st, t += 20);
+    panel_visible(vis);
+    CHECK(rx_screen_version() != NULL);
+    CHECK(count_px(vis, 0, 32, 127, 47) > 150 && count_px(vis, 0, 8, 127, 15) > 100 && count_px(vis, 0, 56, 127, 63) == 0);
+    if (dir) { char p[300]; snprintf(p, sizeof(p), "%s/screen_version.pgm", dir); FILE *f = fopen(p, "wb");
+               if (f) { fprintf(f, "P5 128 64 255\n"); for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) fputc(fbpx(vis, x, y) ? 232 : 16, f); fclose(f); } }
+    for (int i = 0; i < 120; i++) rx_screen_task(NULL, &st, t += 20);
+    uint8_t want[1024]; rx_screen_render(rx_screen_last_view(), want); panel_visible(vis);
+    CHECK(rx_screen_version() == NULL && memcmp(vis, want, 1024) == 0);
+    rx_screen_show_version("2026.12.23.2");                                     /* longer: small letters, still inside */
+    for (int i = 0; i < 50; i++) rx_screen_task(NULL, &st, t += 20);
+    panel_visible(vis);
+    CHECK(count_px(vis, 0, 32, 127, 39) > 60 && count_px(vis, 0, 40, 127, 63) == 0);
+    rx_screen_show_version(NULL);
+    verdict();
+}
+
 static void dump(const char *dir, const char *name, const rx_screen_view_t *v)
 {
     uint8_t fb[1024];
@@ -448,6 +506,8 @@ int main(int argc, char **argv)
     test_sd_state();
     test_pads();
     test_task();
+    test_unplugged();
+    test_version(argc > 1 ? argv[1] : NULL);
     if (argc > 1)
         screenshots(argv[1]);
     printf("\n%d checks, %d failures (%s)\n", g_checks, g_fail, OLED_SH1106 ? "SH1106" : "SSD1306");

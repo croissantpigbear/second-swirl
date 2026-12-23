@@ -17,6 +17,9 @@
  *     wrote before the swap is lost, and the console is never made to wait for the card.
  *   - Saves are debounced: a dirty image is written once it has been idle for `flush_idle_ms`, or after `flush_max_ms` regardless.
  *
+ *   - A bank whose file exists but can't be read shows as an empty VMU with an error, and is not saved over. The service core keeps
+ *     trying to read it for as long as the console has written nothing to the empty one.
+ *
  * Files: no game known -> "vmu_a.bin".."vmu_j.bin" (MapleSyrup's names). A game identified by product ID (openMenu) ->
  * "VMU/<title> (<ID>)/bank<n>.bin" (vmu_names.h), found by its ID. Any other game ID -> "<8 hex of hash>.V<bank>". Each game
  * has its own ten banks, all starting as an empty, formatted VMU. (No import from the old shared hash-modulo-10 buckets: the original GameID
@@ -38,8 +41,12 @@
 #define VMU_STORE_TITLE_MAX    64      /* bytes of game title kept for the folder name */
 #define VMU_STORE_GAMEID_MAX   64      /* bytes of GameID payload kept for hashing */
 
+/* What load() can answer. FAILED is not the same as MISSING: the bank has saves on the card that we could not read, so nothing may
+ * be written to its file until it has been read. */
+enum { VMU_STORE_LOAD_FAILED = -1, VMU_STORE_LOAD_MISSING = 0, VMU_STORE_LOAD_OK = 1 };
+
 typedef struct {
-    bool     (*load)(uint8_t *image, const char *filename);          /* blocking SD read of the whole image; false = missing/failed */
+    int      (*load)(uint8_t *image, const char *filename);          /* blocking SD read of the whole image: VMU_STORE_LOAD_* */
     bool     (*save)(const uint8_t *image, const char *filename);    /* blocking SD write; false = failed */
     uint32_t (*now_ms)(void);                                        /* monotonic milliseconds */
     int      (*game_default_bank)(uint32_t game_hash);               /* optional: configured starting bank for a game, or -1 */
@@ -63,7 +70,7 @@ typedef struct {
     bool     busy;              /* a switch or flush is in progress */
     bool     switching;
     uint8_t  next_bank;         /* target bank while switching */
-    bool     sd_error;          /* the last card operation failed */
+    bool     sd_error;          /* the last card operation failed, or the live bank could not be read (then it isn't saved either) */
     bool     saved_known;
     uint32_t saved_at_ms;       /* when the last save completed */
     uint32_t saves, loads, failures;
@@ -116,6 +123,8 @@ struct vmu_store {
     char     old_dir[VMU_STORE_DIR_MAX];
     uint32_t phase;
     bool     discard_old_flag;              /* the retiring image is not worth saving (a reload at start-up) */
+    bool     cur_unreadable;                /* the live bank's file exists but could not be read: never save over it */
+    bool     tgt_unreadable, old_unreadable;    /* the same for a posted switch, and for the image being retired */
     bool     sd;
     bool     sd_error;
     bool     saved_known;

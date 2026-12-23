@@ -75,8 +75,11 @@ static void data(uint8_t b)
     else if (col < width - 1) col++;
 }
 
-int i2c_write_blocking(i2c_inst_t *i2c, uint8_t addr, const uint8_t *src, size_t len, bool nostop)
+bool panel_unplugged;
+int i2c_write_timeout_us(i2c_inst_t *i2c, uint8_t addr, const uint8_t *src, size_t len, bool nostop, unsigned timeout_us)
 {
+    (void)timeout_us;
+    if (panel_unplugged) { panel_transfers++; return -1; }
     (void)i2c; (void)nostop;    /* with or without a STOP, the next call starts with (repeated) START + address */
     panel_transfers++;
     panel_bytes += (long)len;

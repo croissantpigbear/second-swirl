@@ -213,11 +213,17 @@ static void platform_on_device_connected(uni_hid_device_t* d) {
 }
 
 static void platform_on_device_disconnected(uni_hid_device_t* d) {
-    (void)d;
+    // The mirror beside another pad drives nothing. Its going must not let go of what is held on the pad: an Xbox pad only
+    // reports changes, so the game would see everything released until the next one. (Asked before it is forgotten below.)
+    bool only_the_screen = rx_link_is_dreamwave(d, d->name) && other_pad_connected(d);
     rx_screen_pad_disconnected(d);
     s_ev_disconnected++;
     rx_link_device_gone(d);
     pad_remove(d);
+    if (only_the_screen) {
+        printf("[bt] mirror disconnected\n");
+        return;
+    }
     s_last_report_ms = 0;                               // a gap while disconnected is not a late report
     printf("[bt] device disconnected\n");
     dc_controller_state_t neutral = DC_STATE_NEUTRAL;

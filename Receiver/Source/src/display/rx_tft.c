@@ -61,7 +61,7 @@ static void fill_status(ui_status_t *s, const rx_screen_view_t *view, uint32_t n
     rx_screen_pad_info(&pad);
     uint32_t window = bt_pair_window_left_ms();
 
-    s->detail[0] = '\0';
+    s->detail[0] = s->name[0] = '\0';
     s->reconnect_attempt = 0;
     snprintf(s->host, sizeof(s->host), "%.15s", pad.name[0] ? pad.name : "controller");
 
@@ -92,6 +92,12 @@ static void fill_status(ui_status_t *s, const rx_screen_view_t *view, uint32_t n
     s->battery_known = view->pad == RX_PAD_READY && pad.battery != 0;
     s->battery_pct = s->battery_known ? (uint8_t)((pad.battery - 1u) * 100u / 254u) : 0;
     s->charging = false;
+
+    if (rx_screen_version())            /* just switched on: which firmware this is, in place of the connection */
+    {
+        snprintf(s->name, sizeof(s->name), "VER");
+        snprintf(s->detail, sizeof(s->detail), "%s", rx_screen_version());
+    }
     (void)now_ms;
 }
 

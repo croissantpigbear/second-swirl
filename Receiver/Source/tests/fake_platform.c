@@ -1,5 +1,5 @@
 /* Fake Pico platform for the port's end-to-end test: PIO (with the real 32-instruction-per-block limit and state machine
- * claims), clock, GPIO, flash, the SD card (with the project's real vmu_load semantics) and the OLED. */
+ * claims), clock, GPIO, flash, the SD card and the OLED. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +11,7 @@
 #include "maple_tx.pio.h"
 #include "storage/sd_card.h"
 #include "storage/sd_paths.h"
+#include "storage/vmu_file.h"
 #include "display/oled.h"
 #include "fake_platform.h"
 
@@ -121,17 +122,20 @@ void pio_sm_set_pins_with_mask(PIO p, uint sm, uint32_t v, uint32_t m) { (void)p
 void pio_sm_set_pindirs_with_mask(PIO p, uint sm, uint32_t d, uint32_t m) { (void)p; (void)sm; (void)d; (void)m; }
 
 /* ---- OLED (calls go only to the status screen now) ---- */
-void oled_init(void) {}
+bool oled_init(void) { return true; }
+bool oled_ready(void) { return true; }
+const uint8_t *oled_glyph(char c) { (void)c; static const uint8_t g[5]; return g; }
 void oled_clear(void) {}
 void oled_show_status(const char *t) { (void)t; }
 void oled_show_vmu(const uint8_t *px) { memcpy(fp_oled_last, px, 192); }   /* no longer called by the port */
 /* the driver itself is tested against a model of the chip in test_screen.c; here the panel is just its RAM */
-void oled_write_span(uint8_t page, uint8_t col, const uint8_t *d, uint8_t len)
+bool oled_write_span(uint8_t page, uint8_t col, const uint8_t *d, uint8_t len)
 {
     if (page >= 8 || col >= 128 || col + len > 128) { fprintf(stderr, "oled_write_span out of range\n"); abort(); }
     fp_oled_calls++;
     fp_oled_span_bytes += len;
     memcpy(fp_panel + page * 128 + col, d, len);
+    return true;
 }
 
 /* ---- SD card, with the project's real semantics ---- */
@@ -184,24 +188,19 @@ void fp_put_file(const char *n, uint8_t (*fill)(int))
 }
 bool sd_init(void) { return mounted; }
 bool sd_file_exists(const char *n) { return mounted && fp_find_file(n) != NULL; }
-bool vmu_load(uint8_t *buf, const char *n)                          /* exactly like src/storage/sd_card.c */
+/* banks: src/storage/vmu_file.c is tested against real FatFS in test_vmu_file.c */
+bool fp_sd_unreadable;
+vmu_file_result_t vmu_file_load(uint8_t *buf, const char *n)
 {
-    if (!mounted) return false;
+    if (!mounted) return VMU_FILE_FAILED;
     fp_sd_loads++;
     fp_file_t *f = fp_find_file(n);
-    if (!f && !parent_exists(n)) return false;                     /* FR_NO_PATH */
-    if (!f)
-    {
-        memset(buf, 0xFF, 131072);                                  /* missing: create a blank file and report success */
-        f = new_file(n);
-        memcpy(f->data, buf, 131072);
-        fp_sd_creates++;
-        return true;
-    }
+    if (!f) return VMU_FILE_MISSING;
+    if (fp_sd_unreadable) return VMU_FILE_FAILED;
     memcpy(buf, f->data, 131072);
-    return true;
+    return VMU_FILE_OK;
 }
-bool vmu_save(const uint8_t *buf, const char *n)
+bool vmu_file_save(const uint8_t *buf, const char *n)
 {
     if (!mounted) return false;
     if (!parent_exists(n)) { fprintf(stderr, "[fake sd] save %s: no such folder\n", n); return false; }   /* FR_NO_PATH */

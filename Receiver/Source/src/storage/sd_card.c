@@ -1,7 +1,6 @@
 // sd_card.c: the SD card and its file system. Core 1 only, except for sd_init() and the first load at start-up.
 #include "sd_card.h"
 #include "config.h"
-#include "maple/vmu.h"
 
 // no-OS-FatFS-SD-SDIO-SPI-RPi-Pico headers
 #include "ff.h"
@@ -11,7 +10,6 @@
 #include "sd_driver/sd_card.h"
 #include "sd_driver/SPI/my_spi.h"
 
-#include <string.h>
 #include <stdio.h>
 
 // ── FatFS mount object ────────────────────────────────────────────────────────
@@ -70,64 +68,6 @@ bool sd_init(void) {
     g_mounted = true;
     printf("[sd] mounted on SPI1 (SCK=GP%u MOSI=GP%u MISO=GP%u CS=GP%u)\n",
            VMU_SD_SCK_PIN, VMU_SD_MOSI_PIN, VMU_SD_MISO_PIN, VMU_SD_CS_PIN);
-    return true;
-}
-
-bool vmu_load(uint8_t *buf, const char *filename) {
-    if (!g_mounted) return false;
-
-    FIL     fil;
-    FRESULT fr = f_open(&fil, filename, FA_READ);
-    if (fr == FR_NO_FILE) {
-        // File doesn't exist — fill with 0xFF (blank VMU) and create it
-        printf("[sd] %s not found, creating blank VMU image\n", filename);
-        memset(buf, 0xFF, VMU_IMAGE_SIZE);
-        fr = f_open(&fil, filename, FA_CREATE_NEW | FA_WRITE);
-        if (fr != FR_OK) {
-            printf("[sd] failed to create %s: %d\n", filename, (int)fr);
-            return false;
-        }
-        UINT bw;
-        fr = f_write(&fil, buf, VMU_IMAGE_SIZE, &bw);
-        f_close(&fil);
-        if (fr != FR_OK || bw != (UINT)VMU_IMAGE_SIZE) {
-            printf("[sd] failed to write blank image: fr=%d bw=%u\n", (int)fr, (unsigned)bw);
-            return false;
-        }
-        printf("[sd] blank VMU image written to %s\n", filename);
-        return true;
-    }
-    if (fr != FR_OK) {
-        printf("[sd] f_open %s failed: %d\n", filename, (int)fr);
-        return false;
-    }
-
-    UINT br;
-    fr = f_read(&fil, buf, VMU_IMAGE_SIZE, &br);
-    f_close(&fil);
-    if (fr != FR_OK || br != (UINT)VMU_IMAGE_SIZE) {
-        printf("[sd] short read on %s: %u bytes (fr=%d)\n", filename, (unsigned)br, (int)fr);
-        return false;
-    }
-    return true;
-}
-
-bool vmu_save(const uint8_t *buf, const char *filename) {
-    if (!g_mounted) return false;
-
-    FIL     fil;
-    FRESULT fr = f_open(&fil, filename, FA_CREATE_ALWAYS | FA_WRITE);
-    if (fr != FR_OK) {
-        printf("[sd] f_open %s for write failed: %d\n", filename, (int)fr);
-        return false;
-    }
-    UINT bw;
-    fr = f_write(&fil, buf, VMU_IMAGE_SIZE, &bw);
-    f_close(&fil);
-    if (fr != FR_OK || bw != (UINT)VMU_IMAGE_SIZE) {
-        printf("[sd] short write on %s: %u bytes (fr=%d)\n", filename, (unsigned)bw, (int)fr);
-        return false;
-    }
     return true;
 }
 

@@ -9,6 +9,7 @@
 
 #include "dhcpserver.h"
 
+#include <stddef.h>
 #include <string.h>
 #include "pico/stdlib.h"
 #include "lwip/udp.h"
@@ -39,6 +40,7 @@
 #define OPT_MSG_TYPE        53
 #define OPT_SERVER_ID       54
 #define OPT_CLIENT_ID       61
+#define OPT_PAD             0
 #define OPT_END             255
 
 #define LEASE_TIME_S        (24 * 60 * 60)  // 24 hours
@@ -81,15 +83,17 @@ static uint8_t *opt_put_u8(uint8_t *p, uint8_t code, uint8_t val) {
 }
 
 // ── Find DHCP option ──────────────────────────────────────────────────────────
-static uint8_t opt_find(const uint8_t *opts, uint8_t code, uint8_t *out, size_t out_len) {
-    while (*opts != OPT_END && opts < opts + 308) {
-        uint8_t c = *opts++;
-        uint8_t l = *opts++;
-        if (c == code) {
-            memcpy(out, opts, l < out_len ? l : out_len);
+// Copies the option's value (at most out_len bytes) to `out` and returns its length; 0 if it isn't there. Never reads past `len`.
+static uint8_t opt_find(const uint8_t *opts, size_t len, uint8_t code, uint8_t *out, size_t out_len) {
+    for (size_t i = 0; i < len && opts[i] != OPT_END; ) {
+        if (opts[i] == OPT_PAD) { i++; continue; }
+        if (i + 2 > len || i + 2 + opts[i + 1] > len) break;
+        uint8_t l = opts[i + 1];
+        if (opts[i] == code) {
+            memcpy(out, opts + i + 2, l < out_len ? l : out_len);
             return l;
         }
-        opts += l;
+        i += 2u + l;
     }
     return 0;
 }
@@ -107,7 +111,7 @@ static void dhcp_send(dhcp_server_t *s, dhcp_msg_t *msg, uint8_t msg_type,
     reply->htype = 1;   // Ethernet
     reply->hlen  = 6;
     reply->xid   = msg->xid;
-    memcpy(reply->yiaddr, offer_ip, 4);
+    if (msg_type != DHCPNACK) memcpy(reply->yiaddr, offer_ip, 4);
     memcpy(reply->siaddr, &s->ip,   4);
     memcpy(reply->chaddr, msg->chaddr, 6);
     reply->magic = lwip_htonl(DHCP_MAGIC_COOKIE);
@@ -164,10 +168,13 @@ static void dhcp_recv(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     (void)pcb; (void)addr; (void)port;
     dhcp_server_t *s = (dhcp_server_t *)arg;
 
-    if (p->tot_len < sizeof(dhcp_msg_t)) {
+    // The options field is as long as the client makes it: most send about 300 bytes in all, not the 548 of the whole struct.
+    // (Asking for all 548 here meant that phones and computers got no address at all.)
+    if (p->tot_len < offsetof(dhcp_msg_t, options) + 3) {
         pbuf_free(p);
         return;
     }
+    size_t opt_len = LWIP_MIN(p->tot_len, sizeof(dhcp_msg_t)) - offsetof(dhcp_msg_t, options);
 
     dhcp_msg_t msg;
     memset(&msg, 0, sizeof(msg));
@@ -178,7 +185,7 @@ static void dhcp_recv(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     if (lwip_ntohl(msg.magic) != DHCP_MAGIC_COOKIE) return;
 
     uint8_t msg_type = 0;
-    opt_find(msg.options, OPT_MSG_TYPE, &msg_type, 1);
+    opt_find(msg.options, opt_len, OPT_MSG_TYPE, &msg_type, 1);
 
     uint8_t offer_ip[4];
     int slot = dhcp_alloc_lease(s, msg.chaddr, offer_ip);
@@ -187,6 +194,12 @@ static void dhcp_recv(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     if (msg_type == DHCPDISCOVER) {
         dhcp_send(s, &msg, DHCPOFFER, offer_ip);
     } else if (msg_type == DHCPREQUEST) {
+        // A phone first asks for the address it had on another network: say no, so that it starts again and takes ours
+        uint8_t asked[4];
+        if (opt_find(msg.options, opt_len, OPT_REQUESTED_IP, asked, 4) == 4 && memcmp(asked, offer_ip, 4) != 0) {
+            dhcp_send(s, &msg, DHCPNACK, offer_ip);
+            return;
+        }
         s->lease[slot].expiry = (uint16_t)(LEASE_TIME_S / 3600);
         dhcp_send(s, &msg, DHCPACK, offer_ip);
     }

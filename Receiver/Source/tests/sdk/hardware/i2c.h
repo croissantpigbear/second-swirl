@@ -11,5 +11,5 @@ extern i2c_inst_t host_i2c0;
 #define GPIO_FUNC_I2C 3
 #endif
 unsigned i2c_init(i2c_inst_t *i2c, unsigned baud);
-int i2c_write_blocking(i2c_inst_t *i2c, uint8_t addr, const uint8_t *src, size_t len, bool nostop);
+int i2c_write_timeout_us(i2c_inst_t *i2c, uint8_t addr, const uint8_t *src, size_t len, bool nostop, unsigned timeout_us);
 #endif

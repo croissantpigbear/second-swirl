@@ -10,6 +10,7 @@
 
 typedef enum { PANEL_SSD1306, PANEL_SH1106 } panel_kind_t;
 
+extern bool panel_unplugged;             /* no answer to anything */
 void panel_reset(panel_kind_t kind);             /* power-on: RAM full of noise */
 void panel_visible(uint8_t out[1024]);           /* the 128x64 visible area, page format */
 int  panel_pixel(int x, int y);

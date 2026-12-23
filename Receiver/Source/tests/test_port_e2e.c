@@ -652,6 +652,34 @@ static void test_hid_map_bank_combo(void)
     verdict();
 }
 
+/* a mode fixed for one game on the settings page: it applies to that game, and the default comes back with the next one */
+static void test_game_modes(void)
+{
+    section("a game's own mode ends with that game; other games start in the settings page's default mode");
+    boot();
+    const uint8_t id1[12] = { 'R', 'A', 'C', 'E', 'G', 'A', 'M', 'E', '0', '0', '0', '1' }, id2[12] = { 'O', 'T', 'H', 'E', 'R', 'O', 'N', 'E', '0', '0', '0', '2' };
+    config_global()->default_ctrl_mode = CTRL_MODE_DUAL_ANALOG;
+    controller_set_mode((ctrl_mode_t)config_global()->default_ctrl_mode);       /* as main.c */
+    game_cfg_t *gc = config_game_alloc(wire_hash(id1, 3));
+    CHECK(gc != NULL);
+    if (gc) gc->ctrl_mode = CTRL_MODE_RACING;
+    uni_gamepad_t gp; memset(&gp, 0, sizeof(gp));
+    dc_controller_state_t out;
+    hid_map_gamepad(&gp, &out);
+    CHECK(controller_get_mode() == CTRL_MODE_DUAL_ANALOG);
+    xfer(MAPLE_CMD_GAME_ID, MAPLE_ADDR_VMU, id1, 3); settle_switch();
+    hid_map_gamepad(&gp, &out);
+    CHECK(controller_get_mode() == CTRL_MODE_RACING);
+    xfer(MAPLE_CMD_GAME_ID, MAPLE_ADDR_VMU, id2, 3); settle_switch();
+    hid_map_gamepad(&gp, &out);
+    CHECK(controller_get_mode() == CTRL_MODE_DUAL_ANALOG);
+    controller_set_mode(CTRL_MODE_TWIN_STICK);                                  /* picked by hand: kept from game to game, as before */
+    xfer(MAPLE_CMD_GAME_ID, MAPLE_ADDR_VMU, (const uint8_t *)"THIRDGAME003", 3); settle_switch();
+    CHECK(controller_get_mode() == CTRL_MODE_TWIN_STICK);
+    controller_set_mode(CTRL_MODE_STANDARD);
+    verdict();
+}
+
 static void test_sticks(void)
 {
     section("sticks (patched hid_map.c): round dead zone, a larger minimum for Xbox pads, smooth outside it");
@@ -787,7 +815,7 @@ int main(void)
 {
     struct { void (*fn)(void); } tests[] = {
         { test_pio_layout }, { test_protocol }, { test_storage_off_the_maple_core }, { test_lcd }, { test_status_screen },
-        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_sticks }, { test_replug },
+        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_game_modes }, { test_sticks }, { test_replug },
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++)
         tests[i].fn();

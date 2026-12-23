@@ -6,8 +6,8 @@
  * vmu_get_lcd, vmu_lcd_dirty, vmu_on_game_id), but the Maple command handling is gone (see core/mpd.c) and everything that
  * touches the SD card now runs on the Bluetooth core through vmu_store.c.
  *
- * Needs from the project: vmu.h (VMU_IMAGE_SIZE, VMU_NUM_BANKS, VMU_LCD_BYTES), storage/sd_card.h (vmu_load, vmu_save, and
- * sd_file_exists, added by the port's patch), storage/sd_paths.h (added by the port),
+ * Needs from the project: vmu.h (VMU_IMAGE_SIZE, VMU_NUM_BANKS, VMU_LCD_BYTES), storage/sd_card.h, storage/sd_paths.h and
+ * storage/vmu_file.h (the card),
  * config_store.h (game_cfg_t, config_game_by_hash, g_current_game_hash), display/rx_screen.h (the OLED status screen).
  */
 
@@ -16,6 +16,7 @@
 #include "vmu_store.h"
 #include "storage/sd_card.h"
 #include "storage/sd_paths.h"
+#include "storage/vmu_file.h"
 #include "vmu_names.h"
 #include "config_store.h"
 #include "display/rx_screen.h"
@@ -28,6 +29,8 @@
 
 _Static_assert(VMU_IMAGE_SIZE == VMU_STORE_IMAGE_SIZE, "VMU image size differs from vmu_store");
 _Static_assert(VMU_NUM_BANKS == VMU_STORE_BANKS, "bank count differs from vmu_store");
+_Static_assert((int)VMU_FILE_OK == VMU_STORE_LOAD_OK && (int)VMU_FILE_FAILED == VMU_STORE_LOAD_FAILED && VMU_FILE_SIZE == VMU_IMAGE_SIZE,
+               "vmu_file and vmu_store must agree");
 _Static_assert(VMU_LCD_BYTES == 192, "the LCD is 48x32 at 1 bpp = 192 bytes");
 
 static uint8_t     g_buf_a[VMU_IMAGE_SIZE];
@@ -45,14 +48,7 @@ static volatile int32_t  g_step_target = -1;            /* see vmu_port_step_bas
 static volatile uint32_t g_step_ms;
 
 /* ---- storage backend: the project's SD functions, the project's configuration ---- */
-/* The project's vmu_load() creates a missing file (128 KB of blank) and returns true. Visiting a new bank should not write to
- * the card, so check first: a missing file reads as a blank image, and is written only when the console saves to it. */
-static bool be_load(uint8_t *image, const char *filename)
-{
-    if (!sd_file_exists(filename))
-        return false;
-    return vmu_load(image, filename);
-}
+static int be_load(uint8_t *image, const char *filename) { return (int)vmu_file_load(image, filename); }
 /* A game's folder is created only when it first saves, so visiting a game leaves nothing behind on the card */
 static bool be_save(const uint8_t *image, const char *filename)
 {
@@ -68,7 +64,7 @@ static bool be_save(const uint8_t *image, const char *filename)
         if (!sd_mkdirs(dir))
             return false;
     }
-    return vmu_save(image, filename);
+    return vmu_file_save(image, filename);
 }
 
 /* For sd_find_dir(): does this folder belong to the game with that ID? */
@@ -133,6 +129,9 @@ static void be_game_changed(uint32_t hash)
     g_stick_fix_pending = 0;
     if (g_game_stick_fix)
         printf("[vmu] stick fix on for this game (dead zone %u)\n", g_game_stick_fix);
+    const game_cfg_t *was = config_game_by_hash(g_current_game_hash);
+    if (was && was->ctrl_mode != 0xFF)      /* the last game had a mode of its own: don't leave this one in it */
+        controller_set_mode((ctrl_mode_t)config_global()->default_ctrl_mode);
     g_current_game_hash = hash;         /* hid_map.c uses this to pick per-game button configuration */
     printf("[vmu] game %08lX\n", (unsigned long)hash);
 }

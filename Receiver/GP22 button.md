@@ -27,6 +27,8 @@ Holding GP22 while the receiver powers up starts its settings page instead of th
 3. Browse to **http://192.168.7.1**.
 4. Change settings, save, then reboot from the page (or power-cycle) to go back to normal use.
 
+The page works from the firmware of 23 December 2026 on, and shows its version at the top. In older versions it did not load properly. Your phone may say that this network has no internet: stay connected to it anyway.
+
 ## Keep holding at power-on: update the firmware
 
 This does the same as the Pico's BOOTSEL button, so the case can stay closed.

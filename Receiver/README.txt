@@ -69,6 +69,14 @@ bank9.bin, ten VMUs per game, each starting empty and formatted. Without openMen
 vmu_j.bin. Saves are written shortly after the game stops writing; wait for "safe to power off" (or the SD tick) before
 switching off. With no card the VMU still works, but nothing is kept.
 
+If the power goes in the middle of a save, the save from before it or the new one is still there: the receiver writes
+the new file next to the old one and swaps them when it is complete. So next to a bank's .bin you will see:
+  bank0.bin.bak   the save before the last one. To go back to it, delete bank0.bin and rename this to bank0.bin
+  bank0.bin.new   a save that was cut short; the receiver tidies it up
+  bank0.bin.bad   a damaged file, set aside; the receiver went back to the .bak
+To start a bank afresh, delete its .bin. If a bank can't be read, the screen shows a card error and the receiver does not
+save over it.
+
 
 Stick dead zone
 ---------------

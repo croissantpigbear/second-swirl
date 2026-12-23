@@ -13,10 +13,9 @@ project(second-swirl-receiver C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 
 # ── Version ───────────────────────────────────────────────────────────────────
-set(BT2MAPLE_VERSION_MAJOR 1)
-set(BT2MAPLE_VERSION_MINOR 0)
-set(BT2MAPLE_VERSION_PATCH 0)
-set(BT2MAPLE_VERSION "${BT2MAPLE_VERSION_MAJOR}.${BT2MAPLE_VERSION_MINOR}.${BT2MAPLE_VERSION_PATCH}")
+# The date it was made, with ".2", ".3"... for further ones on the same day. The screen shows it for a few seconds after
+# power-on, and the settings page always. At most 12 characters (digits, dots, dashes).
+set(BT2MAPLE_VERSION "2026.12.23")
 message(STATUS "Second Swirl receiver version: ${BT2MAPLE_VERSION}")
 
 # ── Bluepad32 via FetchContent ─────────────────────────────────────────────────
@@ -84,6 +83,7 @@ add_executable(second-swirl-receiver
     src/display/rx_screen_draw.c
     src/link/rx_link.c
     src/storage/sd_card.c
+    src/storage/vmu_file.c
     src/webconfig/webconfig.c
     src/webconfig/dhcpserver.c
     # src/usb/usb_host.c  # disabled while validating BT — re-enable with tinyusb libs
@@ -196,8 +196,5 @@ target_compile_definitions(second-swirl-receiver PRIVATE MPD_ON_PICO=1)
 
 # Pass version to C code for runtime reporting
 target_compile_definitions(second-swirl-receiver PRIVATE
-    BT2MAPLE_VERSION_MAJOR=${BT2MAPLE_VERSION_MAJOR}
-    BT2MAPLE_VERSION_MINOR=${BT2MAPLE_VERSION_MINOR}
-    BT2MAPLE_VERSION_PATCH=${BT2MAPLE_VERSION_PATCH}
     BT2MAPLE_VERSION_STRING="${BT2MAPLE_VERSION}"
 )

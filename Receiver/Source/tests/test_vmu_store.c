@@ -63,16 +63,18 @@ static void note_thread(void)
     if (g_maple_tid_set && pthread_equal(pthread_self(), g_maple_tid)) g_maple_sd_violations++;
 }
 
-static bool sd_load(uint8_t *img, const char *name)
+static int g_unreadable;            /* files are there but reads fail */
+static int sd_load(uint8_t *img, const char *name)
 {
     note_thread();
     if (g_io_delay_us) usleep((useconds_t)g_io_delay_us);
     pthread_mutex_lock(&g_fs_lock);
     g_load_calls++;
     file_t *f = find_file(name);
-    if (f) memcpy(img, f->data, VMU_STORE_IMAGE_SIZE);
+    int bad = g_unreadable;
+    if (f && !bad) memcpy(img, f->data, VMU_STORE_IMAGE_SIZE);
     pthread_mutex_unlock(&g_fs_lock);
-    return f != NULL;
+    return !f ? VMU_STORE_LOAD_MISSING : bad ? VMU_STORE_LOAD_FAILED : VMU_STORE_LOAD_OK;
 }
 
 static bool sd_save(const uint8_t *img, const char *name)
@@ -109,7 +111,7 @@ static void game_changed(uint32_t h) { g_game_changed_calls++; g_game_changed_ha
 static void reset_card(void)
 {
     for (int i = 0; i < g_nfiles; i++) free(g_files[i].data);
-    g_nfiles = 0; g_fail_saves = 0; g_io_delay_us = 0; g_load_calls = g_save_calls = 0;
+    g_nfiles = 0; g_unreadable = 0; g_fail_saves = 0; g_io_delay_us = 0; g_load_calls = g_save_calls = 0;
     g_maple_tid_set = 0; g_maple_sd_violations = 0; g_game_changed_calls = 0; g_default_bank = -1;
 }
 
@@ -222,6 +224,47 @@ static void test_save_failure(void)
     CHECK(!st.sd_error && !st.dirty);
     file_t *f = find_file("vmu_a.bin");
     CHECK(f && f->data[3 * 512] == 0x77);
+}
+
+/* A bank that has saves but can't be read must never be saved over (it used to be shown as empty and then written back empty) */
+static void test_unreadable_bank(void)
+{
+    section("a bank that can't be read is shown as an error, never saved over, and read again when the card recovers");
+    /* at start-up */
+    setup(false, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A); put_file("vmu_b.bin", 0x6B);
+    g_unreadable = 1;
+    vmu_store_attach_sd(&S, true);
+    CHECK(vmu_store_status(&S).sd_error);
+    vmu_store_set_maple_running(&S, true);
+    console_write(vmu_store_live(&S), 3, 0x11);                                 /* a game saves to the empty VMU it was shown */
+    for (int i = 0; i < 100; i++) { tick(200); vmu_store_poll_swap(&S, false); }
+    CHECK_EQ(g_save_calls, 0);
+    CHECK(find_file("vmu_a.bin")->data[3 * 512] == 0x5A && uniform(find_file("vmu_a.bin")->data, VMU_STORE_IMAGE_SIZE));
+    CHECK(vmu_store_status(&S).sd_error);
+
+    /* leaving that bank doesn't write it either, and the next one (readable again) works normally */
+    g_unreadable = 0;
+    vmu_store_request_bank(&S, 1);
+    for (int i = 0; i < 20; i++) { tick(20); vmu_store_poll_swap(&S, false); }
+    CHECK_EQ(vmu_store_status(&S).bank, 1);
+    CHECK(!vmu_store_status(&S).sd_error && vmu_store_live(&S)[0] == 0x6B);
+    CHECK(uniform(find_file("vmu_a.bin")->data, VMU_STORE_IMAGE_SIZE));
+    console_write(vmu_store_live(&S), 5, 0x22);
+    for (int i = 0; i < 20; i++) { tick(100); vmu_store_poll_swap(&S, false); }
+    CHECK(find_file("vmu_b.bin")->data[5 * 512] == 0x22);
+
+    /* a bank found unreadable while playing, nothing written to it: it comes back by itself once the card reads again */
+    g_unreadable = 1;
+    vmu_store_request_bank(&S, 0);
+    for (int i = 0; i < 100; i++) { tick(100); vmu_store_poll_swap(&S, false); }
+    CHECK(vmu_store_status(&S).sd_error && vmu_store_status(&S).bank == 0 && vmu_store_live(&S)[0] != 0x5A);
+    g_unreadable = 0;
+    for (int i = 0; i < 20; i++) { tick(100); vmu_store_poll_swap(&S, false); }
+    CHECK(!vmu_store_status(&S).sd_error && vmu_store_live(&S)[0] == 0x5A);
+    console_write(vmu_store_live(&S), 7, 0x33);
+    for (int i = 0; i < 20; i++) { tick(100); vmu_store_poll_swap(&S, false); }
+    CHECK(find_file("vmu_a.bin")->data[7 * 512] == 0x33 && find_file("vmu_a.bin")->data[8 * 512] == 0x5A);
 }
 
 static void test_bank_switch_keeps_late_writes(void)
@@ -588,7 +631,7 @@ static void test_stress(void)
 int main(void)
 {
     struct { void (*fn)(void); } tests[] = {
-        { test_naming_and_hash }, { test_attach_and_flush_policy }, { test_save_failure }, { test_bank_switch_keeps_late_writes },
+        { test_naming_and_hash }, { test_attach_and_flush_policy }, { test_save_failure }, { test_unreadable_bank }, { test_bank_switch_keeps_late_writes },
         { test_game_id }, { test_no_card_and_torn_snapshot }, { test_mid_snapshot_write }, { test_game_id_rewritten_mid_read }, { test_stress },
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++)

@@ -240,8 +240,8 @@ The mirror does the same with its **o** button: take it off the pad, switch it o
 computer, and wait for the drive. That works with the LiPo SHIM case closed; in the charger-board case the Pico's own
 USB is inside, so the back comes off anyway.
 
-To check which firmware the mirror has, watch its screen as you switch it on: it shows the version, a date, for a few
-seconds (firmware from 23 December 2026 on).
+To check which firmware the receiver or the mirror has, watch its screen as you switch it on: it shows the version, a
+date, for a few seconds (firmware from 23 December 2026 on). The receiver's settings page shows it too.
 
 ## First time
 

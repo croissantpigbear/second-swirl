@@ -18,6 +18,7 @@
 #include "bluetooth/bt.h"
 #include "storage/sd_card.h"
 #include "display/oled.h"
+#include "display/rx_screen.h"
 #include "webconfig/webconfig.h"
 
 // Pressed = low: the button connects the pin to GND, against the pull-up
@@ -47,13 +48,14 @@ int main(void) {
     }
 
     // ── Normal boot ───────────────────────────────────────────────────────────
-    printf("\n\nSecond Swirl receiver v" BT2MAPLE_VERSION_STRING "\n");
+    printf("\n\nSecond Swirl receiver, version " BT2MAPLE_VERSION_STRING "\n");
     printf("[main] Core 0 starting\n");
 
     config_store_load();
 
     // ── 1. Controller state (shared between cores via spinlock) ──────────────
     controller_state_init();
+    controller_set_mode((ctrl_mode_t)config_global()->default_ctrl_mode);   // the settings page's "Default mode"
 
     // ── 2. Maple bus PIO + VMU init ──────────────────────────────────────────
     // maple_init() calls vmu_init() internally.
@@ -61,6 +63,7 @@ int main(void) {
 #if !RX_DISPLAY_ST7789
     oled_init();                // the ST7789 build starts its screen from core 1's service loop instead
 #endif
+    rx_screen_show_version(BT2MAPLE_VERSION_STRING);   // for the first seconds, on either screen
 
     // ── 3. SD card (optional — VMU works from RAM if absent) ─────────────────
     bool sd_ok = sd_init();

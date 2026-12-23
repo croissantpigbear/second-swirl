@@ -35,7 +35,7 @@ void controller_set_rumble(uint8_t intensity) {
 }
 
 void controller_set_mode(ctrl_mode_t mode) {
-    if (mode >= CTRL_MODE_COUNT) return;
+    if (mode >= CTRL_MODE_COUNT || mode == g_ctrl_mode) return;     // called with every report: only a change is news
     g_ctrl_mode = mode;
     printf("[ctrl] mode -> %u\n", (unsigned)mode);
 }

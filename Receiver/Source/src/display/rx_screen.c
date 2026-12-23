@@ -127,6 +127,42 @@ void rx_screen_invalidate(void) { s_page_valid = 0; }
 static rx_screen_view_t s_last_view;
 const rx_screen_view_t *rx_screen_last_view(void) { return &s_last_view; }
 
+/* ---- the version, for the first seconds ---- */
+
+static const char *s_version;               /* NULL: not (or no longer) shown */
+static bool        s_version_timing;
+static uint32_t    s_version_from;
+
+void rx_screen_show_version(const char *version) { s_version = version; s_version_timing = false; }
+const char *rx_screen_version(void)              { return s_version; }
+
+static void text(int x, int page, const char *t, bool big)      /* big: double size, two pages high */
+{
+    for (; *t; t++, x += big ? 12 : 6)
+    {
+        const uint8_t *g = oled_glyph(*t);
+        for (int c = 0; c < 5; c++)
+            for (int bit = 0; bit < 7; bit++)
+                if (g[c] >> bit & 1)
+                    for (int k = 0; k < (big ? 4 : 1); k++)
+                    {
+                        int px = big ? x + c * 2 + (k & 1) : x + c, py = page * 8 + (big ? bit * 2 + (k >> 1) : bit);
+                        if (px < RX_SCREEN_W && py < RX_SCREEN_H)
+                            s_fb[(py >> 3) * RX_SCREEN_W + px] |= (uint8_t)(1u << (py & 7));
+                    }
+    }
+}
+
+static void draw_version(void)
+{
+    static const char title[] = "Second Swirl";
+    int n = (int)strlen(s_version);
+    bool big = n <= 10;
+    memset(s_fb, 0, sizeof(s_fb));
+    text((RX_SCREEN_W - ((int)sizeof(title) - 1) * 6) / 2, 1, title, false);
+    text((RX_SCREEN_W - n * (big ? 12 : 6)) / 2, 4, s_version, big);
+}
+
 void rx_screen_task(const uint8_t *vmu192_or_null, const vmu_store_status_t *st, uint32_t now_ms)
 {
     rx_screen_view_t v;
@@ -140,9 +176,31 @@ void rx_screen_task(const uint8_t *vmu192_or_null, const vmu_store_status_t *st,
     v.pad_battery = s_pad_battery;
     rx_screen_render(&v, s_fb);
     s_last_view = v;
+    if (s_version && !s_version_timing)
+    {
+        s_version_timing = true;
+        s_version_from = now_ms;
+    }
+    if (s_version && (uint32_t)(now_ms - s_version_from) >= RX_SCREEN_VERSION_MS)
+        s_version = NULL;
+    if (s_version)
+        draw_version();
 #if RX_DISPLAY_ST7789
     return;                     /* the view is still built (the Dreamwave link sends it); no OLED to drive */
 #endif
+
+    /* No answer from the OLED: leave it alone, and try to start it again now and then. It may be a loose wire, or a receiver
+     * with no screen, for which this is one quick question every 3 seconds. */
+    static uint32_t tried_ms;
+    if (!oled_ready())
+    {
+        if ((uint32_t)(now_ms - tried_ms) < RX_SCREEN_RETRY_MS)
+            return;
+        tried_ms = now_ms;
+        s_page_valid = 0;
+        if (!oled_init())
+            return;
+    }
 
     unsigned sent = 0, start = s_next_page;
     for (unsigned n = 0; n < RX_SCREEN_PAGES && sent < RX_SCREEN_PAGES_PER_CALL; n++)
@@ -158,7 +216,11 @@ void rx_screen_task(const uint8_t *vmu192_or_null, const vmu_store_status_t *st,
                 continue;
             while (x1 > x0 && want[x1] == have[x1]) x1--;
         }
-        oled_write_span((uint8_t)p, (uint8_t)x0, want + x0, (uint8_t)(x1 - x0 + 1));
+        if (!oled_write_span((uint8_t)p, (uint8_t)x0, want + x0, (uint8_t)(x1 - x0 + 1)))
+        {
+            tried_ms = now_ms;
+            return;
+        }
         memcpy(have + x0, want + x0, (size_t)(x1 - x0 + 1));
         s_page_valid |= (uint8_t)(1u << p);
         sent++;

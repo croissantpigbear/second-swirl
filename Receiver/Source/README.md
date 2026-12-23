@@ -43,7 +43,7 @@ Each file starts with what it does and why. Files marked * are also in the mirro
 | `src/bluetooth/bt.c`, `hid_map.c` | Bluepad32, pairing, the GP22 button, rumble; button mapping, modes and dead zones |
 | `src/link/` | the private channel to the mirror; `dw_link_proto.h` * |
 | `src/display/` | OLED (`rx_screen.c`, `rx_screen_draw.c` *, `oled.c`); ST7789 (`rx_tft.c`, and `st7789/` *) |
-| `src/storage/` | SD card and folder helpers |
+| `src/storage/` | SD card and folder helpers; `vmu_file.c`, saving a bank so that a power cut can't lose it |
 | `src/webconfig/` | the Wi-Fi settings page |
 | `src/usb/` | wired pads: not built at present |
 | `tests/` | host tests |
@@ -55,9 +55,12 @@ Some code names still show where things came from: `bt2maple_*` and `BT2MAPLE_VE
 
 On a computer with gcc (no Pico SDK needed):
 
-    cd tests && make            # add FATFS=<build>/_deps/no_os_fatfs-src/src to include the SD folder test
+    cd tests && make FATFS=<build>/_deps/no_os_fatfs-src/src LWIP=<pico-sdk>/lib/lwip
 
-About 3,700 checks under AddressSanitizer: VMU storage and formatting, the folder names, the receiver end to end
+Without FATFS the SD card tests are left out, without LWIP the settings page's.
+
+About 7,200 checks under AddressSanitizer: VMU storage and formatting, the folder names, saving with read errors and
+leftovers of a power cut, the settings page over the real lwIP, the receiver end to end
 against a fake PIO and SD card, the OLED against a model of the panel, the mirror link against a fake BTstack, the
 Sonic stick fix, and in `tests/core/` the Maple protocol and the PIO responder. `bt.c` (Bluepad32) and `rx_tft.c` run
 only on the Pico.

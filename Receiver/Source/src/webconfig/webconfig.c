@@ -2,7 +2,8 @@
  * webconfig.c — the Wi-Fi settings page
  *
  * A very small web server. The browser loads one page (k_html), whose script then reads and changes the settings through the
- * /api/ addresses below. Changes are made in RAM (config_store.c) and reach flash only with Save.
+ * /api/ addresses below. Changes are made in RAM (config_store.c) and reach flash only with Save. Tested on a PC against the
+ * real lwIP: tests/test_webconfig.c.
  *
  * When PIN_MODE_BTN is held at boot:
  *   1. CYW43 starts as a WiFi access point "SecondSwirl" (open, no password)
@@ -16,6 +17,7 @@
  *   GET  /api/games   — return all game configs as JSON array
  *   POST /api/games   — upsert or delete a game config
  *   POST /api/save    — write config to flash
+ *   GET  /api/games/<hash> — one game, with its buttons
  *   POST /api/reboot  — save + watchdog reboot
  *
  * Bluetooth is never initialised in config mode — no CYW43 arch conflict.
@@ -34,7 +36,6 @@
 #include "lwip/pbuf.h"
 #include "lwip/netif.h"
 #include "lwip/ip4_addr.h"
-#include "lwip/timeouts.h"
 
 #include "dhcpserver.h"
 
@@ -74,6 +75,7 @@ static const char k_html[] =
 "</head>"
 "<body>"
 "<h1>\xF0\x9F\x8C\x80 Second Swirl config</h1>"
+"<p style='color:#888'>Firmware version " BT2MAPLE_VERSION_STRING "</p>"
 "<div class='status' id='sts'>Loading config\xe2\x80\xa6</div>"
 "<button class='primary' id='btn-save'>Save to Flash</button>"
 "<button class='primary' id='btn-reboot'>Save &amp; Reboot</button>"
@@ -89,7 +91,7 @@ static const char k_html[] =
 "<td>Stick &gt; this % = full throw</td></tr>"
 "<tr><td><label>Trigger threshold</label></td>"
 "<td><input type='number' id='g-trig' min='0' max='255' style='width:70px'></td>"
-"<td>Analogue trigger fires digital at this value (0\xe2\x80\x93255)</td></tr>"
+"<td>Analogue trigger fires digital at this value (0\xe2\x80\x93" "255)</td></tr>"
 "<tr><td><label>Rapid fire (Hz)</label></td>"
 "<td><input type='number' id='g-rf-hz' min='1' max='30' style='width:70px'></td>"
 "<td></td></tr>"
@@ -123,7 +125,7 @@ static const char k_html[] =
 "<tr><th>Field</th><th>Value</th></tr>"
 "<tr><td>Name</td><td><input type='text' id='ge-name' style='width:200px'></td></tr>"
 "<tr><td>VMU Bank</td><td><select id='ge-bank'>"
-"<option value='255'>Auto (hash-based)</option>"
+"<option value='255'>No choice (starts in bank 0)</option>"
 "<option value='0'>0</option><option value='1'>1</option><option value='2'>2</option>"
 "<option value='3'>3</option><option value='4'>4</option><option value='5'>5</option>"
 "<option value='6'>6</option><option value='7'>7</option><option value='8'>8</option>"
@@ -177,7 +179,7 @@ static const char k_html[] =
 "if(!games.length){div.textContent='(no game configs stored)';return;}"
 "let h='<table><tr><th>Hash</th><th>Name</th><th>VMU</th><th>Mode</th><th></th></tr>';"
 "for(const g of games){"
-"h+=`<tr><td>${g.hash}</td><td>${g.name}</td><td>${g.vmu_bank===255?'auto':g.vmu_bank}</td>`;"
+"h+=`<tr><td>${g.hash}</td><td>${g.name}</td><td>${g.vmu_bank===255?'0':g.vmu_bank}</td>`;"
 "h+=`<td>${g.ctrl_mode===255?'default':g.ctrl_mode}</td>`;"
 "h+=`<td><button onclick='loadGame(\"${g.hash}\")'>Edit</button></td></tr>`;}"
 "h+='</table>';div.innerHTML=h;}"
@@ -245,19 +247,34 @@ static const char k_html[] =
 "</script>"
 "</body></html>";
 
-// ── HTTP connection state ──────────────────────────────────────────────────────
-#define REQ_BUF_SIZE    1024
-#define BODY_BUF_SIZE   1024
+// ── HTTP connections ──────────────────────────────────────────────────────────
+// One request per connection. The browser opens one for everything it asks, and sometimes a few more that it never uses.
+//
+//   http_accept   a new connection gets one of the slots below (if all are taken, an unused one makes way)
+//   http_recv     the request is gathered in buf until it is all there, then dispatch() works out the answer
+//   http_pump     the answer goes out as fast as the network takes it: the page is larger than the network's buffers
+//   http_sent     the browser has confirmed some of it: send more, or finish
+//
+// All of these are called by lwIP, one at a time (see webconfig_run).
+#define MAX_HTTP_CONNS  4
+#define CONN_BUF_SIZE   3072        // the request, and later an answer built from the settings (32 games take about 2.8 KB)
+#define CONN_IDLE_POLLS 10          // give up on a connection that has been silent for this many polls (one second each)
 
 typedef struct {
-    char    req[REQ_BUF_SIZE];
-    int     req_len;
-    char    body[BODY_BUF_SIZE];
-    int     body_len;
-    int     content_length;
-    bool    headers_done;
-    bool    close;
+    struct tcp_pcb *pcb;            // NULL = slot free
+    char        buf[CONN_BUF_SIZE];
+    int         len;                // of the request so far
+    bool        answered;
+    char        hdr[192];           // the answer: its headers, then body_len bytes from body
+    int         hdr_len, hdr_sent;
+    const char *body;
+    int         body_len, body_sent;
+    int         unconfirmed;        // sent, but not yet confirmed by the browser
+    int         idle;
 } http_conn_t;
+
+static http_conn_t s_conns[MAX_HTTP_CONNS];
+static bool        s_reboot;        // asked for: done by the main loop once the answer has gone
 
 // ── Minimal JSON helpers ───────────────────────────────────────────────────────
 // Just enough for what our own page sends: find "key": in the text and read what follows. Not a real JSON parser.
@@ -307,42 +324,29 @@ static void json_str(const char *json, const char *key, char *out, size_t out_le
     out[i] = '\0';
 }
 
-// ── Response builders ─────────────────────────────────────────────────────────
-static void send_str(struct tcp_pcb *pcb, const char *s) {
-    tcp_write(pcb, s, (u16_t)strlen(s), TCP_WRITE_FLAG_COPY);
+// ── Answers ───────────────────────────────────────────────────────────────────
+// Set the answer; http_pump() sends it. `body` must stay where it is until then: a constant, or conn->buf.
+static void answer(http_conn_t *c, int status, const char *type, const char *body, int len) {
+    const char *word = status == 200 ? "OK" : status == 404 ? "Not Found" : status == 400 ? "Bad Request" :
+                       status == 413 ? "Too Large" : "Not Possible";
+    c->hdr_len = snprintf(c->hdr, sizeof(c->hdr),
+                          "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n"
+                          "Cache-Control: no-store\r\nConnection: close\r\n\r\n", status, word, type, len);
+    c->body = body;
+    c->body_len = len;
+    c->answered = true;
 }
-
-static void send_headers(struct tcp_pcb *pcb, int status, const char *ct, int body_len) {
-    char hdr[256];
-    snprintf(hdr, sizeof(hdr),
-        "HTTP/1.1 %d %s\r\n"
-        "Content-Type: %s\r\n"
-        "Content-Length: %d\r\n"
-        "Connection: close\r\n"
-        "\r\n",
-        status, status == 200 ? "OK" : "Not Found", ct, body_len);
-    send_str(pcb, hdr);
+static void answer_text(http_conn_t *c, int status, const char *type, const char *body) {
+    answer(c, status, type, body, (int)strlen(body));
 }
+static void answer_json(http_conn_t *c, int status, const char *json) { answer_text(c, status, "application/json", json); }
+static void answer_ok(http_conn_t *c) { answer_json(c, 200, "{\"ok\":true}"); }
 
 // ── Route handlers ─────────────────────────────────────────────────────────────
-static void route_get_root(struct tcp_pcb *pcb) {
-    int len = (int)strlen(k_html);
-    send_headers(pcb, 200, "text/html; charset=utf-8", len);
-    // Send in chunks to avoid exceeding tcp_write buffer
-    const char *p = k_html;
-    int rem = len;
-    while (rem > 0) {
-        int chunk = rem < 1024 ? rem : 1024;
-        tcp_write(pcb, p, (u16_t)chunk, TCP_WRITE_FLAG_COPY);
-        p   += chunk;
-        rem -= chunk;
-    }
-}
-
-static void route_get_config(struct tcp_pcb *pcb) {
+// The ones that build an answer do it in c->buf, over the request: they must have finished with the request by then.
+static void route_get_config(http_conn_t *c) {
     global_cfg_t *g = config_global();
-    char body[256];
-    snprintf(body, sizeof(body),
+    snprintf(c->buf, sizeof(c->buf),
         "{\"deadzone_inner\":%u,\"deadzone_outer\":%u,"
         "\"trigger_threshold\":%u,\"rapid_fire_hz\":%u,"
         "\"rapid_fire_mask\":%u,\"default_ctrl_mode\":%u,"
@@ -353,11 +357,10 @@ static void route_get_config(struct tcp_pcb *pcb) {
         g->rapid_fire_mask, g->default_ctrl_mode,
         g->invert_lx, g->invert_ly,
         g->invert_rx, g->invert_ry);
-    send_headers(pcb, 200, "application/json", (int)strlen(body));
-    send_str(pcb, body);
+    answer_json(c, 200, c->buf);
 }
 
-static void route_post_config(struct tcp_pcb *pcb, const char *body) {
+static void route_post_config(http_conn_t *c, const char *body) {
     global_cfg_t *g = config_global();
     int v;
     v = json_int(body, "deadzone_inner",    (int)g->deadzone_inner);
@@ -376,293 +379,202 @@ static void route_post_config(struct tcp_pcb *pcb, const char *body) {
     g->invert_ly = (uint8_t)json_bool(body, "invert_ly", (int)g->invert_ly);
     g->invert_rx = (uint8_t)json_bool(body, "invert_rx", (int)g->invert_rx);
     g->invert_ry = (uint8_t)json_bool(body, "invert_ry", (int)g->invert_ry);
-    const char *resp = "{\"ok\":true}";
-    send_headers(pcb, 200, "application/json", (int)strlen(resp));
-    send_str(pcb, resp);
+    answer_ok(c);
 }
 
-static void route_get_games(struct tcp_pcb *pcb) {
-    // Build JSON array of all stored game configs
-    char body[2048];
-    int pos = 0;
-    body[pos++] = '[';
-    bool first = true;
+// The list of games (without their buttons: the page asks for those game by game)
+static void route_get_games(http_conn_t *c) {
+    size_t pos = 0;
+    c->buf[pos++] = '[';
     for (int i = 0; i < MAX_GAME_CFGS; i++) {
         game_cfg_t *gc = config_game_slot((uint8_t)i);
         if (!(gc->flags & 1)) continue;
-        if (!first) body[pos++] = ',';
-        first = false;
-        // remap array
-        char remap_json[256];
-        int rp = 0;
-        remap_json[rp++] = '{';
-        bool rf = true;
-        for (int s = 0; s < DC_NUM_BUTTONS && rp < (int)sizeof(remap_json) - 20; s++) {
-            if (!rf) remap_json[rp++] = ',';
-            rf = false;
-            rp += snprintf(remap_json + rp, sizeof(remap_json) - (size_t)rp,
-                           "\"%s\":%u", k_dc_slot_names[s], (unsigned)gc->btn_remap[s]);
-        }
-        remap_json[rp++] = '}';
-        remap_json[rp] = '\0';
-        pos += snprintf(body + pos, sizeof(body) - (size_t)pos,
-            "{\"hash\":\"%08lX\",\"name\":\"%s\","
-            "\"vmu_bank\":%u,\"ctrl_mode\":%u,"
-            "\"remap\":%s}",
-            (unsigned long)gc->hash, gc->name,
-            (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode,
-            remap_json);
+        int n = snprintf(c->buf + pos, sizeof(c->buf) - pos - 2, "%s{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u}",
+                         pos > 1 ? "," : "", (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode);
+        if (n < 0 || (size_t)n >= sizeof(c->buf) - pos - 2) break;      // no room for this one: leave it out whole
+        pos += (size_t)n;
     }
-    body[pos++] = ']';
-    body[pos]   = '\0';
-    send_headers(pcb, 200, "application/json", pos);
-    send_str(pcb, body);
+    c->buf[pos++] = ']';
+    answer(c, 200, "application/json", c->buf, (int)pos);
 }
 
-static void route_get_game(struct tcp_pcb *pcb, const char *hash_str) {
-    uint32_t hash = (uint32_t)strtoul(hash_str, NULL, 16);
-    game_cfg_t *gc = config_game_by_hash(hash);
-    if (!gc) {
-        const char *e = "{\"error\":\"not found\"}";
-        send_headers(pcb, 404, "application/json", (int)strlen(e));
-        send_str(pcb, e);
-        return;
-    }
-    char remap_json[256];
-    int rp = 0;
-    remap_json[rp++] = '{';
-    bool rf = true;
-    for (int s = 0; s < DC_NUM_BUTTONS && rp < (int)sizeof(remap_json) - 20; s++) {
-        if (!rf) remap_json[rp++] = ',';
-        rf = false;
-        rp += snprintf(remap_json + rp, sizeof(remap_json) - (size_t)rp,
-                       "\"%s\":%u", k_dc_slot_names[s], (unsigned)gc->btn_remap[s]);
-    }
-    remap_json[rp++] = '}';
-    remap_json[rp] = '\0';
-    char body[512];
-    snprintf(body, sizeof(body),
-        "{\"hash\":\"%08lX\",\"name\":\"%s\","
-        "\"vmu_bank\":%u,\"ctrl_mode\":%u,"
-        "\"remap\":%s}",
-        (unsigned long)gc->hash, gc->name,
-        (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode,
-        remap_json);
-    send_headers(pcb, 200, "application/json", (int)strlen(body));
-    send_str(pcb, body);
+static void route_get_game(http_conn_t *c, const char *hash_str) {
+    game_cfg_t *gc = config_game_by_hash((uint32_t)strtoul(hash_str, NULL, 16));
+    if (!gc) { answer_json(c, 404, "{\"error\":\"not found\"}"); return; }
+    size_t pos = (size_t)snprintf(c->buf, sizeof(c->buf), "{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u,\"remap\":{",
+                                  (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode);
+    for (int s = 0; s < DC_NUM_BUTTONS; s++)                            // about 400 bytes in all: always fits
+        pos += (size_t)snprintf(c->buf + pos, sizeof(c->buf) - pos, "%s\"%s\":%u", s ? "," : "", k_dc_slot_names[s], (unsigned)gc->btn_remap[s]);
+    snprintf(c->buf + pos, sizeof(c->buf) - pos, "}}");
+    answer_json(c, 200, c->buf);
 }
 
-static void route_post_games(struct tcp_pcb *pcb, const char *body) {
+static void route_post_games(http_conn_t *c, const char *body) {
     char hash_str[16];
     json_str(body, "hash", hash_str, sizeof(hash_str));
     uint32_t hash = (uint32_t)strtoul(hash_str, NULL, 16);
+    if (!hash) { answer_json(c, 400, "{\"error\":\"no game hash\"}"); return; }
 
-    // Delete?
     if (json_key_exists(body, "delete") && json_bool(body, "delete", 0)) {
         config_game_delete(hash);
-        const char *resp = "{\"ok\":true}";
-        send_headers(pcb, 200, "application/json", (int)strlen(resp));
-        send_str(pcb, resp);
+        answer_ok(c);
         return;
     }
 
     game_cfg_t *gc = config_game_alloc(hash);
-    if (!gc) {
-        const char *e = "{\"error\":\"no free slots\"}";
-        send_headers(pcb, 200, "application/json", (int)strlen(e));
-        send_str(pcb, e);
-        return;
-    }
+    if (!gc) { answer_json(c, 507, "{\"error\":\"no free slots\"}"); return; }
 
-    char name[32];
+    char name[sizeof(gc->name)];
     json_str(body, "name", name, sizeof(name));
-    if (name[0]) strncpy(gc->name, name, sizeof(gc->name) - 1);
-
-    int vb = json_int(body, "vmu_bank", (int)gc->vmu_bank);
-    gc->vmu_bank = (uint8_t)vb;
-
-    int cm = json_int(body, "ctrl_mode", (int)gc->ctrl_mode);
-    gc->ctrl_mode = (uint8_t)cm;
-
-    // Parse remap sub-object
-    const char *remap_start = strstr(body, "\"remap\"");
-    if (remap_start) {
-        remap_start = strchr(remap_start, '{');
-        for (int s = 0; s < DC_NUM_BUTTONS; s++) {
-            int val = json_int(remap_start, k_dc_slot_names[s], -1);
-            if (val >= 0)
-                gc->btn_remap[s] = (uint8_t)val;
-        }
+    if (name[0]) {
+        for (char *p = name; *p; p++)               // it goes back out inside JSON and HTML: nothing that means something there
+            if ((unsigned char)*p < 0x20 || strchr("\"\\<>&", *p)) *p = ' ';
+        memcpy(gc->name, name, sizeof(gc->name));
     }
 
-    const char *resp = "{\"ok\":true}";
-    send_headers(pcb, 200, "application/json", (int)strlen(resp));
-    send_str(pcb, resp);
-}
+    gc->vmu_bank  = (uint8_t)json_int(body, "vmu_bank",  (int)gc->vmu_bank);
+    gc->ctrl_mode = (uint8_t)json_int(body, "ctrl_mode", (int)gc->ctrl_mode);
 
-static void route_post_save(struct tcp_pcb *pcb) {
-    config_store_save();
-    const char *resp = "{\"ok\":true}";
-    send_headers(pcb, 200, "application/json", (int)strlen(resp));
-    send_str(pcb, resp);
-}
-
-static void route_post_reboot(struct tcp_pcb *pcb) {
-    config_store_save();
-    const char *resp = "{\"ok\":true}";
-    send_headers(pcb, 200, "application/json", (int)strlen(resp));
-    send_str(pcb, resp);
-    tcp_output(pcb);
-    sleep_ms(250);
-    watchdog_reboot(0, 0, 0);
-    for (;;) tight_loop_contents();
+    const char *remap = strstr(body, "\"remap\"");
+    if (remap) remap = strchr(remap, '{');
+    for (int s = 0; remap && s < DC_NUM_BUTTONS; s++) {
+        int val = json_int(remap, k_dc_slot_names[s], -1);
+        if (val >= 0) gc->btn_remap[s] = (uint8_t)val;
+    }
+    answer_ok(c);
 }
 
 // ── Request dispatch ──────────────────────────────────────────────────────────
-static void dispatch(struct tcp_pcb *pcb, const char *method, const char *path,
-                     const char *body) {
+static void dispatch(http_conn_t *c, const char *method, const char *path, const char *body) {
     printf("[webconfig] %s %s\n", method, path);
+    bool get = !strcmp(method, "GET"), post = !strcmp(method, "POST");
 
-    if (!strcmp(method, "GET") && !strcmp(path, "/")) {
-        route_get_root(pcb);
-    } else if (!strcmp(method, "GET") && !strcmp(path, "/api/config")) {
-        route_get_config(pcb);
-    } else if (!strcmp(method, "POST") && !strcmp(path, "/api/config")) {
-        route_post_config(pcb, body);
-    } else if (!strcmp(method, "GET") && !strcmp(path, "/api/games")) {
-        route_get_games(pcb);
-    } else if (!strncmp(method, "GET", 3) && !strncmp(path, "/api/games/", 11)) {
-        route_get_game(pcb, path + 11);
-    } else if (!strcmp(method, "POST") && !strcmp(path, "/api/games")) {
-        route_post_games(pcb, body);
-    } else if (!strcmp(method, "POST") && !strcmp(path, "/api/save")) {
-        route_post_save(pcb);
-    } else if (!strcmp(method, "POST") && !strcmp(path, "/api/reboot")) {
-        route_post_reboot(pcb);  // does not return
-    } else {
-        const char *e = "Not Found";
-        send_headers(pcb, 404, "text/plain", (int)strlen(e));
-        send_str(pcb, e);
-    }
+    if (get && !strcmp(path, "/"))                          answer(c, 200, "text/html; charset=utf-8", k_html, (int)sizeof(k_html) - 1);
+    else if (get && !strcmp(path, "/api/config"))           route_get_config(c);
+    else if (post && !strcmp(path, "/api/config"))          route_post_config(c, body);
+    else if (get && !strcmp(path, "/api/games"))            route_get_games(c);
+    else if (get && !strncmp(path, "/api/games/", 11))      route_get_game(c, path + 11);
+    else if (post && !strcmp(path, "/api/games"))           route_post_games(c, body);
+    else if (post && !strcmp(path, "/api/save"))            { config_store_save(); answer_ok(c); }
+    else if (post && !strcmp(path, "/api/reboot"))          { config_store_save(); answer_ok(c); s_reboot = true; }
+    else                                                    answer_text(c, 404, "text/plain", "Not Found");
 }
 
 // ── lwIP TCP callbacks ────────────────────────────────────────────────────────
+
+// Finish with a connection and free its slot. Returns what the calling callback must return to lwIP.
+static err_t http_close(http_conn_t *c) {
+    struct tcp_pcb *pcb = c->pcb;
+    c->pcb = NULL;
+    tcp_arg(pcb, NULL);
+    tcp_recv(pcb, NULL);
+    tcp_sent(pcb, NULL);
+    tcp_err(pcb, NULL);
+    tcp_poll(pcb, NULL, 0);
+    if (tcp_close(pcb) == ERR_OK) return ERR_OK;
+    tcp_abort(pcb);
+    return ERR_ABRT;
+}
+
+// Hand the network as much of the answer as it has room for. More goes from http_sent(), or http_poll() if it had no room at all.
+static void http_pump(http_conn_t *c) {
+    while (c->answered) {
+        bool in_hdr = c->hdr_sent < c->hdr_len;
+        const char *from = in_hdr ? c->hdr + c->hdr_sent : c->body + c->body_sent;
+        int left = in_hdr ? c->hdr_len - c->hdr_sent : c->body_len - c->body_sent;
+        int room = (int)tcp_sndbuf(c->pcb);
+        int n = left < room ? left : room;
+        if (n > TCP_MSS) n = TCP_MSS;
+        if (n <= 0 || tcp_write(c->pcb, from, (u16_t)n, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+        if (in_hdr) c->hdr_sent += n; else c->body_sent += n;
+        c->unconfirmed += n;
+    }
+    tcp_output(c->pcb);
+}
+
 static err_t http_sent(void *arg, struct tcp_pcb *pcb, u16_t len) {
-    (void)arg; (void)len;
-    // Close after all data sent
-    tcp_close(pcb);
+    http_conn_t *c = (http_conn_t *)arg;
+    c->idle = 0;
+    c->unconfirmed -= len;
+    if (c->answered && c->unconfirmed <= 0 && c->hdr_sent == c->hdr_len && c->body_sent == c->body_len)
+        return http_close(c);                               // all of it has arrived
+    http_pump(c);
     return ERR_OK;
 }
 
-static err_t http_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
-    http_conn_t *conn = (http_conn_t *)arg;
-    if (!p || err != ERR_OK) {
-        if (p) pbuf_free(p);
-        tcp_close(pcb);
-        return ERR_OK;
-    }
-
-    // Accumulate request bytes
-    u16_t copy = p->tot_len;
-    if (conn->req_len + copy >= (int)sizeof(conn->req) - 1)
-        copy = (u16_t)(sizeof(conn->req) - 1 - conn->req_len);
-    pbuf_copy_partial(p, conn->req + conn->req_len, copy, 0);
-    conn->req_len += copy;
-    conn->req[conn->req_len] = '\0';
-    tcp_recved(pcb, p->tot_len);
-    pbuf_free(p);
-
-    // Wait until we have the full headers
-    if (!conn->headers_done) {
-        const char *hdr_end = strstr(conn->req, "\r\n\r\n");
-        if (!hdr_end) return ERR_OK;
-        conn->headers_done = true;
-
-        // Parse Content-Length
-        const char *cl = strstr(conn->req, "Content-Length:");
-        if (!cl) cl = strstr(conn->req, "content-length:");
-        conn->content_length = cl ? atoi(cl + 15) : 0;
-
-        // Copy body bytes already received after the header separator
-        const char *body_start = hdr_end + 4;
-        int already = (int)(conn->req + conn->req_len - body_start);
-        if (already > 0 && already < (int)sizeof(conn->body)) {
-            memcpy(conn->body, body_start, (size_t)already);
-            conn->body_len = already;
-            conn->body[already] = '\0';
-        }
-    } else {
-        // Accumulate body
-        int chunk = conn->req_len;
-        const char *hdr_end = strstr(conn->req, "\r\n\r\n");
-        const char *body_start = hdr_end ? hdr_end + 4 : conn->req;
-        int already = (int)(conn->req + conn->req_len - body_start);
-        if (already > conn->body_len) {
-            int new_bytes = already - conn->body_len;
-            if (conn->body_len + new_bytes < (int)sizeof(conn->body)) {
-                memcpy(conn->body + conn->body_len,
-                       body_start + conn->body_len, (size_t)new_bytes);
-                conn->body_len += new_bytes;
-                conn->body[conn->body_len] = '\0';
-            }
-        }
-        (void)chunk;
-    }
-
-    // Have we received the full body?
-    if (conn->body_len < conn->content_length) return ERR_OK;
-
-    // Parse request line: METHOD PATH HTTP/1.x
-    char method[8] = {0};
-    char path[128] = {0};
-    sscanf(conn->req, "%7s %127s", method, path);
-
-    // Set up sent callback before dispatching (dispatch may close via reboot)
-    tcp_sent(pcb, http_sent);
-
-    dispatch(pcb, method, path, conn->body);
-    tcp_output(pcb);
-
+static err_t http_poll(void *arg, struct tcp_pcb *pcb) {
+    http_conn_t *c = (http_conn_t *)arg;
+    if (++c->idle > CONN_IDLE_POLLS) return http_close(c);
+    if (c->answered) http_pump(c);
     return ERR_OK;
 }
 
 static void http_err(void *arg, err_t err) {
-    (void)err;
-    http_conn_t *conn = (http_conn_t *)arg;
-    if (conn) {
-        memset(conn, 0, sizeof(*conn));
-        free(conn);
-    }
+    http_conn_t *c = (http_conn_t *)arg;
+    if (c) c->pcb = NULL;                                   // lwIP has already thrown the connection away
 }
 
-// Small pool of connection state structs to avoid malloc
-#define MAX_HTTP_CONNS 4
-static http_conn_t s_conn_pool[MAX_HTTP_CONNS];
-static bool        s_conn_used[MAX_HTTP_CONNS];
+static err_t http_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
+    http_conn_t *c = (http_conn_t *)arg;
+    if (!p) return http_close(c);                           // the browser closed it
+    c->idle = 0;
+    tcp_recved(pcb, p->tot_len);
+    if (c->answered) { pbuf_free(p); return ERR_OK; }       // one request each: ignore anything after it
 
-static http_conn_t *conn_alloc(void) {
-    for (int i = 0; i < MAX_HTTP_CONNS; i++) {
-        if (!s_conn_used[i]) {
-            s_conn_used[i] = true;
-            memset(&s_conn_pool[i], 0, sizeof(s_conn_pool[i]));
-            return &s_conn_pool[i];
-        }
+    bool fits = c->len + (int)p->tot_len < (int)sizeof(c->buf);
+    if (fits) {
+        pbuf_copy_partial(p, c->buf + c->len, p->tot_len, 0);
+        c->len += p->tot_len;
+        c->buf[c->len] = '\0';
     }
+    pbuf_free(p);
+    if (!fits) {
+        answer_text(c, 413, "text/plain", "Too large");
+        http_pump(c);
+        return ERR_OK;
+    }
+
+    char *body = strstr(c->buf, "\r\n\r\n");
+    if (!body) return ERR_OK;                               // headers not complete yet
+    body += 4;
+    const char *cl = strstr(c->buf, "Content-Length:");
+    if (!cl) cl = strstr(c->buf, "content-length:");
+    int want = cl && cl < body ? atoi(cl + 15) : 0;
+    if (c->buf + c->len - body < want) return ERR_OK;       // nor the body
+
+    // Parse request line: METHOD PATH HTTP/1.x
+    char method[8] = {0};
+    char path[128] = {0};
+    sscanf(c->buf, "%7s %127s", method, path);
+    dispatch(c, method, path, body);
+    http_pump(c);
+    return ERR_OK;
+}
+
+// A free slot. If there is none, a connection on which nothing was ever asked makes way: browsers open those just in case.
+static http_conn_t *conn_alloc(void) {
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < MAX_HTTP_CONNS; i++) {
+            http_conn_t *c = &s_conns[i];
+            if (c->pcb && pass == 1 && c->len == 0) tcp_abort(c->pcb);      // http_err() then frees the slot
+            if (!c->pcb) { memset(c, 0, sizeof(*c)); return c; }
+        }
     return NULL;
 }
 
 static err_t http_accept(void *arg, struct tcp_pcb *newpcb, err_t err) {
-    (void)arg;
     if (err != ERR_OK || !newpcb) return ERR_VAL;
-    http_conn_t *conn = conn_alloc();
-    if (!conn) {
-        tcp_close(newpcb);
-        return ERR_MEM;
+    http_conn_t *c = conn_alloc();
+    if (!c) {
+        tcp_abort(newpcb);                                  // all busy: the browser tries again
+        return ERR_ABRT;
     }
-    tcp_setprio(newpcb, TCP_PRIO_MIN);
-    tcp_arg(newpcb, conn);
+    c->pcb = newpcb;
+    tcp_arg(newpcb, c);
     tcp_recv(newpcb, http_recv);
+    tcp_sent(newpcb, http_sent);
     tcp_err(newpcb, http_err);
+    tcp_poll(newpcb, http_poll, 2);                         // every second (lwIP counts in half seconds)
     return ERR_OK;
 }
 
@@ -671,7 +583,8 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
     (void)sd_available;
     printf("[webconfig] entering config mode\n");
 
-    // Init CYW43 with lwIP (poll model — manual cyw43_arch_poll() in loop)
+    // Wi-Fi and lwIP then run from a background interrupt (the same wireless library as in normal use), which calls the http_...
+    // and dhcp_... functions. So everything below that touches lwIP does it between lwip_begin and lwip_end.
     if (cyw43_arch_init()) {
         printf("[webconfig] CYW43 init failed — halting\n");
         for (;;) tight_loop_contents();
@@ -681,6 +594,7 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
     cyw43_arch_enable_ap_mode(WIFI_SSID, NULL, CYW43_AUTH_OPEN);
     printf("[webconfig] WiFi AP '%s' started\n", WIFI_SSID);
 
+    cyw43_arch_lwip_begin();
     // Configure static IP on the AP netif
     ip4_addr_t ip, nm, gw;
     ip4addr_aton(AP_IP_STR, &ip);
@@ -695,7 +609,7 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
     ip_addr_t lwip_ip, lwip_nm;
     ip_addr_copy_from_ip4(lwip_ip, ip);
     ip_addr_copy_from_ip4(lwip_nm, nm);
-    dhcp_server_t dhcp;
+    static dhcp_server_t dhcp;
     dhcp_server_init(&dhcp, &lwip_ip, &lwip_nm);
 
     // Start TCP HTTP listener
@@ -707,6 +621,7 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
     tcp_bind(listen_pcb, IP_ANY_TYPE, HTTP_PORT);
     listen_pcb = tcp_listen_with_backlog(listen_pcb, 4);
     tcp_accept(listen_pcb, http_accept);
+    cyw43_arch_lwip_end();
 
     printf("[webconfig] HTTP server running at http://%s\n", AP_IP_STR);
     printf("[webconfig] Connect to WiFi '%s' then open a browser\n", WIFI_SSID);
@@ -715,9 +630,9 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
     bool led = false;
     uint32_t last_blink = to_ms_since_boot(get_absolute_time());
 
+    uint32_t reboot_from = 0;
     while (true) {
-        cyw43_arch_poll();
-        sys_check_timeouts();
+        cyw43_arch_poll();                          // nothing to do with the background kind; kept in case that changes
 
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_blink >= 1000) {
@@ -725,6 +640,9 @@ void __attribute__((noreturn)) webconfig_run(bool sd_available) {
             cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, led);
             last_blink = now;
         }
+        if (s_reboot && !reboot_from) reboot_from = now | 1u;
+        if (reboot_from && now - reboot_from >= 500)    // time for the answer to reach the browser
+            watchdog_reboot(0, 0, 0);
 
         sleep_ms(1);
     }

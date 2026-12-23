@@ -34,7 +34,7 @@
 // 128 columns × 8 pages × 1 byte/column = 1024 bytes
 static uint8_t g_fb[OLED_WIDTH * (OLED_HEIGHT / 8)];
 
-// ── 5×7 Font (ASCII 0x20-0x7E) ───────────────────────────────────────────────
+// ── 5×7 Font (ASCII 0x20-0x7A) ───────────────────────────────────────────────
 // Each character is 5 bytes wide; glyphs are column-major, bit 0 = top.
 static const uint8_t k_font5x7[][5] = {
     {0x00,0x00,0x00,0x00,0x00}, // ' '
@@ -131,13 +131,24 @@ static const uint8_t k_font5x7[][5] = {
 };
 
 // ── Low-level I2C helpers ─────────────────────────────────────────────────────
+// Every write has a time limit. The screen shares core 1's loop with the saves, so a stuck I2C bus must never hold it up.
+#define OLED_TIMEOUT_US 10000
+
+static bool s_ok;           // the screen answered the last thing we sent
+
+bool oled_ready(void) { return s_ok; }
+
+static void send(const uint8_t *buf, size_t n) {
+    if (s_ok && i2c_write_timeout_us(OLED_I2C, OLED_I2C_ADDR, buf, n, false, OLED_TIMEOUT_US) != (int)n) s_ok = false;
+}
+
 static void ssd1306_cmd(uint8_t cmd) {
     uint8_t buf[2] = { 0x00, cmd };
-    i2c_write_blocking(OLED_I2C, OLED_I2C_ADDR, buf, 2, false);
+    send(buf, 2);
 }
 
 static void ssd1306_data(const uint8_t *data, uint16_t len) {
-    // Control byte 0x40 = data stream. It must go in the SAME transfer as the data: a second i2c_write_blocking() starts
+    // Control byte 0x40 = data stream. It must go in the SAME transfer as the data: a second write starts
     // with a repeated START and the address again, and the controller then reads the first pixel byte as a control byte.
     // The column/page pointer carries over between transfers, so long writes go out in 128-byte chunks.
     uint8_t buf[1 + 128];
@@ -145,9 +156,26 @@ static void ssd1306_data(const uint8_t *data, uint16_t len) {
     while (len) {
         uint16_t n = len > 128 ? 128 : len;
         memcpy(buf + 1, data, n);
-        i2c_write_blocking(OLED_I2C, OLED_I2C_ADDR, buf, (size_t)n + 1, false);
+        send(buf, (size_t)n + 1);
         data += n;
         len -= n;
+    }
+}
+
+// A screen cut off in the middle of a byte can go on holding the data line low. Up to nine clock pulses let it finish. The
+// pins are only pulled low or let go, never driven high.
+static void bus_unblock(void) {
+    gpio_init(PIN_OLED_SDA);
+    gpio_init(PIN_OLED_SCL);
+    gpio_pull_up(PIN_OLED_SDA);
+    gpio_pull_up(PIN_OLED_SCL);
+    busy_wait_us(10);
+    for (int i = 0; i < 9 && !gpio_get(PIN_OLED_SDA); i++) {
+        gpio_put(PIN_OLED_SCL, 0);
+        gpio_set_dir(PIN_OLED_SCL, GPIO_OUT);
+        busy_wait_us(5);
+        gpio_set_dir(PIN_OLED_SCL, GPIO_IN);
+        busy_wait_us(5);
     }
 }
 
@@ -179,7 +207,8 @@ static void flush(void) {
 #endif
 
 // ── Public API ────────────────────────────────────────────────────────────────
-void oled_init(void) {
+bool oled_init(void) {
+    bus_unblock();
     i2c_init(OLED_I2C, 400000);
     gpio_set_function(PIN_OLED_SDA, GPIO_FUNC_I2C);
     gpio_set_function(PIN_OLED_SCL, GPIO_FUNC_I2C);
@@ -188,7 +217,9 @@ void oled_init(void) {
 
     sleep_ms(10);
 
+    s_ok = true;                                    // until it fails to answer
     ssd1306_cmd(SSD1306_DISPLAY_OFF);
+    if (!s_ok) return false;                        // nothing there
     ssd1306_cmd(SSD1306_SET_DISPLAY_CLK);    ssd1306_cmd(0x80);
     ssd1306_cmd(SSD1306_SET_MULTIPLEX);      ssd1306_cmd(OLED_HEIGHT - 1);
     ssd1306_cmd(SSD1306_SET_DISPLAY_OFFSET); ssd1306_cmd(0x00);
@@ -211,7 +242,8 @@ void oled_init(void) {
 
     memset(g_fb, 0, sizeof(g_fb));
     flush();
-    printf("[oled] init ok (%s)\n", OLED_SH1106 ? "SH1106" : "SSD1306");
+    if (s_ok) printf("[oled] init ok (%s)\n", OLED_SH1106 ? "SH1106" : "SSD1306");
+    return s_ok;
 }
 
 void oled_clear(void) {
@@ -253,8 +285,8 @@ void oled_show_vmu(const uint8_t *vmu_pixels) {
 }
 
 // Write `len` bytes of one page (8 pixel rows), starting at column `col`, and keep the framebuffer in step.
-void oled_write_span(uint8_t page, uint8_t col, const uint8_t *data, uint8_t len) {
-    if (page >= OLED_HEIGHT / 8 || col >= OLED_WIDTH || len == 0) return;
+bool oled_write_span(uint8_t page, uint8_t col, const uint8_t *data, uint8_t len) {
+    if (page >= OLED_HEIGHT / 8 || col >= OLED_WIDTH || len == 0) return true;
     if (len > OLED_WIDTH - col) len = (uint8_t)(OLED_WIDTH - col);
 #if OLED_SH1106
     uint8_t c = (uint8_t)(col + SH1106_COL_OFFSET);
@@ -267,6 +299,12 @@ void oled_write_span(uint8_t page, uint8_t col, const uint8_t *data, uint8_t len
 #endif
     ssd1306_data(data, len);
     memcpy(g_fb + page * OLED_WIDTH + col, data, len);
+    return s_ok;
+}
+
+const uint8_t *oled_glyph(char ch) {
+    if (ch < 0x20 || (size_t)(ch - 0x20) >= sizeof(k_font5x7) / sizeof(k_font5x7[0])) ch = '?';
+    return k_font5x7[ch - 0x20];
 }
 
 void oled_show_status(const char *text) {
@@ -275,8 +313,7 @@ void oled_show_status(const char *text) {
     int col  = 0;
     for (int i = 0; text[i] && col + 5 <= OLED_WIDTH; i++) {
         uint8_t ch = (uint8_t)text[i];
-        if (ch < 0x20 || ch > 0x7E) ch = '?';
-        const uint8_t *glyph = k_font5x7[ch - 0x20];
+        const uint8_t *glyph = oled_glyph((char)ch);
         for (int x = 0; x < 5; x++)
             g_fb[page * OLED_WIDTH + col + x] = glyph[x];
         g_fb[page * OLED_WIDTH + col + 5] = 0x00;   // spacing

@@ -78,7 +78,7 @@ static bool card = true;
 static uint32_t now;
 static uint8_t buf_a[VMU_STORE_IMAGE_SIZE], buf_b[VMU_STORE_IMAGE_SIZE];
 static int find(const char *n) { for (int i = 0; i < nfiles; i++) if (!strcmp(files[i].name, n)) return i; return -1; }
-static bool be_load(uint8_t *im, const char *n) { int i = find(n); if (!card || i < 0) return false; memcpy(im, files[i].data, VMU_STORE_IMAGE_SIZE); return true; }
+static int be_load(uint8_t *im, const char *n) { int i = find(n); if (!card || i < 0) return false; memcpy(im, files[i].data, VMU_STORE_IMAGE_SIZE); return true; }
 static bool be_save(const uint8_t *im, const char *n)
 {
     if (!card) return false;

@@ -183,7 +183,7 @@ vmu_store_status_t vmu_store_status(const vmu_store_t *s)
     st.busy = s->phase != PH_IDLE;
     st.switching = s->phase == PH_SWAP_WAIT;
     st.next_bank = (uint8_t)s->tgt_bank;
-    st.sd_error = s->sd_error;
+    st.sd_error = s->sd_error || s->cur_unreadable;
     st.saved_known = s->saved_known;
     st.saved_at_ms = s->saved_at_ms;
     st.saves = s->saves;
@@ -227,15 +227,23 @@ static bool snapshot(vmu_store_t *s, uint8_t *dst)
     return false;
 }
 
-static void load_image(vmu_store_t *s, uint8_t *dst, const char *dir, uint32_t game, uint8_t bank)
+/* Read a bank into `dst`. True if it has a file that could not be read: what is in `dst` must then never be saved to it. */
+static bool load_image(vmu_store_t *s, uint8_t *dst, const char *dir, uint32_t game, uint8_t bank)
 {
     char name[VMU_STORE_NAME_MAX];
     vmu_store_path(dir, game, bank, name, sizeof(name));
-    bool ok = s->be.load(dst, name);
-    if (!ok || vmu_is_blank(dst))
+    int r = s->be.load(dst, name);
+    if (r != VMU_STORE_LOAD_OK || vmu_is_blank(dst))
         vmu_format(dst);         /* a new bank, or a file written out blank by the original vmu_load(): a formatted, empty VMU.
                                   * Not marked dirty: it reaches the card with the console's first save to it. */
     s->loads++;
+    if (r == VMU_STORE_LOAD_FAILED)
+    {
+        s->failures++;
+        s->backoff_until = s->be.now_ms() + s->pol.retry_backoff_ms;
+        return true;
+    }
+    return false;
 }
 
 /* Put the staged image up for the Maple core to adopt (or adopt it ourselves if the Maple core is not running yet). */
@@ -247,9 +255,11 @@ static void begin_switch(vmu_store_t *s, bool discard_old)
     s->old_bank = s->cur_bank;
     memcpy(s->tgt_dir, s->want_dir, sizeof(s->tgt_dir));
     memcpy(s->old_dir, s->cur_dir, sizeof(s->old_dir));
+    s->old_unreadable = s->cur_unreadable;
+    s->tgt_unreadable = false;
 
     if (s->sd)
-        load_image(s, s->stage, s->tgt_dir, s->tgt_game, (uint8_t)s->tgt_bank);
+        s->tgt_unreadable = load_image(s, s->stage, s->tgt_dir, s->tgt_game, (uint8_t)s->tgt_bank);
     else
         vmu_format(s->stage);                                /* no card: an empty VMU that lives in RAM */
 
@@ -356,7 +366,7 @@ void vmu_store_attach_sd(vmu_store_t *s, bool available)
     if (!ATOM_LOAD(&s->maple_running))
     {
         /* The console is not polling yet, so loading straight into the live image is safe */
-        load_image(s, s->live, s->cur_dir, s->cur_game, (uint8_t)s->cur_bank);
+        s->cur_unreadable = load_image(s, s->live, s->cur_dir, s->cur_game, (uint8_t)s->cur_bank);
     }
     else
     {
@@ -377,8 +387,9 @@ void vmu_store_service(vmu_store_t *s)
         s->cur_game = s->tgt_game;
         s->cur_bank = s->tgt_bank;
         memcpy(s->cur_dir, s->tgt_dir, sizeof(s->cur_dir));
+        s->cur_unreadable = s->tgt_unreadable;
         ATOM_STORE(&s->swap_state, SW_NONE);
-        if (s->retired_dirty && s->sd && !s->discard_old_flag)
+        if (s->retired_dirty && s->sd && !s->discard_old_flag && !s->old_unreadable)
             s->phase = PH_FLUSH_OLD;
         else
             s->phase = PH_IDLE;
@@ -450,6 +461,12 @@ void vmu_store_service(vmu_store_t *s)
     {
         begin_switch(s, false);
         return;
+    }
+    if (s->cur_unreadable)
+    {
+        if (s->sd && now >= s->backoff_until && !ATOM_LOAD(&s->dirty))
+            s->starting = true;                              /* nothing written yet: try to read it again (next step) */
+        return;                                              /* and in any case, don't save over it */
     }
     if (s->sd && now >= s->backoff_until && flush_due(s, now))
         do_flush(s, now);
