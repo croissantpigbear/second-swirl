@@ -113,15 +113,14 @@ code { font: 13px var(--f-mono); }
   <header>
     <div class="eyebrow">Second Swirl · mirror · Pico 2 W · LiPo SHIM edition</div>
     <h1>Second Swirl Mirror Wiring (LiPo SHIM)</h1>
-    <p class="lede">The mirror built with Pimoroni's LiPo SHIM on the back of the Pico. The SHIM charges the battery from the Pico's micro-USB, switches the unit on and off with its button and protects the cell, so there is no charger board, slide switch, diode or fuel gauge. The USB-C plug on the bottom holds the unit on the pad, and a cable in the micro-USB charges the unit and the pad together. For the charger-board build see Mirror wiring.html.</p>
+    <p class="lede">The mirror built with Pimoroni's LiPo SHIM on the back of the Pico. The SHIM charges the battery from the Pico's micro-USB, switches the unit on and off with its button and protects the cell, so there is no charger board, slide switch, diode or fuel gauge. The USB-C plug on the bottom holds the unit on the pad, and a cable in the micro-USB charges the unit and the pad together. For the charger-board build see <a href="Mirror%20wiring%20ST7789%20charger.html">Mirror wiring ST7789 charger.html</a>.</p>
   </header>
   <section class="sheet" aria-label="Wiring diagram">
     <div class="dgm"><svg viewBox="0 0 1000 690" role="img" aria-label="Mirror wiring with the LiPo SHIM">
 <rect class="board" x="350" y="50" width="240" height="560" rx="8"/>
-<rect class="usb" x="450" y="38" width="40" height="20" rx="3"/><text class="boardname" x="470" y="346" text-anchor="middle">PICO 2 W</text>
-<text class="boardname" x="470" y="366" text-anchor="middle" style="font-size:11px">from the top</text>
+<rect class="usb" x="450" y="38" width="40" height="20" rx="3"/><text class="modname small" x="470" y="632" text-anchor="middle">Raspberry Pi Pico 2 W · top view</text>
 <rect class="shim" x="356" y="56" width="268" height="214" rx="5" opacity=".55"/>
-<text class="shimtxt" x="598" y="150" text-anchor="middle" transform="rotate(90 598 150)">LiPo SHIM (on the back)</text>
+<text class="shimtxt" x="455" y="163" text-anchor="middle" transform="rotate(90 455 163)">LiPo SHIM (on the back)</text>
 
 <circle cx="380" cy="96" r="4.6" class="pin pn"/><text class="plabel pn" x="392" y="100">GP0 <tspan class="pnum">1</tspan></text>
 <circle cx="560" cy="96" r="4.6" class="pin pu"/><text class="plabel pu" x="548" y="100" text-anchor="end"><tspan class="pnum">40</tspan> VBUS</text>
@@ -168,7 +167,7 @@ code { font: 13px var(--f-mono); }
 <text class="mpin" x="200" y="344" text-anchor="end">GND</text>
 <path class="w gnd" d="M210 340 H300 V408 H380"/>
 <text class="mpin" x="200" y="368" text-anchor="end">VCC</text>
-<path class="w p33" d="M210 364 H250 V650 H860 V200 H560"/>
+<path class="w p33" d="M210 364 H240 V650 H657 V200 H560"/>
 <text class="mpin" x="200" y="392" text-anchor="end">SCL</text>
 <path class="w sck" d="M210 388 H284 V434 H380"/>
 <text class="mpin" x="200" y="416" text-anchor="end">SDA</text>
@@ -182,15 +181,15 @@ code { font: 13px var(--f-mono); }
 <text class="note" x="40" y="570">pins at the BOTTOM in the case:</text><text class="note" x="40" y="584">flash …-portrait-flipped.uf2</text>
 <rect class="mod" x="40" y="60" width="110" height="40" rx="6"/><text class="mpin" x="52" y="85">screen  o</text>
 <path class="w btn" d="M150 74 H330 V304 H380"/>
-<path class="w gnd" d="M150 88 H200"/>
+<path class="w gnd" d="M150 88 H230"/>
 <rect class="mod" x="40" y="120" width="110" height="40" rx="6"/><text class="mpin" x="52" y="145">bank +</text>
 <path class="w btn" d="M150 134 H320 V330 H380"/>
-<path class="w gnd" d="M150 148 H200"/>
+<path class="w gnd" d="M150 148 H230"/>
 <rect class="mod" x="40" y="180" width="110" height="40" rx="6"/><text class="mpin" x="52" y="205">bank −</text>
 <path class="w btn" d="M150 194 H310 V356 H380"/>
-<path class="w gnd" d="M150 208 H200"/>
-<path class="w gnd" d="M200 88 V208 M200 148 H200 M200 208 V402 H290"/>
-<text class="note" x="40" y="250">buttons: other leg to GND</text>
+<path class="w gnd" d="M150 208 H230"/>
+<path class="w gnd" d="M230 88 V340"/><g style="fill:var(--gnd)"><circle cx="230" cy="148" r="4.2"/><circle cx="230" cy="208" r="4.2"/><circle cx="230" cy="340" r="4.2"/></g>
+<text class="note" x="40" y="250">buttons: other leg to GND (pin 13)</text>
 <rect class="mod" x="760" y="60" width="200" height="96" rx="8"/><text class="modname" x="774" y="84">USB-C plug (to the pad)</text>
 <text class="mpin" x="774" y="112">V</text><text class="mpin" x="774" y="138">G</text><text class="note" x="800" y="112">D+ D−: not connected</text>
 <path class="w p5" d="M760 108 H700 V96 H560"/>
@@ -199,7 +198,7 @@ code { font: 13px var(--f-mono); }
 <text class="note" x="774" y="346">fit a 2-pin JST-PH plug:</text><text class="note" x="774" y="362">red to the SHIM’s +, black to −</text>
 <path class="w bat" d="M760 384 H690 V230 H624"/><text class="wl" x="700" y="250" style="fill:var(--bat)">to the SHIM’s</text><text class="wl" x="700" y="264" style="fill:var(--bat)">JST-PH socket</text>
 </svg></div>
-    <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used</span><span>The SHIM is soldered under the USB end: the pins it covers still take wires on their header stubs</span></div>
+    <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used</span><span>Wires that cross without a dot are not joined</span><span>The SHIM is soldered under the USB end: the pins it covers still take wires on their header stubs</span></div>
   </section>
   <section aria-labelledby="conn-h">
     <h2 id="conn-h">Every connection</h2>
@@ -219,11 +218,11 @@ code { font: 13px var(--f-mono); }
         <tr><td class="pin">15</td><td class="gpio">GP11 · SPI1 TX</td><td>SDA</td><td class="why">SPI data out</td></tr>
         <tr><td class="pin">17</td><td class="gpio">GP13</td><td>CS</td><td></td></tr>
         <tr><td class="pin">19</td><td class="gpio">GP14</td><td>DC</td><td></td></tr>
-        <tr><td class="pin">20</td><td class="gpio">GP15</td><td>RES</td><td></td></tr>
+        <tr><td class="pin">20</td><td class="gpio">GP15</td><td>RES</td><td class="why">Marked RST on some boards. The module has no backlight pin</td></tr>
         <tr><th colspan="4">Buttons (each from the pin to GND, no resistors)</th></tr>
-        <tr><td class="pin">9</td><td class="gpio">GP6</td><td>Screen button</td><td class="why">The middle one (o)</td></tr>
+        <tr><td class="pin">9</td><td class="gpio">GP6</td><td>Screen button</td><td class="why">The middle one (o). Tap: change view. Held for 5 s at power-on: update mode</td></tr>
         <tr><td class="pin">10</td><td class="gpio">GP7</td><td>Bank +</td><td></td></tr>
-        <tr><td class="pin">11</td><td class="gpio">GP8</td><td>Bank −</td><td class="why">All three share one ground wire</td></tr>
+        <tr><td class="pin">11</td><td class="gpio">GP8</td><td>Bank −</td><td class="why">All three share one ground wire, joined to the screen's at pin 13</td></tr>
         <tr><th colspan="4">Battery reading (no wires)</th></tr>
         <tr><td class="pin">–</td><td class="gpio">VSYS, VBUS</td><td>Read inside the Pico</td><td class="why">The firmware from 5 December 2026 estimates the charge from VSYS and shows the bolt while USB power is in. On USB the percentage shows dashes (VSYS then comes from USB, not the battery)</td></tr>
         <tr><th colspan="4">Not used in this build</th></tr>
@@ -235,13 +234,21 @@ code { font: 13px var(--f-mono); }
     <h2 id="checks-h">Before you power it up</h2>
     <div class="checks">
       <div class="check sheet">
+        <h3>Meter check first</h3>
+        <p>Battery and cables out: no steady beep between pins 39 and 38, or 36 and 38. Then battery in, SHIM on, no cable: about 3.0–4.2 V between 39 and 38, and close to 0 V between 40 and 38. If pin 40 shows the battery's voltage, something is on the wrong pin.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Wires</h3>
+        <p>Leave 8–10 cm so the back plate can come off with the Pico on it. Thin flexible wire (28–30 AWG) suits the screen and buttons; use 26 AWG or thicker for the battery and the plug's V and G, which carry the charging current.</p>
+      </div>
+      <div class="check sheet">
         <h3>Button legs</h3>
         <p>A 2-leg button: one wire to each. A 4-leg button: two legs diagonally opposite. Other pairs can be joined inside, so the button would seem held down all the time, and the mirror would start in update mode.</p>
       </div>
       <div class="check sheet warn"><h3>Plug V to VBUS only</h3><p>Never wire the plug to VSYS, the SHIM's battery side or 3V3: the pad would then drain the unit's battery. On VBUS it only has power while a cable is in the micro-USB.</p></div>
       <div class="check sheet warn"><h3>Battery polarity</h3><p>Check red goes to the + mark on the SHIM before plugging in. A reversed cell can destroy the SHIM.</p></div>
-      <div class="check sheet"><h3>On and off</h3><p>Press the SHIM's button (the tab on top of the case) to switch on or off. It charges while off.</p></div>
-      <div class="check sheet"><h3>Flashing</h3><p>With the case closed: switch off, hold the <b>o</b> button while plugging the micro-USB into a computer, and keep holding about 5 s until the RP2350 drive appears (needs the mirror firmware from 23 December 2026 or later). The first time: unclip the back plate (the Pico comes with it), hold BOOTSEL and plug in the micro-USB. Or, with the battery in: hold BOOTSEL and double-press the SHIM's button.</p></div>
+      <div class="check sheet"><h3>On and off</h3><p>Press the SHIM's button (the tab on top of the case) to switch on or off. That only switches the battery: with a cable in the micro-USB the mirror is on either way, and charging.</p></div>
+      <div class="check sheet"><h3>Flashing</h3><p>Take the mirror off the pad first, or the computer's USB port has to charge the pad too. With the case closed: switch off, hold the <b>o</b> button while plugging the micro-USB into a computer, and keep holding about 5 s until the RP2350 drive appears (needs the mirror firmware from 23 December 2026 or later). The first time, do it before closing the case: hold BOOTSEL and plug in the micro-USB.</p></div>
     </div>
   </section>
 </main>

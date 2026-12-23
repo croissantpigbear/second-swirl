@@ -331,28 +331,19 @@ code { font: 13px var(--f-mono); }
 <text x="778" y="166" class="mpin" text-anchor="start">OUT−</text>
 <text x="860" y="196" class="modname small" text-anchor="middle">LiPo charger</text>
 <text x="860" y="212" class="note" text-anchor="middle">TP4056 · protection</text>
-<text x="860" y="228" class="note" text-anchor="middle">USB-C in</text>
+<text x="860" y="228" class="note" text-anchor="middle">its USB-C: charging</text>
 <circle cx="812" cy="250" r="4.2" class="pin po"/>
 <text x="812" y="244" class="mpin" text-anchor="middle">IN+</text>
 <circle cx="878" cy="250" r="4.2" class="pin po"/>
 <text x="878" y="244" class="mpin" text-anchor="middle">IN−</text>
-<path d="M812,490 L812,250" class="w p5 dash"/>
-<path d="M878,490 L878,250" class="w gnd dash"/>
-<rect x="800" y="279" width="24" height="22" class="halo2"/>
-<path d="M803,297 L821,297 L812,283 Z" class="diode"/>
-<path d="M802,282 L822,282" class="diodebar"/>
-<rect x="770" y="490" width="150" height="40" rx="6" class="mod dashmod"/>
-<text x="845" y="514" class="mpin" text-anchor="middle">USB-C socket · charging</text>
-<path d="M790,530 L790,582" class="w muted dash"/>
-<path d="M812,530 L812,582" class="w muted dash"/>
-<path d="M834,530 L834,582" class="w muted dash"/>
-<path d="M856,530 L856,582" class="w muted dash"/>
-<path d="M878,530 L878,582" class="w muted dash"/>
-<path d="M900,530 L900,582" class="w muted dash"/>
-<text x="764" y="560" class="note" text-anchor="end">all lines</text>
-<rect x="770" y="582" width="150" height="40" rx="6" class="mod dashmod"/>
-<text x="845" y="606" class="mpin" text-anchor="middle">USB-C plug → pad</text>
-<text x="845" y="644" class="note" text-anchor="middle">optional charge-through</text>
+<path d="M812,330 L812,250" class="w p5 dash"/>
+<path d="M878,330 L878,250" class="w gnd dash"/>
+<text x="804" y="300" class="wl p5t" text-anchor="end">V</text>
+<text x="886" y="300" class="wl gndt" text-anchor="start">G</text>
+<rect x="770" y="330" width="150" height="40" rx="6" class="mod dashmod"/>
+<text x="845" y="354" class="mpin" text-anchor="middle">USB-C plug → pad</text>
+<text x="845" y="388" class="note" text-anchor="middle">D+, D−: not connected</text>
+<text x="845" y="404" class="note" text-anchor="middle">optional: charges the pad too</text>
 </svg>
     </div>
     <div class="meta"><span>Pico shown from the top, USB at the top</span><span>Gold pads: used · hollow pads: optional</span><span>Dashed: optional parts</span><span>Wires that cross without a dot are not joined</span></div>
@@ -389,7 +380,7 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--scl)"></span>7</td><td class="gpio">GP5 · I2C0 SCL</td><td>SCL</td><td class="why">Check your module's header order; many are VCC, GND, SCL, SDA</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Buttons</th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>9</td><td class="gpio">GP6</td><td>Screen button, other leg to GND</td><td class="why">Tap: switch between the main view and the controller view (either screen)</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>9</td><td class="gpio">GP6</td><td>Screen button, other leg to GND</td><td class="why">Tap: switch between the main view and the controller view. Held for 5 s at power-on: update mode</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>10</td><td class="gpio">GP7</td><td>Bank + button, other leg to GND</td><td class="why">The receiver moves to the next VMU bank, one per press</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>11</td><td class="gpio">GP8</td><td>Bank − button, other leg to GND</td><td class="why">The previous VMU bank. No resistors: the Pico's pull-ups are used. All three share one ground wire</td></tr>
 
@@ -405,7 +396,8 @@ code { font: 13px var(--f-mono); }
           <tr><th colspan="4" scope="rowgroup">Battery</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--bat)"></span>39</td><td class="gpio">VSYS</td><td>Charger OUT+, through the slide switch and a Schottky diode</td><td class="why">Diode band toward VSYS (1N5817 or SS14). VSYS takes 1.8 to 5.5 V, so the cell needs no boost. Plugging in the Pico's own USB is then safe too</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>38</td><td class="gpio">GND</td><td>Charger OUT−</td><td class="why"></td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>–</td><td class="gpio">charger B+ / B−</td><td>1-cell LiPo, 400–600 mAh</td><td class="why">Use a cell with its own protection circuit, or a charger board that has one. About 6–8 h from 500 mAh: an estimate, measure to confirm</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p5)"></span>40</td><td class="gpio">VBUS</td><td>Charger IN+ <span class="tag">optional</span>, or nothing</td><td class="why">Charge sense (not drawn): the screen shows the bolt while a cable is in the charger, and the mirror runs from the cable. NEVER the battery</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>–</td><td class="gpio">charger B+ / B−</td><td>1-cell LiPo, 400–600 mAh</td><td class="why">Use a cell with its own protection circuit, or a charger board that has one. Runs about 6–8 h on 500 mAh: an estimate, not measured</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Fuel gauge · MAX17048 breakout</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--sda)"></span>31</td><td class="gpio">GP26 · I2C1 SDA</td><td>SDA</td><td class="why">Its own I2C bus, on the battery side of the Pico, so no wire crosses to the screen's bus</td></tr>
@@ -420,7 +412,7 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>–</td><td class="gpio">or: nothing</td><td>Plug only locates the unit</td><td class="why">Leave all its pads unconnected. Never wire the plug to the battery side (B+, OUT+, VSYS): the pad would drain the unit</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Other</th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>USB</td><td class="gpio">micro-USB</td><td>Computer</td><td class="why">Flashing (hold BOOTSEL). Also powers the unit; with the battery wired through the diode, both can be connected</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>USB</td><td class="gpio">micro-USB</td><td>Computer</td><td class="why">Flashing: hold BOOTSEL while plugging in, or hold the screen button for 5 s at power-on (firmware from 23 December 2026). The battery can stay connected, thanks to the diode. Don't have a cable in the charger as well</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>1, 2</td><td class="gpio">GP0 · GP1</td><td>3.3 V serial adapter RX, TX</td><td class="why">Optional debug log</td></tr>
         </tbody>
       </table>
@@ -431,6 +423,22 @@ code { font: 13px var(--f-mono); }
     <h2 id="checks-h">Before you power it up</h2>
     <div class="checks">
       <div class="check sheet warn">
+        <h3>Meter check first</h3>
+        <p>Battery and cables out: no steady beep between pins 39 and 38, or 36 and 38. Then battery in, switch on, no cable: about 2.7–4.0 V between 39 and 38 (the battery less the diode), and close to 0 V between 40 and 38. If pin 40 shows the battery's voltage, the battery is on the wrong pin.</p>
+      </div>
+      <div class="check sheet warn">
+        <h3>One cable at a time</h3>
+        <p>With the charge-sense wire fitted, the charger's USB-C and the Pico's micro-USB share the same 5 V. Never plug into both: one supply would push into the other. For flashing, take the mirror off the pad and use the micro-USB alone, or the computer's port has to charge the pad and the battery too.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Wires</h3>
+        <p>Leave 8–10 cm so the back plate can come off with the Pico on it. Thin flexible wire (28–30 AWG) suits the screen and buttons; use 26 AWG or thicker for the battery and the plug's V and G, which carry the charging current.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Percentage without a gauge</h3>
+        <p><code>second-swirl-mirror-oled.uf2</code> and <code>second-swirl-mirror-st7789.uf2</code> don't add back the diode's 0.3 V, so on a charger board without the gauge they read well below the real charge. Fit the MAX17048, or build with <code>-DDW_VSYS_DIODE_MV=300</code>. <code>second-swirl-mirror-st7789-portrait-charger.uf2</code> already adds it.</p>
+      </div>
+      <div class="check sheet warn">
         <h3>Check the charger's current first</h3>
         <p>Most TP4056 boards are set to charge at 1000 mA by a tiny resistor marked <b>122</b> (1.2 kΩ). That's about twice what a 525 mAh Joy-Con battery should get. Swap it for 3 kΩ (400 mA) before connecting the battery; 2.4 kΩ gives 500 mA. Don't set more mA than the battery's mAh.</p>
       </div>
@@ -440,7 +448,7 @@ code { font: 13px var(--f-mono); }
       </div>
       <div class="check sheet warn">
         <h3>Take the weight off the pad's port</h3>
-        <p>The pad's USB-C socket is soldered to its main board. Let the plug only locate the unit and let the case rest on the pad's top edge, with feet or a lip each side of the port.</p>
+        <p>The pad's USB-C socket is soldered to its main board. The printed case's shaped bottom rests on the pad and takes the weight. With a case of your own, rest it on the pad's top edge so the plug only locates it.</p>
       </div>
       <div class="check sheet warn">
         <h3>Nothing live on the plug</h3>
@@ -448,7 +456,7 @@ code { font: 13px var(--f-mono); }
       </div>
       <div class="check sheet">
         <h3>Battery polarity and switch</h3>
-        <p>LiPo connectors are not standard: check the red lead goes to B+ before connecting. The switch breaks the battery line, so the unit can be fully off while still charging.</p>
+        <p>LiPo connectors are not standard: check the red lead goes to B+ before connecting. Only the battery goes on B+ and B−: joining B− to the common ground skips the protection circuit. The switch breaks the battery line, so the battery charges with the mirror off. With the charge-sense wire fitted, a cable in the charger turns the mirror on whatever the switch says.</p>
       </div>
       <div class="check sheet">
         <h3>Both screens can stay wired</h3>
@@ -456,7 +464,7 @@ code { font: 13px var(--f-mono); }
       </div>
       <div class="check sheet">
         <h3>Button without a screen</h3>
-        <p>With no screen, the screen button (GP6) does nothing; bank + and bank − still step the receiver's VMU bank.</p>
+        <p>With no screen, tapping the screen button (GP6) does nothing; bank + and bank − still step the receiver's VMU bank.</p>
       </div>
     </div>
   </section>

@@ -234,7 +234,7 @@ To update a receiver that's already in its case, unplug it from the console, hol
 your computer, and keep holding for about 5 seconds until the RP2350 drive appears. This needs the receiver firmware from
 23 December 2026 or later already on it.
 
-The mirror does the same with its **o** button: switch it off, hold **o** while plugging its micro-USB into your
+The mirror does the same with its **o** button: take it off the pad, switch it off, hold **o** while plugging its micro-USB into your
 computer, and wait for the drive. That works with the LiPo SHIM case closed; in the charger-board case the Pico's own
 USB is inside, so the back comes off anyway.
 

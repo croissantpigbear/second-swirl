@@ -103,7 +103,7 @@ Putting it together
     Screws: turn each until its head sits level with the plate, then stop. The threads are cut in plastic, so
     don't force them. When you put the plate back, turn each screw backwards until it drops into its old thread, then
     tighten it.
-To update the firmware with the case closed: switch the unit off (the tab), hold the o button while plugging the
+To update the firmware with the case closed: take it off the pad (or the computer has to charge the pad), switch it off (the tab), hold the o button while plugging the
 micro-USB into a computer, and keep holding for about 5 seconds until the RP2350 drive appears. That needs the mirror
 firmware from 23 December 2026 or later, so flash that with BOOTSEL before you close the case the first time.
 
