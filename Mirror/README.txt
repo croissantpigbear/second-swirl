@@ -40,14 +40,18 @@ Fuel gauge (MAX17048 breakout), optional (charger-board build):
 
 The screens
 -----------
+Just after power-on the screen shows the firmware's version (its date): the OLED under the logo for 3 seconds, or until you
+press the screen button; the colour screen in its top bar for the first 6 seconds. Firmware from 23 December 2026 on.
 OLED, two views (GP6 switches; it starts on the receiver view):
   Receiver view     exactly what the receiver's own OLED shows: the VMU screen, its pad and SD card, the VMU bank.
                     With no link to the receiver the VMU area is blank, and the pad and SD card show crosses.
   Controller view   what the receiver is sending the Dreamcast right now, after its button mapping and dead zone:
                     triggers, stick, d-pad, A/B/X/Y and Start on the left, C and Z under the Bluetooth icon. A quick way
                     to check a pad. The receiver sends it (about 30 updates a second) only while this view is showing.
-                    With a fuel gauge, the bottom right shows this unit's battery and its percentage ("+" in front
-                    while it charges).
+                    The bottom right shows this unit's battery and its percentage ("+" in front while it charges),
+                    and LOW under it below 20 %.
+  Low battery       in the receiver view, a small battery blinks beside the bank number below 20 %.
+  If the OLED loses its connection (a loose wire, say) it comes back by itself within about 3 seconds.
 
 ST7789, two views (GP6 switches; it starts on the main view). The main view has everything on one screen: Bluetooth, the game title and ID, the bank (0-9), the VMU screen, and the SD card
 with "safe to power off". Landscape shows the VMU screen at 3x beside the Maple bus and link boxes; portrait stacks

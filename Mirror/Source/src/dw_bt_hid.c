@@ -280,7 +280,7 @@ static void hci_hid_packet_handler(uint8_t packet_type, uint16_t channel, uint8_
                                 found_last_host_addr = true;
                                 hid_cid = hid_subevent_connection_opened_get_hid_cid(packet);
 
-                                // Save the bd_addr for a quick-connect later
+                                // Save the bd_addr for a quick-connect later (written only if it is a different one)
                                 if (dw_bt_tlv_set_tag(DW_TLV_TAG_LAST_CONNECTED_BTADDR, host_addr))
                                     DEBUG_PRINT("Unable to save host bd_addr_t\r\n");
 

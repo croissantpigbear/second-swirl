@@ -16,6 +16,8 @@ Luoma; its licence is `LICENSE` (personal, non-commercial use).
 | `DW_MAPLE_HOST` | `OFF` (default), `ON` | read a Dreamcast pad wired to GP16/GP17 and send it as a gamepad (Dreamwave's original use) |
 | `DW_VSYS_DIODE_MV` | `0` (default), `300` | battery reading without a fuel gauge: mV lost between the battery and VSYS (0 LiPo SHIM; 300 charger board with its Schottky diode) |
 
+The version the screen shows at start-up is `DW_FW_VERSION` in `CMakeLists.txt`: change it for every build you hand out.
+
 Settings such as the Bluetooth name and reconnect timing are in `src/dw_config.h`.
 
 ## How it works

@@ -64,7 +64,7 @@ both pictures: A and d-pad right held, the stick pushed up and right, R pressed 
 | **2nd stick** (colour screen) | The second stick, which moves in the dual analog and twin stick modes (SELECT+B, SELECT+X). |
 | **D-pad, A B X Y, Start, C and Z** | Lit while held. On the OLED the long bar is Start, and C and Z sit under the Bluetooth icon. |
 | **Numbers** (colour screen) | The stick's X and Y and the triggers, 0-255 (128 is the centre). |
-| **Battery** | The OLED: the mirror's own, with "+" in front while it charges. The colour screen: your pad's, at the top right; the mirror's stays in the status bar. |
+| **Battery** | The OLED: the mirror's own, with "+" in front while it charges. The colour screen: your pad's, at the top right; the mirror's stays in the status bar. Below 20 % the OLED says LOW, and its receiver view blinks a small battery beside the bank number. |
 
 The receiver only sends this while the view is showing, about 30 updates a second. Until it arrives, the colour
 screen says "waiting for the receiver".
@@ -239,6 +239,9 @@ your computer, and keep holding for about 5 seconds until the RP2350 drive appea
 The mirror does the same with its **o** button: take it off the pad, switch it off, hold **o** while plugging its micro-USB into your
 computer, and wait for the drive. That works with the LiPo SHIM case closed; in the charger-board case the Pico's own
 USB is inside, so the back comes off anyway.
+
+To check which firmware the mirror has, watch its screen as you switch it on: it shows the version, a date, for a few
+seconds (firmware from 23 December 2026 on).
 
 ## First time
 

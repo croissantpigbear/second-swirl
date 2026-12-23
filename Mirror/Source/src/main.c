@@ -28,6 +28,7 @@
 #include "dw_screen.h"
 #include "dw_link.h"
 #include "dw_battery.h"
+#include "dw_config.h"
 
 /* The Dreamcast pad wired to this unit, if any. On a normal mirror it only ever says "no pad". */
 mp_dreamcast_t * mpb;
@@ -72,7 +73,7 @@ int main(void)
         rom_reset_usb_boot(0, 0);       // never returns
 
     stdio_init_all();
-    printf("Starting Second Swirl mirror.\r\n");
+    printf("Starting Second Swirl mirror, version " DW_FW_VERSION ".\r\n");
 
 #if DW_MAPLE_HOST
     // Start maple on core1 right away: a Dreamcast pad is wired to this unit

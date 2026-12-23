@@ -22,6 +22,7 @@
 #define DW_BATTERY_SDA_PIN   26
 #define DW_BATTERY_SCL_PIN   27
 #define DW_BATTERY_I2C_ADDR  0x36
+#define DW_BATTERY_LOW_PCT   20             /* below this the OLED warns (the colour screen too: dw_ui.c) */
 #define DW_BATTERY_DIAG_SHOW_MS  180000u    /* the screen explains a missing gauge for this long after power-on */
 
 /* Why no gauge was found (worked out on each failed attempt), shown on the screen to help with the wiring */

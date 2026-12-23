@@ -23,6 +23,7 @@
 #include "controller.h"
 #include "dw_battery.h"
 #include "dw_power.h"
+#include "dw_config.h"
 
 static int fails, checks;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -65,13 +66,16 @@ void controller_state_read(dc_controller_state_t *dst) { *dst = g_cs; }
 
 /* SSD1306 model, page addressing */
 static uint8_t gram[8][128]; static int pg, col; static bool panel_present = true;
-int i2c_write_blocking(i2c_inst_t *i, uint8_t addr, const uint8_t *src, size_t len, bool nostop)
+static bool panel_on = false; static int panel_tries;
+void gpio_put(unsigned p, bool on) { (void)p; (void)on; }
+static int oled_write(uint8_t addr, const uint8_t *src, size_t len)
 {
-    (void)i; (void)nostop;
+    panel_tries++;
     if (!panel_present || addr != 0x3C) return -2;
     if (src[0] == 0x00) {
         for (size_t k = 1; k < len; k++) {
             uint8_t c = src[k];
+            if (len == 2 && c == 0xAF) panel_on = true;
             if ((c & 0xF0) == 0xB0) pg = c & 7;
             else if ((c & 0xF0) == 0x00 && len == 4) col = (col & 0xF0) | (c & 0x0F);
             else if ((c & 0xF0) == 0x10 && len == 4) col = (col & 0x0F) | ((c & 0x0F) << 4);
@@ -90,6 +94,7 @@ static uint8_t gauge_ptr;
 int i2c_write_timeout_us(i2c_inst_t *i, uint8_t addr, const uint8_t *src, size_t len, bool nostop, unsigned t)
 {
     (void)nostop; (void)t;
+    if (i == i2c0) return oled_write(addr, src, len);
     if (i != i2c1 || addr != DW_BATTERY_I2C_ADDR || !gauge_present || bus_pullups <= 0) return -2;
     gauge_ptr = src[0];
     return (int)len;
@@ -233,6 +238,11 @@ static void test_end_to_end(void)
     /* starts on the receiver view, with no link yet: crosses for its pad and card, no bank number */
     dw_screen_init();
     run(300);
+    /* first the logo and the version, then the view */
+    shot("shots/0_splash.pgm");
+    CHECK(count_lit(0, 127, 0, 47) > 300 && count_lit(0, 127, 53, 62) > 150);
+    run(3000);
+    CHECK(count_lit(0, 95, 0, 63) == 0);
     CHECK(dw_display_view() == DW_VIEW_RECEIVER);
     shot("shots/2_receiver_view_no_link.pgm");
     {
@@ -690,6 +700,60 @@ static void test_battery_after_view_switch(void)
     press(100);
 }
 
+/* Low battery: LOW in the controller view, a blinking mark in the receiver view; neither while charging */
+static void test_low_battery(void)
+{
+    gauge_present = false; bus_pullups = 0; power_ok = true; fake_vbus = false; fake_vsys = 3640;       /* about 14 % */
+    dw_battery_init();
+    if (dw_display_view() != DW_VIEW_CONTROLLER) press(100);
+    run(300);
+    CHECK(dw_battery_get().pct < DW_BATTERY_LOW_PCT);
+    CHECK(count_lit(96, 127, 58, 62) > 15);
+    shot("shots/9_controller_view_low.pgm");
+    press(100);
+    int on = 0, off = 0;
+    for (int k = 0; k < 40; k++) { run(50); int n = count_lit(99, 104, 48, 55); if (n > 10) { if (!on) shot("shots/10_receiver_view_low.pgm"); on++; } else if (n == 0) off++; }
+    CHECK(on > 10 && off > 10);
+    fake_vbus = true; run(2500);
+    for (int k = 0; k < 20; k++) { run(50); CHECK(count_lit(99, 104, 48, 55) == 0); }
+    fake_vbus = false; power_ok = false;
+}
+
+/* The OLED drops out and comes back: it is set up again and shows the right picture, without a restart */
+static void test_oled_recovers(void)
+{
+    uint8_t before[8][128];
+    power_ok = false; dw_battery_init();
+    if (dw_display_view() != DW_VIEW_CONTROLLER) press(100);
+    run(400);
+    memcpy(before, gram, sizeof(before));
+    panel_present = false;
+    button_down = true; run(100); button_down = false; run(60);     /* the view changes while the panel is away */
+    CHECK(dw_display_view() == DW_VIEW_RECEIVER);
+    run(10000);
+    memset(gram, 0xA5, sizeof(gram)); panel_on = false;
+    int tries = panel_tries;
+    run(6100);
+    CHECK(panel_tries - tries >= 1 && panel_tries - tries <= 3);    /* away: one short try every 3 s */
+    press(100);                                                     /* back to the controller view */
+    panel_present = true;
+    run(3500);
+    CHECK(panel_on && memcmp(before, gram, sizeof(before)) == 0);
+}
+
+/* The colour screen names the firmware version for the first seconds, then goes back to normal */
+static void test_version_on_colour_screen(void)
+{
+    static dw_tft_t tft;
+    uint64_t keep = now_us;
+    now_us = 2000000;
+    dw_tft_collect_local(&tft);
+    CHECK(strcmp(dw_tft_state(&tft)->status.name, "VER") == 0 && strcmp(dw_tft_state(&tft)->status.detail, DW_FW_VERSION) == 0);
+    now_us = keep;
+    dw_tft_collect_local(&tft);
+    CHECK(strcmp(dw_tft_state(&tft)->status.name, "VER") != 0);
+}
+
 /* The colour screen's "saved Ns ago". The save time is worked out on this unit's clock from the age the receiver sends,
  * so a save older than this unit's uptime lands "before zero" and the 32-bit time wraps. It must still be shown. */
 static uint16_t sink_px[DW_UI_SCRATCH_PX], sd2_px[320 * 17];
@@ -728,6 +792,9 @@ int main(void)
     test_shim();
     test_battery_after_view_switch();
     test_saved_before_power_on();
+    test_low_battery();
+    test_oled_recovers();
+    test_version_on_colour_screen();
     printf("test_screen_link: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

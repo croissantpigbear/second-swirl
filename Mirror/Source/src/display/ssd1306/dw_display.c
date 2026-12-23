@@ -21,6 +21,10 @@
  * Receiver view: exactly what the receiver's own screen shows (VMU picture, its controller and SD card, VMU bank),
  * drawn by the receiver's own code (display/rx_screen_draw.c) from what it sends over the link (dw_link.h).
  *
+ * For the first DW_SPLASH_MS it shows the logo and the firmware version instead; a button press skips that. When the unit's
+ * battery is low, the controller view says LOW and the receiver view blinks a small battery beside the bank number.
+ * If the panel stops answering it is set up again every OLED_RETRY_MS, so a loose wire or a glitch isn't permanent.
+ *
  * Everything here runs on core0. Maple state and the controller condition are written by
  * core1; we only read small fields from them for display, so a torn read is harmless.
  */
@@ -35,6 +39,8 @@
 #include <stdio.h>
 #include "dw_link.h"
 #include "dw_battery.h"
+#include "dw_config.h"
+#include "dw_vmu_static_data.h"
 
 #ifndef DW_MAPLE_HOST
 #define DW_MAPLE_HOST 0     // 1: a Dreamcast pad is wired to this unit (CMake DW_MAPLE_HOST=ON)
@@ -53,6 +59,8 @@ extern controller_condition_t cond;
 #define DW_DISPLAY_SDA_PIN    4
 #define DW_DISPLAY_SCL_PIN    5
 #define DW_DISPLAY_I2C_HZ     400000    // most SSD1306 modules also cope with 1000000
+#define OLED_TIMEOUT_US       10000     // for one write; a page takes about 3 ms. Without it a stuck bus would hang the unit
+#define OLED_RETRY_MS         3000      // panel not answering: try to set it up again this often
 #define DW_DISPLAY_ADDR       0x3C      // some modules use 0x3D
 
 #define OLED_W      128
@@ -129,6 +137,9 @@ extern controller_condition_t cond;
 
 static uint8_t fb[OLED_PAGES * OLED_W];     // the picture: one byte = 8 pixels below each other, lowest bit at the top
 static bool present = false;                // a panel answered, and has not failed since
+static uint32_t retry_ms = 0;               // when it was last tried
+static bool splash = false;                 // showing the logo and version
+static uint32_t splash_ms = 0;              // since when
 
 // Dirty region still to be sent: column range x page range
 static bool dirty = false;
@@ -146,7 +157,7 @@ static bool oled_cmd(const uint8_t *cmds, size_t n)
         return false;
     buf[0] = 0x00;                      // control byte: Co=0, D/C#=0 (command)
     memcpy(buf + 1, cmds, n);
-    return i2c_write_blocking(DW_DISPLAY_I2C, DW_DISPLAY_ADDR, buf, n + 1, false) == (int)(n + 1);
+    return i2c_write_timeout_us(DW_DISPLAY_I2C, DW_DISPLAY_ADDR, buf, n + 1, false, OLED_TIMEOUT_US) == (int)(n + 1);
 }
 
 /* Send picture bytes; the panel puts them side by side from the current position */
@@ -157,7 +168,7 @@ static bool oled_data(const uint8_t *data, size_t n)
         return false;
     buf[0] = 0x40;                      // control byte: Co=0, D/C#=1 (data)
     memcpy(buf + 1, data, n);
-    return i2c_write_blocking(DW_DISPLAY_I2C, DW_DISPLAY_ADDR, buf, n + 1, false) == (int)(n + 1);
+    return i2c_write_timeout_us(DW_DISPLAY_I2C, DW_DISPLAY_ADDR, buf, n + 1, false, OLED_TIMEOUT_US) == (int)(n + 1);
 }
 
 /* ---------- framebuffer helpers ---------- */
@@ -250,6 +261,9 @@ static const uint8_t *glyph(char c)
         {0b111, 0b101, 0b111, 0b001, 0b111},
     };
     static const uint8_t g_pct[5] = {0b101, 0b001, 0b010, 0b100, 0b101};
+    static const uint8_t g_dot[5] = {0b000, 0b000, 0b000, 0b000, 0b010};
+    static const uint8_t g_O[5]   = {0b111, 0b101, 0b101, 0b101, 0b111};
+    static const uint8_t g_W[5]   = {0b101, 0b101, 0b111, 0b111, 0b101};
     static const uint8_t g_plus[5]= {0b000, 0b010, 0b111, 0b010, 0b000};
     if (c >= '0' && c <= '9')
         return g_d[c - '0'];
@@ -267,6 +281,9 @@ static const uint8_t *glyph(char c)
         case '-': return g_dash;
         case '%': return g_pct;
         case '+': return g_plus;
+        case '.': return g_dot;
+        case 'O': return g_O;
+        case 'W': return g_W;
         default:  return g_q;
     }
 }
@@ -567,7 +584,13 @@ static void update_controller(void)
     draw_big(&m);
 }
 
-/* ---------- battery (controller view) ---------- */
+/* ---------- battery ---------- */
+
+/* Low, and not charging: worth a warning */
+static bool battery_low(const dw_battery_t *b)
+{
+    return b->present && b->pct_known && !b->charging && b->pct < DW_BATTERY_LOW_PCT;
+}
 
 static bool bat_valid = false;
 static dw_battery_t bat_last;
@@ -597,8 +620,13 @@ static void update_battery(void)
                             : snprintf(t, sizeof(t), "%s--%%", b.charging ? "+" : "");
         int w = n * 4 - 1;
         int x = STATUS_X0 + ((STATUS_X1 - STATUS_X0 + 1) - w) / 2;
+        bool low = battery_low(&b);
+        int y = low ? BAT_TEXT_Y - 2 : BAT_TEXT_Y;      // up a little, to make room for LOW
         for (int i = 0; i < n; i++)
-            fb_char(x + i * 4, BAT_TEXT_Y, t[i]);
+            fb_char(x + i * 4, y, t[i]);
+        if (low)
+            for (int i = 0; i < 3; i++)
+                fb_char(STATUS_X0 + 11 + i * 4, y + 7, "LOW"[i]);
     }
     mark_dirty(STATUS_X0, STATUS_X1, BAT_Y0, BAT_Y1);
 }
@@ -634,6 +662,13 @@ static void build_rx_view(rx_screen_view_t *v, uint32_t ms)
     }
 }
 
+/* A small upright battery, nearly empty, in the free space left of the bank number. Drawn into rx_fb. */
+static void draw_low_mark(void)
+{
+    static const uint8_t col[6] = { 0xFC, 0x84, 0xA7, 0xA7, 0x84, 0xFC };  // one byte = 8 pixels down, lowest bit on top
+    memcpy(&rx_fb[6 * OLED_W + 99], col, sizeof(col));                     // x 99..104, y 48..55
+}
+
 static void update_receiver_view(void)
 {
     uint32_t ms = to_ms_since_boot(get_absolute_time());
@@ -644,6 +679,9 @@ static void update_receiver_view(void)
     rx_screen_view_t v;
     build_rx_view(&v, ms);
     rx_screen_render(&v, rx_fb);
+    dw_battery_t b = dw_battery_get();
+    if (battery_low(&b) && v.blink_on)
+        draw_low_mark();
     rx_valid = true;
 
     // mark only the changed area (bounding box of differing bytes)
@@ -663,10 +701,66 @@ static void update_receiver_view(void)
     mark_dirty(x0, x1, p0 * 8, p1 * 8 + 7);
 }
 
+/* ---------- start-up picture ---------- */
+
+/* The logo at the top and the version under it, both at 2x. The logo is stored upside down, as a VMU wants it. */
+static void draw_splash(void)
+{
+    const uint8_t *logo = vmu_static_dw_logo + 8;
+    for (int y = 0; y < 24; y++)                        // without its bottom rows, the words: too small to read here
+        for (int x = 0; x < VMU_W; x++)
+        {
+            int sx = VMU_W - 1 - x, sy = VMU_H - 1 - y;
+            if ((logo[sy * VMU_STRIDE + (sx >> 3)] >> (7 - (sx & 7))) & 1)
+                fb_fill_rect(16 + x * 2, y * 2, 2, 2, true);
+        }
+    const char *t = DW_FW_VERSION;
+    int n = (int)strlen(t), x0 = (OLED_W - (n * 8 - 2)) / 2;
+    for (int i = 0; i < n; i++)
+    {
+        const uint8_t *g = glyph(t[i]);
+        for (int r = 0; r < 5; r++)
+            for (int c = 0; c < 3; c++)
+                if (g[r] & (1u << (2 - c)))
+                    fb_fill_rect(x0 + i * 8 + c * 2, 53 + r * 2, 2, 2, true);
+    }
+    mark_dirty(0, OLED_W - 1, 0, OLED_H - 1);
+}
+
+/* Start whichever view is chosen on an empty screen: everything is drawn again */
+static void restart_view(void)
+{
+    memset(fb, 0, sizeof(fb));
+    bt_valid = maple_valid = mini_valid = rx_valid = bat_valid = false;
+    mark_dirty(0, OLED_W - 1, 0, OLED_H - 1);
+}
+
+/* If the panel was cut off in the middle of a byte it can still be holding SDA low, which blocks the bus. Up to nine clock
+ * pulses let it finish. The pins are only ever pulled low or let go, never driven high. */
+static void bus_unblock(void)
+{
+    gpio_init(DW_DISPLAY_SDA_PIN);
+    gpio_init(DW_DISPLAY_SCL_PIN);
+    gpio_pull_up(DW_DISPLAY_SDA_PIN);
+    gpio_pull_up(DW_DISPLAY_SCL_PIN);
+    busy_wait_us(10);
+    for (int i = 0; i < 9 && !gpio_get(DW_DISPLAY_SDA_PIN); i++)
+    {
+        gpio_put(DW_DISPLAY_SCL_PIN, 0);
+        gpio_set_dir(DW_DISPLAY_SCL_PIN, GPIO_OUT);
+        busy_wait_us(5);
+        gpio_set_dir(DW_DISPLAY_SCL_PIN, GPIO_IN);
+        busy_wait_us(5);
+    }
+}
+
 /* ---------- public API ---------- */
 
-bool dw_display_init(void)
+/* Set the panel up and start with an empty picture. Also used to bring back one that stopped answering. */
+static bool panel_init(void)
 {
+    retry_ms = to_ms_since_boot(get_absolute_time());
+    bus_unblock();
     i2c_init(DW_DISPLAY_I2C, DW_DISPLAY_I2C_HZ);
     gpio_set_function(DW_DISPLAY_SDA_PIN, GPIO_FUNC_I2C);
     gpio_set_function(DW_DISPLAY_SCL_PIN, GPIO_FUNC_I2C);
@@ -709,13 +803,18 @@ bool dw_display_init(void)
     present = true;
     memset(fb, 0, sizeof(fb));
     dirty = false;
-    bt_valid = maple_valid = mini_valid = rx_valid = bat_valid = false;
-
-    // Maple and controller panels are drawn from dw_display_task(), once core1 is running.
-    if (view_mode == DW_VIEW_CONTROLLER)
-        update_bt_status();
-    mark_dirty(0, OLED_W - 1, 0, OLED_H - 1);   // first frame: push everything to clear power-on garbage
+    restart_view();                             // sends everything, which also clears power-on garbage
     return true;
+}
+
+bool dw_display_init(void)
+{
+    bool ok = panel_init();
+    splash = ok;
+    splash_ms = to_ms_since_boot(get_absolute_time());
+    if (ok)
+        draw_splash();
+    return ok;
 }
 
 void dw_display_set_view(dw_view_t v)
@@ -725,19 +824,31 @@ void dw_display_set_view(dw_view_t v)
     view_mode = v;
     if (!present)
         return;
-    memset(fb, 0, sizeof(fb));
-    bt_valid = maple_valid = mini_valid = rx_valid = bat_valid = false;     /* all wiped: draw each one again */
-    mark_dirty(0, OLED_W - 1, 0, OLED_H - 1);
+    splash = false;
+    restart_view();
 }
 
 dw_view_t dw_display_view(void) { return view_mode; }
 
 void dw_display_task(void)
 {
+    uint32_t now = to_ms_since_boot(get_absolute_time());
     if (!present)
+    {
+        if ((uint32_t)(now - retry_ms) >= OLED_RETRY_MS)
+            panel_init();
         return;
+    }
 
-    if (view_mode == DW_VIEW_RECEIVER)
+    if (splash && (uint32_t)(now - splash_ms) >= DW_SPLASH_MS)
+    {
+        splash = false;
+        restart_view();
+    }
+
+    if (splash)
+        ;                                       // drawn already: only the sending below is left
+    else if (view_mode == DW_VIEW_RECEIVER)
         update_receiver_view();
     else
     {
@@ -764,7 +875,8 @@ void dw_display_task(void)
     if (!oled_cmd(pos, 3) ||
         !oled_data(&fb[next_page * OLED_W + dirty_x0], (size_t)(dirty_x1 - dirty_x0 + 1)))
     {
-        // Display went away; stop trying until it is re-initialized
+        // Display went away: leave it alone, and set it up again in OLED_RETRY_MS
+        retry_ms = now;
         DEBUG_PRINT("SSD1306 write failed\r\n");
         present = false;
         dirty = false;

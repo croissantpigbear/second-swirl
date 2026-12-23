@@ -23,6 +23,14 @@
 #define DW_CUSTOM_L2CAP_PSM 0x1003
 #define DW_CUSTOM_L2CAP_MTU 1024 // bytes; the largest message really sent is the VMU picture (192)
 
+// The firmware version: set in CMakeLists.txt. The colour screen's top bar shows it until this long after power-on; the OLED
+// shows it with the logo for DW_SPLASH_MS.
+#ifndef DW_FW_VERSION
+#define DW_FW_VERSION "0000.00.00"
+#endif
+#define DW_VERSION_SHOW_MS 6000
+#define DW_SPLASH_MS       3000
+
 // Reconnecting to the receiver after power-on or a lost connection: ATTEMPTS quick tries, the first after DELAY_MS and each
 // later one waiting BACKOFF_MS longer, then one try every SLOW_MS for as long as it takes (dw_bt_hid.c)
 #define DW_RECONNECT_ATTEMPTS 3

@@ -8,6 +8,7 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 #include "bluetooth.h"
 #include "btstack_tlv.h"
 #include "btstack_tlv_flash_bank.h"
@@ -43,7 +44,8 @@ int dw_bt_tlv_get_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
     return r;
 }
 
-/* Saves a value. Writing flash stops both cores for a moment, so do it only when something changed or on a new connection. */
+/* Saves a value, unless that same value is stored already: flash wears out with writing, and each write stops both cores for
+ * a moment. So it may be called on every connection. */
 int dw_bt_tlv_set_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
 {
     // returns 0 on success
@@ -51,8 +53,13 @@ int dw_bt_tlv_set_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
     switch (tag)
     {
         case DW_TLV_TAG_LAST_CONNECTED_BTADDR:
+        {
+            bd_addr_t stored;
+            if (dw_bt_tlv_get_tag(tag, stored) == BD_ADDR_LEN && memcmp(stored, buf, BD_ADDR_LEN) == 0)
+                return 0;
             r = tlv_impl->store_tag(tlv_context, DW_TLV_TAG_LAST_CONNECTED_BTADDR, buf, BD_ADDR_LEN);
             break;
+        }
         default:
             r = 0;
             break;

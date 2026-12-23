@@ -19,6 +19,7 @@
 #include "maple.h"
 #include "dw_link.h"
 #include "dw_battery.h"
+#include "dw_config.h"
 #include "pico/time.h"
 
 extern mp_dreamcast_t *mpb;     /* defined in main.c, written by core1 */
@@ -145,7 +146,13 @@ void dw_tft_collect_local(dw_tft_t *t)
      * with the wiring. After that it goes back to normal, so a unit built without a gauge isn't nagged. */
     char why[24];
     dw_battery_diag_text(&bat, why, sizeof(why));
-    if (why[0] && to_ms_since_boot(get_absolute_time()) < DW_BATTERY_DIAG_SHOW_MS)
+    /* just switched on: which firmware this is (only "VER", as the upright screen's bar is narrow) */
+    if (to_ms_since_boot(get_absolute_time()) < DW_VERSION_SHOW_MS)
+    {
+        snprintf(s->status.name, sizeof(s->status.name), "VER");
+        snprintf(s->status.detail, sizeof(s->status.detail), "%s", DW_FW_VERSION);
+    }
+    else if (why[0] && to_ms_since_boot(get_absolute_time()) < DW_BATTERY_DIAG_SHOW_MS)
     {
         snprintf(s->status.name, sizeof(s->status.name), "GAUGE");
         snprintf(s->status.detail, sizeof(s->status.detail), "%s", why);

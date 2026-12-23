@@ -11,6 +11,10 @@ include(pico_sdk_import.cmake)
 
 project(second-swirl-mirror CXX C ASM)
 
+# The firmware version, shown on the screen for a few seconds after power-on: the date it was made, with ".2", ".3"... for
+# further ones on the same day. At most 12 characters (digits, dots and dashes), to fit the OLED.
+set(DW_FW_VERSION "2026.12.23")
+
 # initialize the Raspberry Pi Pico SDK
 pico_sdk_init()
 
@@ -105,7 +109,8 @@ pico_enable_stdio_uart(second-swirl-mirror 1)
 pico_set_uf2_family(${CMAKE_PROJECT_NAME} "rp2350-arm-s")
 pico_add_extra_outputs(second-swirl-mirror)
 pico_set_program_name(second-swirl-mirror "Second Swirl mirror")
-pico_set_program_version(second-swirl-mirror "1.0.0")
+pico_set_program_version(second-swirl-mirror "${DW_FW_VERSION}")
+target_compile_definitions(second-swirl-mirror PRIVATE DW_FW_VERSION="${DW_FW_VERSION}")
 pico_set_program_description(second-swirl-mirror "Second Swirl: the receiver's VMU screen and status on the controller (based on Dreamwave)")
 
 # Make sure TinyUSB can find tusb_config.h
