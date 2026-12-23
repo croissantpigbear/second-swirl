@@ -72,7 +72,11 @@ static void collect_receiver(dw_ui_state_t *s)
         snprintf(g->title, sizeof(g->title), "%.*s", (int)sizeof(g->title) - 1, ls.game_id);
     g->title_known = g->title[0] != '\0';
     g->bank = ls.bank;
-    g->banks_used = (uint16_t)(1u << ls.bank);  /* the receiver does not say which other banks hold saves */
+    /* Which other banks hold saves isn't known. While switching, the target counts as used too: otherwise it would be
+     * drawn as empty, with "NEW" beside it, whatever is in it. */
+    g->banks_used = (uint16_t)(1u << ls.bank);
+    if (ls.switching)
+        g->banks_used |= (uint16_t)(1u << ls.next_bank);
     g->switching = ls.switching;
     g->next_bank = ls.next_bank;
 

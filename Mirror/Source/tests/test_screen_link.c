@@ -396,6 +396,20 @@ static void test_end_to_end(void)
         CHECK(s->game.valid && s->game.title_known && strcmp(s->game.title, "Sonic Adventure") == 0);
         CHECK(strcmp(s->game.game_id, "HDR-0001") == 0 && s->game.bank == 4 && !s->game.switching);
         CHECK(s->sd.card == UI_SD_OK && s->sd.save == UI_SAVE_SAFE && s->sd.saved_known);
+        /* switching: the target bank isn't called new, as nobody knows whether it is */
+        CHECK(s->game.banks_used == 1u << 4);
+        {
+            dw_link_status_t sw; uint8_t m[DW_LINK_STATUS_BYTES]; uint32_t at;
+            CHECK(dw_link_status(&sw, &at));
+            const dw_link_status_t was = sw;
+            sw.switching = true; sw.next_bank = 7;
+            dw_link_status_encode(&sw, m); dw_link_on_data(m, sizeof(m));
+            dw_tft_collect_local(&tft);
+            CHECK(s->game.switching && s->game.next_bank == 7 && s->game.banks_used == (1u << 4 | 1u << 7));
+            dw_link_status_encode(&was, m); dw_link_on_data(m, sizeof(m));
+            dw_tft_collect_local(&tft);
+            CHECK(!s->game.switching && s->game.banks_used == 1u << 4);
+        }
         uint32_t ago = ms() - s->sd.saved_at_ms;
         CHECK(ago >= 12000 && ago < 13100);
         CHECK(strcmp(s->status.host, "receiver") == 0 && s->status.bt == UI_BT_CONNECTED);
