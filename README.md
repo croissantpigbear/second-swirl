@@ -214,7 +214,9 @@ flashing, a small screwdriver for the M2 screws.
 | `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is for the colour screen, `OLED (36 wide)/` for the 0.96" OLED, `No screen (27 wide)/` for a receiver with no screen. |
 | `Receiver/Source/` | The receiver's source code and tests. |
 | `Mirror/second-swirl-mirror-oled.uf2` | Mirror firmware for the SSD1306 OLED. |
+| `Mirror/second-swirl-mirror-oled-charger.uf2` | ... for the OLED with a charger board. |
 | `Mirror/second-swirl-mirror-st7789.uf2` | The same for the ST7789 lying flat (landscape). |
+| `Mirror/second-swirl-mirror-st7789-charger.uf2` | ... lying flat, with a charger board. |
 | `Mirror/second-swirl-mirror-st7789-portrait.uf2` | ... upright, pins at the top. |
 | `Mirror/second-swirl-mirror-st7789-portrait-flipped.uf2` | ... upright, pins at the bottom: **the LiPo SHIM case**. |
 | `Mirror/second-swirl-mirror-st7789-portrait-charger.uf2` | ... upright, pins at the top: **the charger-board case**. |

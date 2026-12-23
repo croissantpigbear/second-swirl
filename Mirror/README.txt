@@ -7,7 +7,9 @@ your own pad, paired to the receiver.
 
 Firmware
   second-swirl-mirror-oled.uf2     for the 128x64 SSD1306 OLED
+  second-swirl-mirror-oled-charger.uf2     the same, for a charger board (allows for its Schottky diode)
   second-swirl-mirror-st7789.uf2   for the 2" ST7789 colour screen (GMT020-02), landscape, pins on the right
+  second-swirl-mirror-st7789-charger.uf2   the same, for a charger board (allows for its Schottky diode)
   second-swirl-mirror-st7789-portrait.uf2           the same screen standing upright (portrait), pins at the top
   second-swirl-mirror-st7789-portrait-flipped.uf2   portrait, pins at the bottom (the LiPo SHIM case)
   second-swirl-mirror-st7789-portrait-charger.uf2   portrait, pins at the top, for the charger-board build and its
@@ -72,7 +74,7 @@ Battery (top right): this unit's (the mirror's) charge, read every 2 s.
   smoothed over about 15 s, so expect it to move in steps of a few percent. While USB power is in, the bolt shows and
   the percentage reads dashes: the Pico then runs from USB and can't see the battery. The SHIM's red light shows the
   charge; it goes out when full. The gauge is only looked for during the first 3 minutes after power-on.
-  Charger-board build without a gauge (second-swirl-mirror-st7789-portrait-charger.uf2): the same estimate, with
+  Charger-board build without a gauge (the files ending in -charger.uf2): the same estimate, with
   the diode's 0.3 V added back. The bolt (and dashes) while a cable is in the charger, if you fit the optional wire
   from the charger's IN+ to the Pico's VBUS (pin 40); also while the Pico's own micro-USB is in. The battery itself
   must go to VSYS (pin 39) through the diode, never to VBUS: wired to VBUS the bolt and dashes show all the time.

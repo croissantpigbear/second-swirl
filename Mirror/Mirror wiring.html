@@ -373,7 +373,7 @@ code { font: 13px var(--f-mono); }
       <table>
         <thead><tr><th scope="col">Pico pin</th><th scope="col">Signal</th><th scope="col">Goes to</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-          <tr><th colspan="4" scope="rowgroup">SSD1306 screen · second-swirl-mirror-oled.uf2</th></tr>
+          <tr><th colspan="4" scope="rowgroup">SSD1306 screen · second-swirl-mirror-oled-charger.uf2</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">Shared with the ST7789</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>8</td><td class="gpio">GND</td><td>GND</td><td class="why">Any GND pin works</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--sda)"></span>6</td><td class="gpio">GP4 · I2C0 SDA</td><td>SDA</td><td class="why"></td></tr>
@@ -384,7 +384,7 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>10</td><td class="gpio">GP7</td><td>Bank + button, other leg to GND</td><td class="why">The receiver moves to the next VMU bank, one per press</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--btn)"></span>11</td><td class="gpio">GP8</td><td>Bank − button, other leg to GND</td><td class="why">The previous VMU bank. No resistors: the Pico's pull-ups are used. All three share one ground wire</td></tr>
 
-          <tr><th colspan="4" scope="rowgroup">ST7789 screen · second-swirl-mirror-st7789-portrait-charger.uf2 in the printed case (pins at the top); second-swirl-mirror-st7789.uf2 lying flat</th></tr>
+          <tr><th colspan="4" scope="rowgroup">ST7789 screen · second-swirl-mirror-st7789-portrait-charger.uf2 in the printed case (pins at the top); second-swirl-mirror-st7789-charger.uf2 lying flat</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">3.3 V. Confirm with the seller before trying 5 V</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>13</td><td class="gpio">GND</td><td>GND</td><td class="why"></td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--sck)"></span>14</td><td class="gpio">GP10 · SPI1 SCK</td><td>SCL</td><td class="why">SPI clock, despite the I2C-style label</td></tr>
@@ -435,8 +435,8 @@ code { font: 13px var(--f-mono); }
         <p>Leave 8–10 cm so the back plate can come off with the Pico on it. Thin flexible wire (28–30 AWG) suits the screen and buttons; use 26 AWG or thicker for the battery and the plug's V and G, which carry the charging current.</p>
       </div>
       <div class="check sheet">
-        <h3>Percentage without a gauge</h3>
-        <p><code>second-swirl-mirror-oled.uf2</code> and <code>second-swirl-mirror-st7789.uf2</code> don't add back the diode's 0.3 V, so on a charger board without the gauge they read well below the real charge. Fit the MAX17048, or build with <code>-DDW_VSYS_DIODE_MV=300</code>. <code>second-swirl-mirror-st7789-portrait-charger.uf2</code> already adds it.</p>
+        <h3>Which firmware</h3>
+        <p>With this charger board, flash a file ending in <code>-charger.uf2</code>. It adds back the 0.3 V the diode takes, so the battery percentage is right without a fuel gauge. The other files read well below the real charge here. With a gauge fitted, either kind works.</p>
       </div>
       <div class="check sheet warn">
         <h3>Check the charger's current first</h3>
