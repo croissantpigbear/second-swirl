@@ -1,63 +1,59 @@
-Second Swirl receiver: enclosure with NO SCREEN (PETG, filament printer, 0.4 mm nozzle)
-======================================================================================
+Second Swirl receiver: case with no screen
+==========================================
 
-An upright box for a receiver without a screen: 27 wide x 44 deep x 66.5 tall, the narrowest of the receiver boxes
-(the others are 48, 42 and 33 wide). The Pico stands upright against the inside of the front, so the box is the same
-height and depth as the others; the front is plain. The plug comes out of the back at the same height as the other
-boxes, so it plugs straight into the console's port A and stands on the table. In the top: the Pico's micro-USB, the
-microSD card slot and the GP22 button.
-Made 14 December 2026. Checked on the computer: every part fits, a screwdriver reaches all four of the Pico's screws
-from the open back, the Pico and the back plate (with the SD board and the plug on it) go in without hitting
-anything, and the latches sit in their recesses. Not test-printed yet.
-
-
-Without a screen
-----------------
-  - Firmware: second-swirl-receiver-oled.uf2. It never waits for the screen to answer, so it runs the same with
-    nothing on GP4/GP5.
-  - Wiring: Receiver wiring.html, leaving out the OLED.
-  - You lose the "safe to power off" bar. With a mirror, its screen shows it; without one, give the receiver a few
-    seconds after you save in a game before switching the console off (it writes about 2 s after the game stops).
-
+27 wide x 44 deep x 66.5 tall. It plugs straight into the console's port A and stands on the table. The easiest one to
+build: every screw is straight in front of you.
+  - Firmware: second-swirl-receiver-oled.uf2, with nothing on GP4/GP5. Wiring: Receiver wiring.html without the OLED.
+  - Without a screen there's no "safe to power off" bar (a mirror still shows it). Otherwise wait a few seconds after
+    saving before switching the console off.
 
 Files
-  plug-fit-test.stl   The back plate's plug hole on its own (the same as the other boxes: skip it if yours fitted).
-  latch-test-wall.stl, latch-test-plate.stl   One snap latch, the same as the other boxes (skip if already tried).
-  shell.stl           Front (with the Pico's four posts inside), sides, top, floor.
-  back.stl            Back plate with the plug cradle, the SD rails and four snap latches.
-  preview.png         Pictures: front, inside with the parts, the back plate, the top, a cut through the middle, the side.
-  source/             The model (Python): receiver_upright_noscreen_fdm.py, snapfit.py (the latches), and the checks.
-
+  button-fit-test.stl   The button's pocket: try your button in it.
+  plug-fit-test.stl     The back plate's plug hole: the plug should slide through snugly.
+  shell.stl             Front, sides, top, floor.
+  back.stl              Back plate: plug cradle, SD rails, blocks for the three case screws.
+  preview.png           Pictures. Red pegs in the walls are the case screws.
 
 Printing
 --------
-  PETG, 0.4 mm nozzle, 0.16 or 0.2 mm layers, 4 walls (perimeters), 25 % infill, your PETG's usual temperatures.
-  - Shell: FRONT FACE DOWN on the bed. No supports.
-  - Back plate: OUTSIDE FACE DOWN on the bed. No supports: the SD rails stand straight up; the cable stop at the end
-    of the plug cradle is a 20 mm bridge. Keep it flat (the latches bend along the layers).
-  - If your slicer puts a seam on the front, set the seam to "back" or "aligned".
-
+PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25 % infill. No supports.
+  - Shell: FRONT FACE DOWN.
+  - Back plate: OUTSIDE FACE DOWN. The parts on it stand up to 26 mm tall; a brim helps if they wobble.
+Not test-printed yet. Print the fit tests first (a few minutes each).
 
 What you need
 -------------
-  4 x M2 x 4 self-tapping screws            Pico to its four posts
-  Epoxy                                     the plug body in its cradle (it must not slide out when you unplug)
-  Hot glue                                  SD board, button
-  4 small rubber feet (optional)
-No screws for the back plate.
-
+  7 x M2 x 4 self-tapping screws     4 for the Pico, 3 for the case
+  Epoxy                              the plug, last
+  Hot glue                           SD board, button
+  Heat-shrink                        the diode and capacitor
+No rubber feet: they would lift the plug above the console's port.
 
 Putting it together
 -------------------
- 1. Wire and test everything on the bench first, wires 8-10 cm long.
- 2. Pico FIRST: from the open back, components facing you (towards the back), micro-USB at the TOP, onto the four
-    posts on the inside of the front: four M2 x 4 screws, driven straight in from the open back.
- 3. Button (GP22): into the square recess under the top at the right, stem through the hole. Glue.
- 4. On the back plate, inside face up:
-    a. Plug: through the hole from the inside, metal strip UP, 8 mm sticking out, back end on the stop wall, cable
-       through the slot. Epoxy it in the cradle.
-    b. microSD board: socket facing AWAY from the plate, card slot at the TOP. Slide it DOWN into the two rails until
-       it sits on the ledge. A dot of glue.
- 5. Back plate on: line it up and press until the four latches click. The SD socket slides in just under its slot.
-To open: take the SD card out, then push a small flat screwdriver (1.5 mm) into the narrow slot on the OUTSIDE of a
-latch, lever the strip towards the middle and lift that edge. The plate comes away with the SD board and the plug.
+ 1. Wires 8-10 cm long, so the plate can lie beside the shell. Read 3a first: the plug's cable goes through the back
+    plate before it's soldered. Test everything on the bench before it goes in the case.
+    The diode and capacitor: solder the Schottky diode in line between the plug's +5 V wire and VSYS (pin 39), band towards
+    the Pico, and cover it with heat-shrink. The optional capacitor goes across VSYS and GND (long leg to VSYS), also
+    covered, in the free space at the bottom of the box.
+ 2. In the shell:
+    a. Pico: parts facing you, micro-USB at the TOP. Slide it in about 4 mm LOW, to pass under the button's pocket,
+       then lift it onto the four posts on the front: M2 x 4 screws, straight in.
+    b. Button (GP22), from the OUTSIDE: solder a wire to each leg, feed the wires down through the two slots in the
+       pocket in the top, and press the button in, legs front and back. It sits on a floor, so pressing it can't push it
+       inside. A dot of glue at one edge stops it lifting out. Use a 6 x 6 mm button about 6 mm tall including the stem.
+ 3. On the back plate, inside face up:
+    a. Plug: from the OUTSIDE of the plate. Feed its cable through the hole and over the slot in the cradle's back
+       wall, then push the plug in, metal strip UP, until it meets that wall (8 mm stays outside).
+       Do this BEFORE soldering the cable's wires to the Pico: they have to go through the hole first.
+       Don't glue it yet.
+    b. microSD board: socket facing AWAY from the plate, slot at the TOP, DOWN into its rails to the ledge. Glue.
+ 4. Closing:
+    Check nothing is pinched, slide the plate straight on, and put in the three M2 x 4 case screws (left, right, top).
+    Stop when they are snug: they are cutting their own thread in plastic.
+ 5. Try it in the console with the box standing on the table; pull it out by the plug's body, not the box, as it
+    isn't glued yet. When it goes in cleanly and works, take the plate off,
+    put epoxy round the plug in its cradle, and refit. The epoxy is permanent, so do this last. It takes the pull when
+    you unplug; the case screws hold the plate.
+To open: card out, three case screws out, pull the plate straight back. Updating the firmware means opening the case,
+because the Pico's BOOTSEL button is inside.

@@ -1,86 +1,58 @@
-Second Swirl receiver: COMPACT enclosure (PETG, filament printer, 0.4 mm nozzle)
-================================================================================
+Second Swirl receiver: case for the 2" colour screen
+====================================================
 
-The same upright box as the one in the folder above, 6 mm narrower: 42 wide x 44 deep x 66.5 tall (was 48 wide). The
-2" ST7789 screen still faces you in portrait, centred, and the controller plug still comes out of the back at the
-same height, so it plugs straight into the console's port A and stands on the table.
-Made 14 December 2026. Checked on the computer: every part fits, the screen and the back plate (with the Pico, the SD
-board and the plug on it) go in without hitting anything, in the order you assemble them, and the latches sit in
-their recesses. Not test-printed yet.
-
-
-What changed, and why
----------------------
-The screen's pins are not what sets the size, so taking them off alone doesn't shrink the box: the depth is the plug
-(26 mm of it inside, its stop wall and room for the cable to bend), the height is the screen's length. The width was
-the screen plus what had to stand beside its path: the Pico's screw posts on the left wall and the SD rails on the
-right wall (the screen slides in from the back past everything, so nothing fixed to the shell can be in its way).
-So in this version:
-  - The Pico is screwed to two ARMS on the back plate (same M2 x 4 screws, same two holes as before), standing
-    beside the left wall as before.
-  - The microSD board sits FLAT on the back plate, top right, its socket facing the front, held in two short rails.
-    Its card slot is now at the back of the top, behind the button.
-  - Both come out with the back plate. Take the SD card out before you unclip the plate.
-  - Two latches moved (left side and top) to clear the Pico's arms and the SD rails.
-Wiring is unchanged (Receiver wiring ST7789.html). Leave the wires 8-10 cm long so the plate can come off with the
-Pico and the SD board on it. With the pins off the screen, solder the wires straight to its pads.
+42 wide x 44 deep x 69.5 tall, for the 2" ST7789 (GMT020-02), upright, pins at the top. It plugs straight into the
+console's port A and stands on the table. Firmware: second-swirl-receiver-st7789.uf2.
 
 Files
-  plug-fit-test.stl   The back plate's plug hole on its own (the same as before: skip it if yours fitted).
-  shell.stl           Front (screen window), sides, top, floor.
-  back.stl            Back plate with the plug cradle, the Pico arms, the SD rails and the five snap latches.
-  preview.png         Pictures: front, inside with the parts, the back plate, the top, a cut through the Pico, the side.
-  source/             The model (Python): receiver_upright_compact_fdm.py, snapfit.py (the latches), and the checks.
-
+  button-fit-test.stl   The button's pocket: try your button in it.
+  plug-fit-test.stl     The back plate's plug hole: the plug should slide through snugly.
+  shell.stl             Front, sides, top, floor.
+  back.stl              Back plate: plug cradle, SD rails, blocks for the three case screws, Pico arms.
+  preview.png           Pictures. Red pegs in the walls are the case screws.
 
 Printing
 --------
-  PETG, 0.4 mm nozzle, 0.16 or 0.2 mm layers, 4 walls (perimeters), 25 % infill, your PETG's usual temperatures.
-  - Shell: FRONT FACE DOWN on the bed (the window face). No supports.
-  - Back plate: OUTSIDE FACE DOWN on the bed. No supports: the arms and rails stand straight up; the cable stop at
-    the end of the plug cradle is a 20 mm bridge, as before. Keep it flat (the latches bend along the layers).
-  - If your slicer puts a seam on the front, set the seam to "back" or "aligned".
-
+PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 25 % infill. No supports.
+  - Shell: FRONT FACE DOWN.
+  - Back plate: OUTSIDE FACE DOWN. The parts on it stand up to 26 mm tall; a brim helps if they wobble.
+Not test-printed yet. Print the fit tests first (a few minutes each).
 
 What you need
 -------------
-  4 x M2 x 5 self-tapping screws            screen to the front
-  2 x M2 x 4 self-tapping screws            Pico to the back plate's two arms
-  Epoxy                                     the plug body in its cradle (it must not slide out when you unplug)
-  Hot glue or epoxy                         SD board, button
-  4 small rubber feet (optional)
-No screws for the back plate.
-
+  4 x M2 x 5 self-tapping screws     screen
+  5 x M2 x 4 self-tapping screws     2 for the Pico, 3 for the case
+  Epoxy                              the plug, last
+  Hot glue                           SD board, button
+  Heat-shrink                        the diode and capacitor
+No rubber feet: they would lift the plug above the console's port.
 
 Putting it together
 -------------------
- 1. Wire and test everything on the bench first (Receiver wiring ST7789.html), wires 8-10 cm long.
- 2. Screen FIRST: from the open back, glass into the pocket behind the window, pins (or pads) at the TOP, four
-    M2 x 5 screws through its holes into the posts. Firmware as before (pins at the top).
- 3. Button (GP22): into the square recess under the top at the front right, stem through the hole. Glue.
- 4. On the back plate, inside face up:
-    a. Plug: through the hole from the inside, metal strip UP, 8 mm sticking out, back end on the stop wall, cable
-       through the slot. Epoxy it in the cradle.
-    b. Pico: components facing AWAY from the left edge (towards the middle), micro-USB at the TOP, its two holes on
-       the side nearest the plate onto the two arms: M2 x 4 screws.
-    c. microSD board: socket facing AWAY from the plate, card slot at the TOP. Slide it DOWN into the two rails until
-       it sits on the ledge. A dot of glue.
- 5. Back plate on: line it up and press until the five latches click. The Pico's micro-USB and the SD socket slide in
-    just under the top, under their openings.
-To open: take the SD card out, then push a small flat screwdriver (1.5 mm) into the narrow slot on the OUTSIDE of a
-latch, lever the strip towards the middle and lift that edge. The plate comes away with the Pico, the SD board and
-the plug.
-
-
-Latches, version 2 (14 December 2026)
--------------------------------------
-The first latches' hooks were thin (1.6 mm) and their bumps printed as a small overhang, so they snapped when levered
-and a messy print could keep them out of their slots. Now:
-  - Strips and hooks 1.9 mm wide; the slot beside each strip 1.3 mm (was 1.0), and the slots open up a little more
-    where they touch the bed, so elephant's foot doesn't close them.
-  - The bump is smaller (0.5 mm) and both its faces slope (the catch at 50 degrees), so it prints cleanly with no
-    overhang. Pull the plate firmly by an edge and the bumps ride out instead of the hooks breaking; the screwdriver
-    still works too.
-  - The recess in the wall is the bump's own shape with 0.25 mm all round, so a rough bump still drops in.
-Reprint both the shell and the back plate (they go together). latch-test-wall.stl and latch-test-plate.stl are one
-latch on a small piece of wall and plate: print them first (a few minutes) to try the click on your printer.
+ 1. Wires 8-10 cm long, so the plate can lie beside the shell. Read 3a first: the plug's cable goes through the back
+    plate before it's soldered. Test everything on the bench before it goes in the case.
+    The diode and capacitor: solder the Schottky diode in line between the plug's +5 V wire and VSYS (pin 39), band towards
+    the Pico, and cover it with heat-shrink. The optional capacitor goes across VSYS and GND (long leg to VSYS), also
+    covered, in the free space at the bottom of the box.
+ 2. In the shell:
+    a. Screen FIRST: from the open back, glass into the pocket behind the window, pins at the TOP, four M2 x 5 screws.
+    b. Button (GP22), from the OUTSIDE: solder a wire to each leg, feed the wires down through the two slots in the
+       pocket in the top, and press the button in, legs front and back. It sits on a floor, so pressing it can't push it
+       inside. A dot of glue at one edge stops it lifting out. Use a 6 x 6 mm button about 6 mm tall including the stem.
+ 3. On the back plate, inside face up:
+    a. Plug: from the OUTSIDE of the plate. Feed its cable through the hole and over the slot in the cradle's back
+       wall, then push the plug in, metal strip UP, until it meets that wall (8 mm stays outside).
+       Do this BEFORE soldering the cable's wires to the Pico: they have to go through the hole first.
+       Don't glue it yet.
+    b. Pico: micro-USB at the TOP, parts facing the middle, onto the two arms: M2 x 4. The arms are hollow behind the
+       pins, so solder joints up to 1.5 mm fit; trim longer wire ends.
+    c. microSD board: socket facing AWAY from the plate, slot at the TOP, DOWN into its rails to the ledge. Glue.
+ 4. Closing:
+    Check nothing is pinched, slide the plate straight on, and put in the three M2 x 4 case screws (left, right, top).
+    Stop when they are snug: they are cutting their own thread in plastic.
+ 5. Try it in the console with the box standing on the table; pull it out by the plug's body, not the box, as it
+    isn't glued yet. When it goes in cleanly and works, take the plate off,
+    put epoxy round the plug in its cradle, and refit. The epoxy is permanent, so do this last. It takes the pull when
+    you unplug; the case screws hold the plate.
+To open: card out, three case screws out, pull the plate straight back. Updating the firmware means opening the case,
+because the Pico's BOOTSEL button is inside.

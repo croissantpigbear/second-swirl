@@ -187,16 +187,15 @@ gauge is optional; the firmware reads the battery without one.
 | Qty | Part | Notes |
 |---:|---|---|
 | | PETG filament | Filament printer, 0.4 mm nozzle. Print the latch test and the fit tests first. |
-| 8 | M2 x 5 self-tapping screws | Screens: 4 for the receiver, 4 for the mirror. The OLED case needs none (the screen is glued). |
-| 2 | M2 x 4 self-tapping screws | The receiver's Pico. |
+| 8 | M2 x 5 self-tapping screws | Screens: 4 for the colour-screen receiver, 4 for the mirror. |
+| 7 | M2 x 4 self-tapping screws | The receiver's Pico and back plate: 5 with a screen, 7 without. |
 | | Epoxy | The receiver's controller plug and the mirror's USB-C plug in their pockets. |
 | | Hot glue, foam tape, insulating tape | Pico, SD board, buttons, battery. |
-| 4 | Small rubber feet | Optional, under the receiver. |
 
 ### Tools
 
 Soldering iron, multimeter (check the console's lines and the battery's polarity before connecting), a USB cable for
-flashing, a 1.5 mm flat screwdriver for the case latches.
+flashing, a small screwdriver for the M2 screws, a 1.5 mm flat one for the mirror case's latches.
 
 ## What's here
 
@@ -210,7 +209,7 @@ flashing, a 1.5 mm flat screwdriver for the case latches.
 | `Receiver/README.txt` | Using the receiver: pairing, the GP22 button, rumble, game fixes, the Maple log. |
 | `Receiver/GP22 button.md` | What the receiver's one button does. |
 | `Receiver/SD card extras/` | Optional files for the SD card (logging; see the receiver's README). |
-| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is a narrower version with the Pico and SD board on the back plate. `OLED (33 wide)/` is the same idea for the 0.96" OLED. `No screen (27 wide)/` is for a receiver with no screen. `latch-test-*.stl`: one snap latch to try first. |
+| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is for the colour screen, `OLED (36 wide)/` for the 0.96" OLED, `No screen (27 wide)/` for a receiver with no screen. |
 | `Receiver/Source/` | The receiver's source code and tests. |
 | `Mirror/second-swirl-mirror-oled.uf2` | Mirror firmware for the SSD1306 OLED. |
 | `Mirror/second-swirl-mirror-st7789.uf2` | The same for the ST7789 lying flat (landscape). |
