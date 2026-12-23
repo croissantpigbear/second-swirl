@@ -110,12 +110,12 @@ code { font: 13px var(--f-mono); }
   <header>
     <div class="eyebrow">Second Swirl · receiver · Pico 2 W</div>
     <h1>Second Swirl Receiver Wiring</h1>
-    <p class="lede">The receiver that plugs into the Dreamcast: a Pico 2 W running the Second Swirl receiver firmware, with an SSD1306 screen (or the ST7789 colour screen, in the table below), a microSD breakout for the VMU saves, and the controller port cable. The pins match the firmware and the build you have working.</p>
+    <p class="lede">The receiver with the 0.96" OLED, or with no screen: a Pico 2 W running <code>second-swirl-receiver-oled.uf2</code>, a microSD breakout for the VMU saves, the controller port cable and the GP22 button. For the 2" colour screen, see <a href="Receiver%20wiring%20ST7789.html">Receiver wiring ST7789</a>. The pins match the firmware.</p>
   </header>
 
   <section class="sheet" aria-label="Wiring diagram">
     <div class="dgm">
-<svg viewBox="0 0 940 680" role="img" aria-labelledby="dgm-title" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 940 700" role="img" aria-labelledby="dgm-title" xmlns="http://www.w3.org/2000/svg">
 <title id="dgm-title">Receiver wiring: Pico 2 W to SSD1306 OLED, SD card breakout and Dreamcast controller port</title>
 <path d="M220,240 L380,240" class="w sda"/>
 <text x="300" y="234" class="wl sdat" text-anchor="middle">SDA</text>
@@ -133,8 +133,6 @@ code { font: 13px var(--f-mono); }
 <text x="300" y="494" class="wl misot" text-anchor="middle">MISO</text>
 <path d="M220,526 L380,526" class="w cs"/>
 <text x="300" y="520" class="wl cst" text-anchor="middle">CS</text>
-<path d="M380,214 L338,214" class="w muted dash"/>
-<text x="332" y="218" class="note" text-anchor="end" >GP3 · buzzer (not used yet)</text>
 <path d="M720,604 L560,604" class="w ma"/>
 <text x="640" y="598" class="wl mat" text-anchor="middle">SDCKA</text>
 <path d="M720,578 L560,578" class="w mb"/>
@@ -144,9 +142,15 @@ code { font: 13px var(--f-mono); }
 <path d="M720,526 L680,526 L680,552" class="w gnd"/>
 <circle cx="680" cy="552" r="4.2" class="jd gnd"/>
 <path d="M720,500 L700,500 L700,136 L560,136" class="w p5"/>
-<text x="648" y="130" class="wl p5t" text-anchor="middle">+5 V</text>
+<text x="676" y="130" class="wl p5t" text-anchor="middle">+5 V</text>
+<text x="640" y="106" class="note" text-anchor="start" style="fill:var(--p5)">pin 40 VBUS: leave empty</text>
 <path d="M560,396 L640,396 L640,402" class="w opt"/>
 <path d="M640,416 L640,422 L560,422" class="w gnd"/>
+<path d="M644,136 L644,145 M644,150 L644,162 L560,162" class="w gnd dash" style="stroke-dasharray:none;stroke-width:2"/>
+<path d="M635,145 L653,145 M635,150 L653,150" class="w gnd" style="stroke-width:2.4"/>
+<circle cx="644" cy="136" r="3.4" class="jd p5" style="fill:var(--p5)"/>
+<text x="712" y="158" class="note" text-anchor="start">capacitor, optional</text>
+<text x="712" y="172" class="note" text-anchor="start">+ leg to VSYS</text>
 <path d="M560,214 L596,214 L596,40 L40,40 L40,356 L110,356 L110,378" class="halo"/>
 <path d="M560,214 L596,214 L596,40 L40,40 L40,356 L110,356 L110,378" class="w p33"/>
 <path d="M110,40 L110,176" class="w p33"/>
@@ -164,8 +168,8 @@ code { font: 13px var(--f-mono); }
 <text x="389" y="166" class="plabel pn" text-anchor="start" ><tspan class="pnum">3</tspan> GND</text>
 <circle cx="380" cy="188" r="4.6" class="pin pn"/>
 <text x="389" y="192" class="plabel pn" text-anchor="start" ><tspan class="pnum">4</tspan> GP2</text>
-<circle cx="380" cy="214" r="4.6" class="pin po"/>
-<text x="389" y="218" class="plabel po" text-anchor="start" ><tspan class="pnum">5</tspan> GP3</text>
+<circle cx="380" cy="214" r="4.6" class="pin pn"/>
+<text x="389" y="218" class="plabel pn" text-anchor="start" ><tspan class="pnum">5</tspan> GP3</text>
 <circle cx="380" cy="240" r="4.6" class="pin pu"/>
 <text x="389" y="244" class="plabel pu" text-anchor="start" ><tspan class="pnum">6</tspan> GP4</text>
 <circle cx="380" cy="266" r="4.6" class="pin pu"/>
@@ -190,8 +194,8 @@ code { font: 13px var(--f-mono); }
 <text x="389" y="504" class="plabel pu" text-anchor="start" ><tspan class="pnum">16</tspan> GP12</text>
 <circle cx="380" cy="526" r="4.6" class="pin pu"/>
 <text x="389" y="530" class="plabel pu" text-anchor="start" ><tspan class="pnum">17</tspan> GP13</text>
-<circle cx="380" cy="552" r="4.6" class="pin pu"/>
-<text x="389" y="556" class="plabel pu" text-anchor="start" ><tspan class="pnum">18</tspan> GND</text>
+<circle cx="380" cy="552" r="4.6" class="pin pn"/>
+<text x="389" y="556" class="plabel pn" text-anchor="start" ><tspan class="pnum">18</tspan> GND</text>
 <circle cx="380" cy="578" r="4.6" class="pin pn"/>
 <text x="389" y="582" class="plabel pn" text-anchor="start" ><tspan class="pnum">19</tspan> GP14</text>
 <circle cx="380" cy="604" r="4.6" class="pin pn"/>
@@ -230,8 +234,8 @@ code { font: 13px var(--f-mono); }
 <text x="551" y="218" class="plabel pu" text-anchor="end" >3V3 OUT <tspan class="pnum">36</tspan></text>
 <circle cx="560" cy="188" r="4.6" class="pin pn"/>
 <text x="551" y="192" class="plabel pn" text-anchor="end" >3V3_EN <tspan class="pnum">37</tspan></text>
-<circle cx="560" cy="162" r="4.6" class="pin pn"/>
-<text x="551" y="166" class="plabel pn" text-anchor="end" >GND <tspan class="pnum">38</tspan></text>
+<circle cx="560" cy="162" r="4.6" class="pin po"/>
+<text x="551" y="166" class="plabel po" text-anchor="end" >GND <tspan class="pnum">38</tspan></text>
 <circle cx="560" cy="136" r="4.6" class="pin pu"/>
 <text x="551" y="140" class="plabel pu" text-anchor="end" >VSYS <tspan class="pnum">39</tspan></text>
 <circle cx="560" cy="110" r="4.6" class="pin pn"/>
@@ -240,8 +244,8 @@ code { font: 13px var(--f-mono); }
 <rect x="84" y="206" width="104" height="58" rx="3" class="screen"/>
 <text x="136" y="240" class="screentxt" text-anchor="middle" >128 × 64</text>
 <text x="145" y="196" class="modname" text-anchor="middle" >SSD1306 OLED</text>
-<text x="145" y="286" class="note" text-anchor="middle" >I2C · address 0x3C</text>
-<text x="145" y="304" class="note" text-anchor="middle" >3.3 V</text>
+<text x="130" y="286" class="note" text-anchor="middle" >I2C · address 0x3C</text>
+<text x="130" y="304" class="note" text-anchor="middle" >3.3 V</text>
 <circle cx="220" cy="240" r="4.2" class="pin pu"/>
 <text x="212" y="244" class="mpin" text-anchor="end" >SDA</text>
 <circle cx="220" cy="266" r="4.2" class="pin pu"/>
@@ -249,7 +253,7 @@ code { font: 13px var(--f-mono); }
 <circle cx="220" cy="292" r="4.2" class="pin pu"/>
 <text x="212" y="296" class="mpin" text-anchor="end" >GND</text>
 <circle cx="110" cy="176" r="4.2" class="pin pu"/>
-<text x="110" y="168" class="mpin" text-anchor="middle" >VCC</text>
+<text x="122" y="168" class="mpin" text-anchor="start" >VCC</text>
 <rect x="70" y="378" width="150" height="176" rx="8" class="mod"/>
 <path d="M88,436 h46 l10,10 v62 h-56 z" class="card"/>
 <text x="116" y="478" class="screentxt" text-anchor="middle" >μSD</text>
@@ -267,8 +271,9 @@ code { font: 13px var(--f-mono); }
 <text x="212" y="530" class="mpin" text-anchor="end" >CS</text>
 <circle cx="110" cy="378" r="4.2" class="pin pu"/>
 <text x="126" y="374" class="mpin" text-anchor="start" >VCC</text>
-<rect x="720" y="474" width="196" height="150" rx="10" class="mod"/>
-<text x="818" y="494" class="modname" text-anchor="middle" >Dreamcast controller port</text>
+<rect x="720" y="480" width="196" height="162" rx="10" class="mod"/>
+<text x="732" y="630" class="mpin" text-anchor="start">cable shield: to GND too</text>
+<text x="818" y="662" class="modname" text-anchor="middle" >Dreamcast controller port</text>
 <circle cx="720" cy="500" r="4.2" class="pin pu"/>
 <text x="732" y="504" class="mpin" text-anchor="start" ><tspan class="pnum">pin 2</tspan>  +5 V</text>
 <circle cx="720" cy="526" r="4.2" class="pin pu"/>
@@ -279,7 +284,7 @@ code { font: 13px var(--f-mono); }
 <text x="732" y="582" class="mpin" text-anchor="start" ><tspan class="pnum">pin 5</tspan>  SDCKB</text>
 <circle cx="720" cy="604" r="4.2" class="pin pu"/>
 <text x="732" y="608" class="mpin" text-anchor="start" ><tspan class="pnum">pin 1</tspan>  SDCKA</text>
-<text x="818" y="644" class="note" text-anchor="middle" >standard numbering · check with a meter</text>
+<text x="818" y="680" class="note" text-anchor="middle" >find each wire with a meter, below</text>
 <rect x="688" y="274" width="24" height="32" class="halo2"/>
 <path d="M690,298 L710,298 L700,282 Z" class="diode"/>
 <path d="M689,281 L711,281" class="diodebar"/>
@@ -321,16 +326,7 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">Shared with the SD breakout</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>8</td><td class="gpio">GND</td><td>GND</td><td class="why">Any GND pin works</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--sda)"></span>6</td><td class="gpio">GP4 · I2C0 SDA</td><td>SDA</td><td class="why"></td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--scl)"></span>7</td><td class="gpio">GP5 · I2C0 SCL</td><td>SCL</td><td class="why">Your module's header order is VCC, GND, SCL, SDA</td></tr>
-
-          <tr><th colspan="4" scope="rowgroup">ST7789 screen, instead of the SSD1306 · second-swirl-receiver-st7789.uf2 <span class="tag">not in the diagram</span></th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC</td><td class="why">The 2" GMT020-02 module, as on the mirror. It has no backlight pin</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>28</td><td class="gpio">GND</td><td>GND</td><td class="why">Any GND pin works</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--sck)"></span>24</td><td class="gpio">GP18 · SPI0 SCK</td><td>SCL</td><td class="why">SPI0: the SD card keeps SPI1, so they never share a bus</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--mosi)"></span>25</td><td class="gpio">GP19 · SPI0 TX</td><td>SDA</td><td class="why"></td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--cs)"></span>26</td><td class="gpio">GP20</td><td>CS</td><td class="why"></td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>27</td><td class="gpio">GP21</td><td>DC</td><td class="why"></td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>31</td><td class="gpio">GP26</td><td>RST</td><td class="why"></td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--scl)"></span>7</td><td class="gpio">GP5 · I2C0 SCL</td><td>SCL</td><td class="why">Follow the labels printed on your module, not a picture: some have GND first and some VCC, and swapping those two can destroy it</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">microSD breakout</th></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--p33)"></span>36</td><td class="gpio">3V3 OUT</td><td>VCC / 3V3</td><td class="why">For a 3.3 V breakout; see the note on 5 V modules below</td></tr>
@@ -341,48 +337,76 @@ code { font: 13px var(--f-mono); }
           <tr><td class="pinno"><span class="chip" style="background:var(--cs)"></span>17</td><td class="gpio">GP13</td><td>CS</td><td class="why">FAT32-formatted card</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Dreamcast controller port</th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--ma)"></span>21</td><td class="gpio">GP16</td><td>Pin 1 · SDCKA</td><td class="why">Your board labels this DC PIN 1. Must stay on the GPIO just before SDCKB</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--mb)"></span>22</td><td class="gpio">GP17</td><td>Pin 5 · SDCKB</td><td class="why">Your board labels this DC PIN 2</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>23</td><td class="gpio">GND</td><td>Pin 3 · GND and pin 4 · Sense</td><td class="why">Sense tied to ground tells the console a controller is plugged in. Your build uses pin 38; any GND works</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--p5)"></span>39</td><td class="gpio">VSYS</td><td>Pin 2 · +5 V, through the diode</td><td class="why">Your build feeds pin 40 (VBUS) directly; see the power note</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--ma)"></span>21</td><td class="gpio">GP16</td><td>Pin 1 · SDCKA</td><td class="why">If the console sees no controller, swap this with SDCKB</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--mb)"></span>22</td><td class="gpio">GP17</td><td>Pin 5 · SDCKB</td><td class="why">A 3.3 V signal, like SDCKA</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--gnd)"></span>23</td><td class="gpio">GND</td><td>Pins 3 and 4 · both grounds, and the cable's shield</td><td class="why">Join them together. If your cable has only one ground wire, that's fine. Any GND pin works</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p5)"></span>39</td><td class="gpio">VSYS</td><td>Pin 2 · +5 V, through the diode</td><td class="why">1N5817, 1N5819 or SS14, band toward the Pico. Cover it with heat-shrink</td></tr>
 
           <tr><th colspan="4" scope="rowgroup">Optional</th></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>29</td><td class="gpio">GP22</td><td>Push button to GND (pin 28)<span class="tag">optional</span></td><td class="why">Hold at power-on: web config when you let go, or keep holding 5 s for the USB update drive. Tap while running: pair another controller (60 s). Hold 3 s while running: forget all pairings. See "GP22 button.md". Has an internal pull-up, so leaving it unwired is fine</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>5</td><td class="gpio">GP3</td><td>Buzzer<span class="tag">reserved</span></td><td class="why">Set aside for the VMU beep; the firmware doesn't drive it yet</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--p5)"></span>39, 38</td><td class="gpio">VSYS, GND</td><td>Capacitor, 100-470 µF, 10 V or more<span class="tag">optional</span></td><td class="why">+ leg to VSYS, − leg (the stripe) to GND; backwards, it can burst. Steadies the supply while the card is writing</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>29</td><td class="gpio">GP22</td><td>Push button to GND (pin 28)<span class="tag">optional</span></td><td class="why">Hold at power-on: web config when you let go, or keep holding 5 s for the USB update drive. Tap while running: pair another controller (60 s). Hold 3 s while running: forget all pairings. <a href="https://github.com/croissantpigbear/second-swirl/blob/main/Receiver/GP22%20button.md">More about the button</a>. Has an internal pull-up, so leaving it unwired is fine</td></tr>
           <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>1, 2</td><td class="gpio">GP0 · GP1</td><td>3.3 V serial adapter RX, TX<span class="tag">optional</span></td><td class="why">The same log as the USB serial port; keep these pins free for it</td></tr>
-          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>USB</td><td class="gpio">micro-USB</td><td>Your computer</td><td class="why">Flashing (hold BOOTSEL) and the log at 115200 baud</td></tr>
+          <tr><td class="pinno"><span class="chip" style="background:var(--opt)"></span>USB</td><td class="gpio">micro-USB</td><td>Your computer</td><td class="why">Flashing (hold BOOTSEL, or the GP22 button for 5 s) and the log at 115200 baud</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
+  <section aria-labelledby="plug-h">
+    <h2 id="plug-h">Find out which plug wire is which</h2>
+    <div class="check sheet warn">
+      <p>Don't go by wire colours: extension cables use any colours they like. A meter tells them apart. Do this before anything is soldered to the Pico.</p>
+      <ol style="margin:10px 0 0;padding-left:22px;font-size:14px;line-height:1.55">
+        <li>Strip the wires at the cut end of the plug's cable and tape them down apart, so none can touch.</li>
+        <li><b>Grounds.</b> Console off and unplugged from the wall, your plug in port A. Set the meter to continuity (beep). Hold one probe on the outer metal ring of one of the console's AV cable plugs, with that cable in the console. Every wire that beeps is a ground: usually two, plus the cable's shield if it has one. Label them GND.</li>
+        <li><b>+5 V.</b> Set the meter to DC volts, black probe on a GND wire. Turn the console on and touch each other wire. The one at about 5 V is +5 V. Label it.</li>
+        <li><b>Data.</b> The last two read about 3 V. They are SDCKA and SDCKB, and a meter can't tell which is which. Turn the console off.</li>
+        <li>Connect one to GP16 and the other to GP17. If the console doesn't see a controller, turn it off and swap those two. Having them the wrong way round does no harm.</li>
+      </ol>
+      <p style="margin-top:10px">If you don't find one 5 V wire and two 3 V wires, stop: the cable may be broken or wired differently.</p>
+    </div>
+  </section>
+
   <section aria-labelledby="checks-h">
-    <h2 id="checks-h">Before you power it up</h2>
+    <h2 id="checks-h">Before you build and power it up</h2>
     <div class="checks">
       <div class="check sheet warn">
-        <h3>Find +5 V with a meter</h3>
-        <p>With the console on and the receiver unplugged, measure each wire of the controller cable against ground. Only port pin 2 should read about 5 V. That wire goes to the diode, never to GP16 or GP17.</p>
+        <h3>+5 V goes to pin 39, never pin 40</h3>
+        <p>The console's +5 V goes through the diode to VSYS (39). VBUS (40), next to it, is joined to the USB socket: with the console's 5 V there, having the console and USB connected together would push power from one into the other.</p>
       </div>
       <div class="check sheet">
-        <h3>Console power and USB together</h3>
-        <p>With the diode into VSYS, you can leave USB plugged in while the console is on: each supply is kept off the other.</p>
-        <p>Your current build feeds the console's 5 V straight into VBUS (pin 40). That works, but then unplug one before connecting the other.</p>
+        <h3>Test before the console</h3>
+        <p>With nothing plugged in, check with a meter that VSYS (39) and 3V3 (36) don't beep to GND. A capacitor may give one short beep.</p>
+        <p>Then power it from USB alone and see that it starts, and only then try the console. With the diode fitted, both can be connected at once.</p>
       </div>
       <div class="check sheet">
-        <h3>3.3 V or 5 V SD breakout</h3>
-        <p>A plain 3.3 V breakout goes to 3V3 OUT, as drawn. If yours has its own regulator and level-shifter chip and is marked 5 V, power it from VSYS instead. Its signal pins still connect as shown.</p>
+        <h3>Button legs</h3>
+        <p>A 2-leg button: one wire to each. A 4-leg button: two legs diagonally opposite. Other pairs can be joined inside, which the receiver sees as the button always held, so it starts in update mode instead of the game.</p>
+      </div>
+      <div class="check sheet">
+        <h3>If it's going in a printed case</h3>
+        <p>Feed the plug's cable through the back plate <b>before</b> soldering it to the Pico. The plug can't go through afterwards.</p>
+        <p>Wires 8 to 10 cm. Solder joints no taller than 1.5 mm behind the Pico and the SD board.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Left and right swap underneath</h3>
+        <p>The Pico is drawn from the top, the side with the chips. If you solder from underneath, everything is mirrored. Count from the USB end, using the numbers printed on the board.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Which microSD breakout</h3>
+        <p>A plain 3.3 V board, 18 × 18 mm, fits the printed cases and goes to 3V3 OUT as drawn. Bigger 5 V modules with their own regulator work from VSYS instead, signal wires the same, but don't fit the cases.</p>
       </div>
       <div class="check sheet">
         <h3>No screen</h3>
         <p>The receiver works without one: leave the OLED out and flash <code>second-swirl-receiver-oled.uf2</code> anyway. The printed case for that build is in <code>Enclosure/No screen (27 wide)</code>.</p>
       </div>
       <div class="check sheet">
-        <h3>Screen type and address</h3>
-        <p>Most 0.96" modules are SSD1306 at address 0x3C, which is what the firmware expects. Most 1.3" modules are SH1106: build with <code>OLED_SH1106=1</code>.</p>
+        <h3>Screen type</h3>
+        <p>The firmware expects an SSD1306 at address 0x3C, which most 0.96" modules are. Most 1.3" ones are SH1106: they need a build with <code>OLED_SH1106=1</code>, and don't fit the printed case.</p>
       </div>
       <div class="check sheet">
-        <h3>Maple bus wires</h3>
-        <p>SDCKA and SDCKB are 3.3 V signals and connect straight to the Pico, as in your working build. Keep them short. On a longer cable, run a ground wire alongside them.</p>
+        <h3>Data wires</h3>
+        <p>SDCKA and SDCKB are 3.3 V signals and connect straight to the Pico. Keep them short.</p>
       </div>
     </div>
   </section>

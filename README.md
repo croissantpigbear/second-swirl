@@ -157,7 +157,7 @@ columns for prices, suppliers and what you already have, and adds up the cost.
 | Qty | Part | Notes |
 |---:|---|---|
 | 1 | Raspberry Pi Pico 2 W | RP2350 with Bluetooth. The 520 KB of RAM holds the 128 KB VMU image alongside Bluetooth. |
-| 1 | Dreamcast controller plug | Harvested from a controller extension cable or a controller's lead. Wire the cable's shield to GND. |
+| 1 | Dreamcast controller plug | Harvested from a controller extension cable or a controller's lead. Wire the cable's shield to GND. Wire colours vary, so find each wire with a meter: the wiring pages say how. |
 | 1 | Screen: 2" ST7789 TFT, GMT020-02 (320x240, SPI) | Or a 0.96" 128x64 SSD1306 I2C OLED, with its own smaller case. |
 | 1 | microSD SPI breakout | Must accept 3.3 V logic. |
 | 1 | microSD card, FAT32 | Holds the VMU saves; a good-quality or high-endurance card. |
