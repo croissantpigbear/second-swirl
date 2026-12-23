@@ -15,6 +15,9 @@
 #include <pico/multicore.h>
 #include <pico/stdio.h>
 
+#include "pico/bootrom.h"
+#include "boot_button.h"
+#include "dw_button.h"
 #include "maple.h"
 #include "dw_bt_hid.h"
 #include "dw_screen.h"
@@ -46,8 +49,18 @@ static void core1_idle(void)
 }
 #endif
 
+static bool screen_btn_pressed(void) { return !gpio_get(DW_BUTTON_PIN); }
+
 int main(void)
 {
+    // The screen button held for 5 s at power-on: restart as the "RP2350" USB drive for a firmware update (boot_button.h)
+    gpio_init(DW_BUTTON_PIN);
+    gpio_set_dir(DW_BUTTON_PIN, GPIO_IN);
+    gpio_pull_up(DW_BUTTON_PIN);
+    sleep_ms(5);
+    if (boot_button_choose(screen_btn_pressed, sleep_ms) == BOOT_UPDATE)
+        rom_reset_usb_boot(0, 0);       // never returns
+
     stdio_init_all();
     printf("Starting Second Swirl mirror.\r\n");
 

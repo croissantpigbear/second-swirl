@@ -14,7 +14,8 @@ Firmware
                                                     case: reads the battery through the Schottky diode (+0.3 V)
 Wiring: Mirror wiring LiPo SHIM.html for the build with Pimoroni's LiPo SHIM (the current case), or Mirror wiring.html
 for the charger-board build. To flash: hold BOOTSEL, plug in USB, drag the .uf2 onto the
-RP2350 drive. A printable case that stands on the PS5 pad is in Enclosure/ (README.txt there).
+RP2350 drive. To update later with the LiPo SHIM case closed: switch off, hold the o button while plugging in USB, and
+keep holding (about 5 s) until the RP2350 drive appears. A printable case that stands on the PS5 pad is in Enclosure/ (README.txt there).
 LICENSE.txt is Dreamwave's licence, which this firmware carries (personal, non-commercial use).
 
 
@@ -24,7 +25,8 @@ SSD1306:  VCC -> 3V3(OUT) (pin 36)   GND -> GND (pin 38)   SDA -> GP4 (pin 6)   
 ST7789:   VCC -> 3V3(OUT) (pin 36)   GND -> GND
           SCL -> GP10 (pin 14)   SDA -> GP11 (pin 15)   CS -> GP13 (pin 17)   DC -> GP14 (pin 19)   RST -> GP15 (pin 20)
 Buttons, each a push button from the GPIO to GND (no resistors):
-  GP6 (pin 9)    screen: tap to switch between the main view and the controller view (either screen)
+  GP6 (pin 9)    screen: tap to switch between the main view and the controller view (either screen);
+                 held for 5 s at power-on: update mode, the RP2350 drive, as with BOOTSEL
   GP7 (pin 10)   bank +: the receiver moves to the next VMU bank, one per press
   GP8 (pin 11)   bank -: the previous VMU bank
 LiPo SHIM build: the SHIM on the back of the Pico, battery in its JST-PH socket; the pad's USB-C plug V -> VBUS

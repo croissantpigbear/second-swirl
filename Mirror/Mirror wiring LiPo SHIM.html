@@ -234,10 +234,14 @@ code { font: 13px var(--f-mono); }
   <section aria-labelledby="checks-h">
     <h2 id="checks-h">Before you power it up</h2>
     <div class="checks">
+      <div class="check sheet">
+        <h3>Button legs</h3>
+        <p>A 2-leg button: one wire to each. A 4-leg button: two legs diagonally opposite. Other pairs can be joined inside, so the button would seem held down all the time, and the mirror would start in update mode.</p>
+      </div>
       <div class="check sheet warn"><h3>Plug V to VBUS only</h3><p>Never wire the plug to VSYS, the SHIM's battery side or 3V3: the pad would then drain the unit's battery. On VBUS it only has power while a cable is in the micro-USB.</p></div>
       <div class="check sheet warn"><h3>Battery polarity</h3><p>Check red goes to the + mark on the SHIM before plugging in. A reversed cell can destroy the SHIM.</p></div>
       <div class="check sheet"><h3>On and off</h3><p>Press the SHIM's button (the tab on top of the case) to switch on or off. It charges while off.</p></div>
-      <div class="check sheet"><h3>Flashing</h3><p>Unclip the back plate (the Pico comes with it), hold BOOTSEL and plug in the micro-USB. Or, with the battery in: hold BOOTSEL and double-press the SHIM's button.</p></div>
+      <div class="check sheet"><h3>Flashing</h3><p>With the case closed: switch off, hold the <b>o</b> button while plugging the micro-USB into a computer, and keep holding about 5 s until the RP2350 drive appears (needs the mirror firmware from 23 December 2026 or later). The first time: unclip the back plate (the Pico comes with it), hold BOOTSEL and plug in the micro-USB. Or, with the battery in: hold BOOTSEL and double-press the SHIM's button.</p></div>
     </div>
   </section>
 </main>

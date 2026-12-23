@@ -175,13 +175,14 @@ columns for prices, suppliers and what you already have, and adds up the cost.
 | 1 | LiPo cell, 1-cell with protection | The case fits a Nintendo Switch Joy-Con cell (51 x 24 x 5.3 mm). |
 | 1 | JST-PH 2.0 plug, 2-pin | For the cell, to fit the SHIM. Check polarity: red to +. |
 | 1 | Screen: 2" ST7789 TFT, GMT020-02 | Or a 128x64 SSD1306 I2C OLED (the case is for the ST7789). |
-| 3 | 6 mm tactile buttons, 2-pin | 6.2 mm tall with the stem: screen view, bank +, bank -. |
+| 3 | 6 mm tactile buttons | About 6 mm tall with the stem: screen view, bank +, bank -. |
 | 1 | USB-C male plug breakout, 4 pads (V, D+, D-, G) | Holds the unit on the pad's port and charges the pad from the mirror's cable. Needs a 56 kΩ resistor on CC (most four-pad boards have it). |
 | | Wire | |
 
 **Charger-board build instead:** leave out the LiPo SHIM and the JST plug, and add a TP4056 USB-C charger board with
 protection (HW-373), a slide switch (body 8.7 x 4.1 mm) and a 1 A Schottky diode (1N5817 or SS14). A MAX17048 fuel
-gauge is optional; the firmware reads the battery without one.
+gauge is optional; the firmware reads the battery without one. **Check the charger's current:** most of these boards
+charge at 1000 mA (a resistor marked 122), too much for a 525 mAh Joy-Con cell. Swap it for 3 kΩ (400 mA).
 
 ### Cases (both units)
 
@@ -232,6 +233,10 @@ restarts by itself when the copy finishes.
 To update a receiver that's already in its case, unplug it from the console, hold its GP22 button while plugging it into
 your computer, and keep holding for about 5 seconds until the RP2350 drive appears. This needs the receiver firmware from
 23 December 2026 or later already on it.
+
+The mirror does the same with its **o** button: switch it off, hold **o** while plugging its micro-USB into your
+computer, and wait for the drive. That works with the LiPo SHIM case closed; in the charger-board case the Pico's own
+USB is inside, so the back comes off anyway.
 
 ## First time
 

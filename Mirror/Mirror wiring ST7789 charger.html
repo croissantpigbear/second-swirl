@@ -371,6 +371,14 @@ code { font: 13px var(--f-mono); }
     <h2 id="checks-h">Before you power it up</h2>
     <div class="checks">
       <div class="check sheet warn">
+        <h3>Check the charger's current first</h3>
+        <p>Most TP4056 boards are set to charge at 1000 mA by a tiny resistor marked <b>122</b> (1.2 kΩ). That's about twice what a 525 mAh Joy-Con battery should get. Swap it for 3 kΩ (400 mA) before connecting the battery; 2.4 kΩ gives 500 mA. Don't set more mA than the battery's mAh.</p>
+      </div>
+      <div class="check sheet">
+        <h3>Button legs</h3>
+        <p>A 2-leg button: one wire to each. A 4-leg button: two legs diagonally opposite. Other pairs can be joined inside, so the button would seem held down all the time, and the mirror would start in update mode.</p>
+      </div>
+      <div class="check sheet warn">
         <h3>Take the weight off the pad's port</h3>
         <p>The pad's USB-C socket is soldered to its main board. Let the plug only locate the unit and let the case rest on the pad's top edge, with feet or a lip each side of the port.</p>
       </div>

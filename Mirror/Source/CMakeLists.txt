@@ -126,6 +126,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 string(APPEND CMAKE_EXE_LINKER_FLAGS "-Wl,--print-memory-usage")
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
         pico_stdlib
+        pico_bootrom
         pico_multicore
         hardware_pio
         hardware_i2c

@@ -13,7 +13,7 @@ Inside, front to back:
   1. the screen behind the front window, pins at the BOTTOM (firmware second-swirl-mirror-st7789-portrait-flipped.uf2)
   2. left: the SHIM, then the Pico 2 W (its parts and micro-USB facing the back, USB end up, on pins on the back
      plate); right: the Joy-Con battery standing up; under the screen's pins, the USB-C plug that goes into the pad
-  3. the three buttons under the top, behind the battery
+  3. the three buttons in pockets in the top (fitted from outside), above the battery
 Top: the Pico's micro-USB (charges the battery and, through the plug, the pad) and a flexing tab over the SHIM's power
 button. Left side: a window for the SHIM's lights.
 Parts: shell (front, sides, top, floor) and back (plate, Pico pins). Plus a fit test: the bottom of the case with the
@@ -70,8 +70,8 @@ WALL, FRONT_T, BACK_T, FLOOR, TOP_T = 2.0, 2.0, 2.0, 2.5, 2.0
 R_CORNER, CLEAR = 3.0, 0.35                         # filament clearances
 
 IX0 = WALL
-PICO_X0 = IX0 + 3.3                                 # room for the left latches' hooks beside it
-BAT_X0 = PICO_X0 + PICO_W + 1.2
+PICO_X0 = IX0 + 3.7                                 # room for the left latches' hooks beside it
+BAT_X0 = PICO_X0 + PICO_W + 0.8
 IX1 = BAT_X0 + BAT_W + 0.6
 W = IX1 + WALL
 
@@ -85,7 +85,7 @@ SHIM_Y0 = PICO_Y0 - SHIM_STACK_MAX                  # 6.5: the most it can reach
 BAT_Y0 = 7.0
 IY1 = 20.6                                          # inside of the back plate
 D = IY1 + BACK_T                                    # 22.6
-BTN_Y = 16.6
+BTN_Y = 16.5
 
 # z stack
 IZ0 = FLOOR
@@ -93,8 +93,10 @@ PLUG_IN = PLUG_METAL_L - PLUG_INSERT                # metal inside the case: 2.6
 PLUG_Z1 = PLUG_IN + PLUG_BOARD_L                    # top of the plug board: 7.5
 SCR_Z0 = PLUG_Z1 + 1.0                              # the screen's pin edge: its pins clear the plug board's joints
 SCR_Z1 = SCR_Z0 + SCREEN_L
-IZ1 = SCR_Z1 + 0.3
+IZ1 = SCR_Z1 + 3.3                                  # room above the screen for the buttons' pockets
 H = IZ1 + TOP_T
+BTN_FLOOR = H - BTN_BODY_H - 0.3                    # the pocket's floor: the button's body ends just under the top's surface
+BTN_UNDER = BTN_FLOOR - 1.2                         # just above the screen's path
 SCR_X0 = (W - SCREEN_W) / 2
 PLUG_COLLAR_Z1 = IZ0 + 1.5                          # a low collar (taller would print as a long overhang)
 PINS_AT_BOTTOM = True
@@ -127,11 +129,11 @@ RELIEF_Y1 = -FRONT_TO_GAP + 0.9                     # no contact with the touchp
 RELIEF_H = 1.5
 
 # battery: on a ledge at its right end, its top under the top
-BAT_Z1 = IZ1 - 0.5
+BAT_Z1 = SCR_Z1 - 3.2                               # its top below the buttons' legs and their wires
 BAT_Z0 = BAT_Z1 - BAT_L
 
 # buttons under the top: bank - (GP8), screen (GP6), bank + (GP7)
-BTN_XS = [W / 2 + 3.5, W / 2 + 11.0, W / 2 + 18.5]  # behind the battery, clear of the Pico
+BTN_XS = [W / 2 + 4.0, W / 2 + 11.5, W / 2 + 19.0]  # behind the battery, clear of the Pico
 BTN_LABELS = ['-', 'o', '+']
 
 # the bottom shaped to the pad's top edge (pad_top.npz, made by pad_profile.py from your DualSense model)
@@ -306,11 +308,17 @@ def make_shell():
     # ---- SHIM lights: window in the left side
     shell -= rrect_x(-1, IX0 + 0.01, LED_Y0, LED_Y1, LED_Z0, LED_Z1, 1.5)
 
-    # ---- buttons: pockets under the top (top thinned to 1.4 there), stems through, symbols in front of them
+    # ---- buttons: pockets in the top, open upwards: each button drops in from OUTSIDE onto a floor that takes the push.
+    # Its legs go down through slots front and back; the back plate closes the pockets' back.
+    bx0, bx1 = BTN_XS[0] - 3.65, BTN_XS[-1] + 3.65
+    drop = IZ1 - BTN_UNDER
+    shell += Manifold.batch_hull([box(bx0, BTN_Y - 5.2, BTN_UNDER, bx1, IY1, IZ1 + 0.01),
+                                  box(bx0, BTN_Y - 5.2 - drop, IZ1 - 0.01, bx1, IY1, IZ1 + 0.01)])   # 45 deg front: prints clean
     for x, ch in zip(BTN_XS, BTN_LABELS):
-        shell -= box(x - 3.15, BTN_Y - 3.15, IZ1 - 0.1, x + 3.15, BTN_Y + 3.15, IZ1 + 0.6)
-        shell -= cyl('z', IZ1, H + 1, x, BTN_Y, 4.2)
-        shell -= label(ch, x, BTN_Y - 6.2, H)
+        shell -= box(x - 3.15, BTN_Y - 3.15, BTN_FLOOR, x + 3.15, BTN_Y + 3.15, H + 1)
+        for s in (-1, 1):
+            shell -= box(x - 2.9, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, x + 2.9, IY1 + 1 if s > 0 else BTN_Y - 2.4, H + 1)
+        shell -= label(ch, x, BTN_Y - 6.4, H)
 
     import snapfit
     for side, a0, a1 in SNAPS:
@@ -376,9 +384,10 @@ def ghost_parts():
     g["plug_metal"] = box(x0, PLUG_Y - PLUG_METAL_T / 2, PLUG_IN - PLUG_METAL_L, x1, PLUG_Y + PLUG_METAL_T / 2, PLUG_IN)
     g["plug_board"] = box(x0, PLUG_Y - 0.5, PLUG_IN, x1, PLUG_Y + 0.5, PLUG_Z1)
     for i, x in enumerate(BTN_XS):
-        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, IZ1 - BTN_BODY_H, x + BTN / 2, BTN_Y + BTN / 2, IZ1)
-        g[f"button{i}_stem"] = cyl('z', IZ1, IZ1 - BTN_BODY_H + BTN_H, x, BTN_Y, 3.5)
-        g[f"button{i}_legs"] = box(x - 4.0, BTN_Y - 4.0, IZ1 - BTN_BODY_H - BTN_LEGS, x + 4.0, BTN_Y + 4.0, IZ1 - BTN_BODY_H)
+        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, BTN_FLOOR, x + BTN / 2, BTN_Y + BTN / 2, BTN_FLOOR + BTN_BODY_H)
+        g[f"button{i}_stem"] = cyl('z', BTN_FLOOR + BTN_BODY_H - 0.01, BTN_FLOOR + BTN_H, x, BTN_Y, 3.5)
+        g[f"button{i}_legs"] = box(x - 2.6, BTN_Y - 3.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y - 2.8, BTN_FLOOR + 1) + \
+            box(x - 2.6, BTN_Y + 2.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y + 3.8, BTN_FLOOR + 1)
     return g
 
 

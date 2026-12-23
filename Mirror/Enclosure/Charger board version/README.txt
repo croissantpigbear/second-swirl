@@ -5,7 +5,7 @@ folder up.
 
 A small portrait box that stands on the top edge of your DualSense, held by a USB-C plug in the pad's charging port,
 with the 2" ST7789 screen facing you.
-  Outside     52 wide x 26.6 deep x 68.5 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
+  Outside     52 wide x 26.6 deep x 71.5 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
               the pad's curve) and the plug (7.8 mm out of the bottom: 6.6 mm into the socket and 1.2 mm for the
               DualSense's recessed port)
   On the pad  centred on the port; 13 mm clear of L1 and R1 each side; its front sits 3 mm over the touchpad, with a
@@ -30,6 +30,13 @@ Updated 15 December 2026, from the first build:
     sits on a small shelf on the right wall and is epoxied; the fuel gauge frame is gone (there's no room for a gauge
     in this version; the firmware reads the battery without one).
   Reprint the shell AND the back plate.
+Updated 23 December 2026, for building by hand (reprint the shell AND the back plate; older ones don't fit):
+  - 3 mm taller. The three buttons now drop into pockets in the top from outside, onto a floor that takes the push.
+  - The battery moved to the LEFT, away from the charger (which gets hot, and whose solder joints are sharp). It goes
+    straight in; before, the switch pocket and the charger's shelf were in its way.
+  - A shallow line on the back plate marks where the Pico goes, with room for the latches all round. The plate is
+    still flat.
+  - A second glue pad for the charger board, so the push of a cable isn't on one edge.
 Checked on the computer: every part fits, the screen and the back plate (with the Pico on it) go in without hitting
 anything, in the order you assemble them, and the latches sit in their recesses. Not test-printed yet.
 
@@ -42,7 +49,7 @@ Where things are (you, facing the screen)
            R2; the power switch near the bottom.
   Back     The snap-on back plate, with a slot that shows the charger's red/blue lights.
   Bottom   The USB-C plug into the pad.
-Inside, front to back: the screen; the Joy-Con battery (right), standing; the charger high at the right under the
+Inside, front to back: the screen; the Joy-Con battery (left), standing; the charger high at the right under the
 buttons, the switch at the bottom right; the Pico, taped flat to the inside of the back plate.
 
 
@@ -50,7 +57,7 @@ Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking.
   shell.stl           Front (screen window), sides, top, floor.
-  back.stl            Back plate: flat, with the charge-light slot and the six snap latches.
+  back.stl            Back plate: flat, with the Pico's outline, the charge-light slot and the six snap latches.
   preview.png         Pictures, including the latches.
   source/             The model (Python): mirror_case_charger_fdm.py, snapfit.py (the latches), foot.py and
                       pad_top_charger.npz (the shaped bottom; pad_profile.py makes the .npz from your DualSense
@@ -87,6 +94,13 @@ What you need
 No screws for the back plate.
 
 
+CHECK THE CHARGER'S CURRENT FIRST
+---------------------------------
+Most TP4056 boards (HW-373) come set to 1000 mA, by a tiny resistor marked 122 (1.2 kOhm) next to the main chip. That
+is about twice what a 525 mAh Joy-Con battery should get. Swap it for 3 kOhm (400 mA; 2.4 kOhm gives 500 mA) before
+connecting the battery. For another battery, don't go above its capacity: 500 mAh, at most 500 mA.
+
+
 Wiring additions for this case
 ------------------------------
   Charge-through (one cable charges the unit AND the pad):
@@ -110,20 +124,24 @@ Putting it together
  3. Plug (after the screen: its little board stands in the screen's way): push its metal down through the collar until
     7.8 mm sticks out under the case (the foot of its board then sits in the collar's slot). Check it on the pad, then
     epoxy it. Let it set and try the shell on the pad again: it must sit flat on the top edge with the plug fully in.
- 4. Battery: insulating tape on the back of the screen, then the battery with foam tape, its right end on the small
-    ledge at the bottom right.
- 5. Charger: hold its board against the right side just under the top, parts (and LEDs) facing the back, LED edge
-    UP, and slide it right until its socket sits in the opening high in the right side and the board's end is in the
-    slot in the wall, its edge resting on the small shelf on the wall. Epoxy it (along the shelf and round the
-    socket): the glue takes the push when a cable goes in. The lights show through the back plate's slot.
+ 4. Battery: insulating tape on the back of the screen, then the battery with foam tape against the LEFT wall, its end
+    on the small ledge at the bottom left, its wires at the top. Straight in from the back. Then insulating tape over
+    the battery's back, where the charger's inner end comes near it.
+ 5. Charger: trim its solder joints to 1.5 mm. Hold the board parts (and LEDs) facing the back, LED edge UP, 2 mm to
+    the left of its place, push it in, then slide it right: the socket into its opening, the board's end into the slot
+    in the wall. It rests on the small shelf and against the pad in front of it. Epoxy it to BOTH, and round the
+    socket (keep glue out of it): the glue takes the push when a cable goes in. Let it set before using it.
+    The Schottky diode goes in the wire from the switch to VSYS (pin 39), band towards the Pico, in heat-shrink; tuck
+    it in the space on the right, below the charger.
  6. Switch: into its pocket at the bottom of the right side, lever out through the slot. Glue.
- 7. Buttons: push each one up into its square recess under the top, stem through the hole, its two LEGS POINTING
-    FRONT AND BACK (not left and right, where they would touch the next button). Glue. One leg of each to GND, the
-    other to GP8 (-), GP6 (o), GP7 (+); bend the wires towards the back.
+ 7. Buttons, from OUTSIDE: solder a wire to two legs of each, feed the wires down through the slots in its pocket in the
+    top, and drop the button in, legs front and back. It sits on a floor, so pressing can't push it inside. A dot of
+    glue at one edge. One wire to GND, the other to GP8 (-), GP6 (o), GP7 (+). Buttons 6 x 6, about 6 mm tall.
+    Which legs: a 2-leg button, both. A 4-leg button, two DIAGONALLY opposite: other pairs can be joined inside, and
+    the button would seem held down all the time. Check with a meter: no connection until you press.
  8. Pico: solder its wires on the FRONT (the parts side), so its back stays flat. Lay the back plate inside face up,
     top edge away from you, and stick the Pico to it with two strips of foam tape between its pin rows, parts facing
-    up, micro-USB at the top edge. Place it with its right edge 5 mm in from the plate's right edge and its bottom
-    end 5.5 mm up from the plate's bottom edge: that keeps it clear of the latches and the buttons. Press the plate
+    up, inside the shallow outline: the small mark at one end is the micro-USB, towards the top edge. Press the plate
     on until the six latches click.
 To flash new firmware: unclip the back plate and the Pico comes with it: hold BOOTSEL, plug in its micro-USB.
 

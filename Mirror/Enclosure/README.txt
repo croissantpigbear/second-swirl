@@ -4,7 +4,7 @@ Second Swirl mirror: case for the PS5 pad, LiPo SHIM edition (PETG, filament pri
 A small portrait box that stands on the top edge of your DualSense, held by a USB-C plug in the pad's charging port,
 with the 2" ST7789 screen facing you. Made for a Pico 2 W with Pimoroni's LiPo SHIM on its back: no charger board, no
 slide switch, no fuel gauge. The case for the charger-board build is in "Charger board version/".
-  Outside     54.1 wide x 22.6 deep x 72.7 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
+  Outside     54.1 wide x 22.6 deep x 75.7 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
               the pad's curve) and the plug (7.8 mm out of the bottom: 6.6 mm into the socket and
               1.2 mm for the DualSense's recessed port)
   On the pad  centred on the port; about 12 mm clear of L1 and R1 each side; nothing sticks out of the sides, so
@@ -14,6 +14,10 @@ slide switch, no fuel gauge. The case for the charger-board build is in "Charger
   On / off    press the tab on the top (the SHIM's power button is under it).
   - The back plate SNAPS ON: six latches, no screws for it.
   - Prints front face down with no supports.
+Updated 23 December 2026, for building by hand (reprint the shell AND the back plate; older ones don't fit):
+  - 3 mm taller. The three buttons now drop into pockets in the top from outside, onto a floor that takes the push.
+  - The buttons' legs are clear of the battery (they were 0.5 mm from it), and the Pico clear of the left latches.
+  - The plug goes in BEFORE the screen: afterwards the screen's pins are in its way.
 Made 5 December 2026. Checked on the computer: every part fits, the screen and the back plate (with the Pico and SHIM
 on it) go in without hitting anything, in the order you assemble them, and the latches sit in their recesses. Also
 placed on your DualSense model (see "On the pad model" below). Not test-printed yet.
@@ -24,7 +28,7 @@ What changed from the charger-board case
   - Gone: the charger board and its socket in the right side, the slide switch, the fuel gauge frame. The case is
     2.1 mm wider than before (54.1): the latches on the left need room beside the Pico.
   - The screen turns round: its pins are now at the BOTTOM, over the plug, so the Pico's USB end can reach the top.
-    Flash second-swirl-mirror-st7789-portrait-flipped.uf2. The case is 4.2 mm taller (72.7).
+    Flash second-swirl-mirror-st7789-portrait-flipped.uf2. The case is taller too.
   - The Pico stands at the left with its parts and micro-USB facing the BACK and the SHIM in front of it, USB end up.
     Its micro-USB sits in a channel under the top, its mouth 1 mm under the top's surface: the cable goes in from
     above.
@@ -41,7 +45,7 @@ Where things are (you, facing the screen)
   Back     The snap-on back plate. The Pico comes off with it.
   Bottom   The USB-C plug into the pad.
 Inside, front to back: the screen; the SHIM then the Pico (left) and the Joy-Con battery (right), standing; the
-buttons under the top, behind the battery; the plug under the screen's pins.
+buttons in the top, above the battery; the plug under the screen's pins.
 
 
 Files
@@ -81,18 +85,23 @@ Putting it together
 -------------------
  1. Wire and test everything on the bench first, with long enough wires (8-10 cm) to take the back plate off with
     the Pico on it.
- 2. Screen FIRST: glass into the pocket behind the window, pins at the BOTTOM, four M2 x 5 screws.
- 3. Plug: push its metal down through the collar until 7.8 mm sticks out under the case. Check it on the pad, then
-    epoxy it. Its V goes to the Pico's VBUS (pin 40), G to GND (pin 38).
+ 2. Plug FIRST: solder its V and G wires, bend them flat towards the back, then push its metal down through the collar
+    until 7.8 mm sticks out under the case. Check it on the pad, then epoxy it and let it set. V goes to the Pico's
+    VBUS (pin 40), G to GND (pin 38).
+ 3. Screen: glass into the pocket behind the window, pins at the BOTTOM, four M2 x 5 screws.
  4. Battery: insulating tape on the back of the screen, then the battery with foam tape, its right end on the small
-    ledge. Plug its JST-PH into the SHIM (red to +).
- 5. Buttons: push each one up into its square recess under the top, stem through the hole, its two LEGS POINTING
-    FRONT AND BACK. Glue. One leg of each to GND, the other to GP8 (-), GP6 (o), GP7 (+).
+    ledge, its wires at the bottom. Straight in from the back. Plug its JST-PH into the SHIM (red to +).
+ 5. Buttons, from OUTSIDE: solder a wire to two legs of each, feed the wires down through the slots in its pocket in the
+    top, and drop the button in, legs front and back. It sits on a floor, so pressing can't push it inside. A dot of
+    glue at one edge. One wire to GND, the other to GP8 (-), GP6 (o), GP7 (+). Buttons 6 x 6, about 6 mm tall.
+    Which legs: a 2-leg button, both. A 4-leg button, two DIAGONALLY opposite: other pairs can be joined inside, and
+    the button would seem held down all the time. Check with a meter: no connection until you press.
  6. Back plate: the Pico (with the SHIM) onto its two pins, parts and micro-USB facing the plate, USB end up. Glue
     or melt the pin tips. Press the plate on until the six latches click: the micro-USB slides into its channel
     under the top as it goes.
-To flash new firmware: unclip the back plate (the Pico comes with it; its BOOTSEL button faces the plate), hold
-BOOTSEL and plug in the micro-USB.
+To update the firmware with the case closed: switch the unit off (the tab), hold the o button while plugging the
+micro-USB into a computer, and keep holding for about 5 seconds until the RP2350 drive appears. That needs the mirror
+firmware from 23 December 2026 or later, so flash that with BOOTSEL before you close the case the first time.
 
 
 How the latches work
