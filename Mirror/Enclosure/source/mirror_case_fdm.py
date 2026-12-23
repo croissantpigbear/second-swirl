@@ -3,7 +3,7 @@ Second Swirl mirror: a case that stands on the top edge of a PS5 DualSense, plug
 ST7789 screen facing you in portrait.
 FILAMENT version (PETG, 0.4 mm nozzle), LiPo SHIM edition: the Pimoroni LiPo SHIM on the back of the Pico charges the
 battery and switches the unit on and off, so there is no charger board, no slide switch and no fuel gauge.
-The back plate snaps on (snapfit.py), no screws for it.
+Four M2 x 5 screws hold the back plate, into posts on the side walls.
 
 Coordinates (mm), as you look at the screen (the same way you look at the pad):
   x  0 = left side  -> W = right side
@@ -70,7 +70,7 @@ WALL, FRONT_T, BACK_T, FLOOR, TOP_T = 2.0, 2.0, 2.0, 2.5, 2.0
 R_CORNER, CLEAR = 3.0, 0.35                         # filament clearances
 
 IX0 = WALL
-PICO_X0 = IX0 + 3.7                                 # room for the left latches' hooks beside it
+PICO_X0 = IX0 + 3.7                                 # room for a screw post beside it
 BAT_X0 = PICO_X0 + PICO_W + 0.8
 IX1 = BAT_X0 + BAT_W + 0.6
 W = IX1 + WALL
@@ -141,7 +141,9 @@ FOOT_CLEAR = 0.25                                   # gap left between the shape
 FOOT_INSET = 2.5                                    # in from the sides (the case's rounded bottom corners)
 FOOT_MAX_SLOPE = 1.5                                # the underside never overhangs more than about 55 deg as it prints
 
-SNAPS = [('L', 5.0, 17.0), ('L', 36.0, 50.0), ('R', 8.0, 20.0), ('R', 36.0, 50.0), ('B', 8.0, 18.0), ('B', 35.0, 45.0)]
+# back plate screws: x, z, and the post each one bites into (x0, z0, x1, z1)
+SCREWS = [(4.4, 8.0, (IX0 - 0.01, 5.2, 7.0, 10.8)), (3.7, 54.0, (IX0 - 0.01, 51.2, 5.4, 56.8)),       # beside the Pico
+          (49.8, 8.0, (47.2, 5.2, IX1 + 0.01, 10.8)), (51.5, IZ1 - 1.0, (49.6, BTN_UNDER, IX1 + 0.01, IZ1 + 0.01))]
 PICO_PINS = [(PICO_X0 + v, PICO_Z1 - u) for u, v in PICO_HOLES if u > 40]   # the USB end's holes are under the SHIM
 
 
@@ -320,9 +322,13 @@ def make_shell():
             shell -= box(x - 2.9, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, x + 2.9, IY1 + 1 if s > 0 else BTN_Y - 2.4, H + 1)
         shell -= label(ch, x, BTN_Y - 6.4, H)
 
-    import snapfit
-    for side, a0, a1 in SNAPS:
-        shell = snapfit.cut_shell(sys.modules[__name__], shell, side, a0, a1)
+    # ---- back plate screws: posts on the side walls, clear of the screen's and the battery's way in; 45 deg fronts, so
+    # they print without supports
+    for x, z, (bx0, bz0, bx1, bz1) in SCREWS:
+        reach = min(bx1, IX1) - max(bx0, IX0)
+        wx0, wx1 = (IX0 - 0.01, IX0 + 0.01) if x < W / 2 else (IX1 - 0.01, IX1 + 0.01)
+        shell += Manifold.batch_hull([box(bx0, IY1 - 6.0, bz0, bx1, IY1, bz1), box(wx0, IY1 - 6.0 - reach, bz0, wx1, IY1, bz1)])
+        shell -= cyl('y', IY1 - 5.0, IY1 + 0.1, x, z, 1.7)
     return shell
 
 
@@ -344,11 +350,10 @@ def make_back():
         back += cyl('y', PICO_Y1, IY1 + 0.01, x, z, 3.2) + cyl('y', PICO_Y0 - 1.2, PICO_Y1 + 0.01, x, z, 1.8)
     # a ledge under the Pico's far end: takes the push when the micro-USB cable goes in
     back += box(PICO_X0 + 3.0, PICO_Y0 - 0.4, PICO_Z0 - 1.6, PICO_X0 + PICO_W - 3.0, IY1 + 0.01, PICO_Z0 - 0.15)
-    import snapfit
-    me = sys.modules[__name__]
-    for side, a0, a1 in SNAPS:
-        back = snapfit.cut_plate(me, back, side, a0, a1)
-        back = snapfit.add_hook(me, back, side, a0, a1)
+    # four M2 x 5 screws, heads sunk flush
+    for x, z, (bx0, bz0, bx1, bz1) in SCREWS:
+        back -= box(bx0 - CLEAR, IY1 - 3, bz0 - CLEAR, bx1 + CLEAR, IY1, bz1 + CLEAR)          # the lip clears the posts
+        back -= cyl('y', IY1 - 1, D + 1, x, z, 2.3) + cyl('y', D - 1.1, D + 1, x, z, 4.3)
     return back
 
 

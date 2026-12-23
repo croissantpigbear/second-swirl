@@ -1,11 +1,11 @@
 """Builds a mirror case the way a person does, step by step: python3 assembly_check.py
-Each part (solder joints and wires included) must reach its place without hitting anything, the latches must have room
-to flex as the back closes, a straight screwdriver must reach the screen's screws, and each print must be one piece."""
+Each part (solder joints and wires included) must reach its place without hitting anything, a straight screwdriver
+must reach every screw, and each print must be one piece."""
 import sys, os, importlib
 import numpy as np
 from manifold3d import Manifold
 CHG = os.path.exists("mirror_case_charger_fdm.py")
-u = importlib.import_module("mirror_case_charger_fdm" if CHG else "mirror_case_fdm"); import snapfit
+u = importlib.import_module("mirror_case_charger_fdm" if CHG else "mirror_case_fdm")
 S, B, g = u.make_shell(), u.make_back(), u.ghost_parts(); box = u.box; bad = 0
 def rep(what, v, lim=0.05):
     global bad; bad += v > lim; print("  %-64s %s" % (what, "ok" if v <= lim else "HITS %.2f mm3" % v))
@@ -44,14 +44,14 @@ if not CHG:
     for v in (1.61, 19.39): on += box(u.PICO_X0 + v - 1, u.PICO_Y1, u.PICO_Z0 + 1, u.PICO_X0 + v + 1, u.PICO_Y1 + 1.5, u.PICO_Z1 - 1)
     rep("Pico and SHIM onto the pins", path(on, [(0, -12, 0), (0, 0, 0)], B))
 else: rep("Pico on the plate", (on ^ B).volume())
-hooks = Manifold(); flexed = Manifold(); n = {'L': (.5, 0), 'R': (-.5, 0), 'B': (0, .5), 'T': (0, -.5)}
-for s, a0, a1 in u.SNAPS:
-    h = snapfit._box(u, s, 1.0, 2.9, a1 - 5, a1, u.IY1 - 4.6, u.IY1 + .01) + snapfit._prism(u, s, snapfit.BUMP_PTS, a1 - 5, a1)
-    hooks += h; flexed += h.translate([n[s][0], 0, n[s][1]])
-rep("back plate and Pico sliding on", back((B - hooks) + on, S + inside))
-rep("latches flexing as it closes: clear of the parts in the shell", back(flexed, inside))
-slack = 0.8 if CHG else 0.2                       # charger: the Pico is taped by hand
-rep("latches flexing: clear of the Pico (placed %.1f mm out)" % slack, sum(((on.translate([dx, 0, dz])) ^ flexed).volume() for dx, dz in ((slack, 0), (-slack, 0), (0, slack), (0, -slack))))
+slack = 0.8 if CHG else 0.1                       # charger: the Pico is taped by hand
+move = [(0, 0), (slack, 0), (-slack, 0), (0, slack), (0, -slack)]
+rep("back plate and Pico sliding on (Pico up to %.1f mm out of place)" % slack, max(back(B + on.translate([dx, 0, dz]), S + inside) for dx, dz in move))
+for x, z, post in u.SCREWS:
+    screw = u.cyl('y', u.D - 6.1, u.D - 1.1, x, z, 1.6)
+    rep("back screw at x %.1f z %.1f: clear of the electronics" % (x, z), (u.cyl('y', u.D - 6.1, u.D - 1.1, x, z, 2.0) ^ (inside + on)).volume())
+    ring = (u.cyl('y', u.IY1 - 3.5, u.IY1, x, z, 3.2) - u.cyl('y', u.IY1 - 4, u.IY1 + 1, x, z, 1.7))
+    rep("   solid plastic all round its thread", (ring - S).volume(), 0.3)
 rep("closed: shell against back plate", (S ^ B).volume())
 for k, m in (("shell", S), ("back", B)):
     c = len([q for q in m.decompose() if q.volume() > .05]); bad += c != 1; print("  %s: %d piece(s)" % (k, c))

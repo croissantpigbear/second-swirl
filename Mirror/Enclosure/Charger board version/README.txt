@@ -10,7 +10,7 @@ with the 2" ST7789 screen facing you.
               DualSense's recessed port)
   On the pad  centred on the port; 13 mm clear of L1 and R1 each side; its front sits 3 mm over the touchpad, with a
               step underneath so it never presses the touchpad
-  - The back plate SNAPS ON: six latches, no screws for it.
+  - Four M2 x 5 screws hold the back plate, their heads sunk flush.
   - Clearances for filament (0.35 mm per side round the glass and the back plate, 0.2 round the plug's metal), screw
     holes 1.8 mm for M2 self-tapping screws.
   - Prints front face down with no supports.
@@ -25,7 +25,7 @@ Updated 15 December 2026, from the first build:
   - 4 mm deeper (26.6). The screen's header pins, with the wires soldered on them, ended right behind the two left
     buttons; the buttons now sit 4 mm further back, so there's room behind the pins for the wires. The shaped bottom
     is unchanged (the extra 4 mm at the back stay clear of the pad).
-  - A FLAT back plate: only its edge lip and the six latches stand up from it. Raised parts on it made the case hard to
+  - A FLAT back plate: only its edge lip stands up from it. Raised parts on it made the case hard to
     close. The Pico is taped flat to the plate with double-sided foam tape (no posts, pins or pocket); the charger
     sits on a small shelf on the right wall and is epoxied; the fuel gauge frame is gone (there's no room for a gauge
     in this version; the firmware reads the battery without one).
@@ -34,11 +34,11 @@ Updated 23 December 2026, for building by hand (reprint the shell AND the back p
   - 3 mm taller. The three buttons now drop into pockets in the top from outside, onto a floor that takes the push.
   - The battery moved to the LEFT, away from the charger (which gets hot, and whose solder joints are sharp). It goes
     straight in; before, the switch pocket and the charger's shelf were in its way.
-  - A shallow line on the back plate marks where the Pico goes, with room for the latches all round. The plate is
-    still flat.
+  - A shallow line on the back plate marks where the Pico goes, clear of the screw posts. The plate is still flat.
+  - Screws hold the back plate instead of the snap latches, which broke easily and needed a clean print.
   - A second glue pad for the charger board, so the push of a cable isn't on one edge.
 Checked on the computer: every part fits, the screen and the back plate (with the Pico on it) go in without hitting
-anything, in the order you assemble them, and the latches sit in their recesses. Not test-printed yet.
+anything, in the order you assemble them, and the back's screws are clear of the electronics. Not test-printed yet.
 
 
 Where things are (you, facing the screen)
@@ -47,7 +47,7 @@ Where things are (you, facing the screen)
   Top      Three buttons, marked - o +: bank - (GP8), screen (GP6), bank + (GP7).
   Right    The charging USB-C (the charger board's own socket) high up, under the top, so the cable clears R1 and
            R2; the power switch near the bottom.
-  Back     The snap-on back plate, with a slot that shows the charger's red/blue lights.
+  Back     The back plate, four screws, with a slot that shows the charger's red/blue lights.
   Bottom   The USB-C plug into the pad.
 Inside, front to back: the screen; the Joy-Con battery (left), standing; the charger high at the right under the
 buttons, the switch at the bottom right; the Pico, taped flat to the inside of the back plate.
@@ -57,11 +57,11 @@ Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking.
   shell.stl           Front (screen window), sides, top, floor.
-  back.stl            Back plate: flat, with the Pico's outline, the charge-light slot and the six snap latches.
-  preview.png         Pictures, including the latches.
-  source/             The model (Python): mirror_case_charger_fdm.py, snapfit.py (the latches), foot.py and
+  back.stl            Back plate: flat, with the Pico's outline, the charge-light slot and four screw holes.
+  preview.png         Pictures: the case, the parts inside, the back plate, a cut through it.
+  source/             The model (Python): mirror_case_charger_fdm.py, foot.py and
                       pad_top_charger.npz (the shaped bottom; pad_profile.py makes the .npz from your DualSense
-                      model), and the checks.
+                      model), and assembly_check.py (builds it step by step).
 
 
 Printing
@@ -69,29 +69,17 @@ Printing
   PETG, 0.4 mm nozzle, 0.16 or 0.2 mm layers, 4 walls (perimeters), 25 % infill, your PETG's usual temperatures.
   - Shell: FRONT FACE DOWN on the bed (the window face). No supports. The engraved - o + symbols are on the top,
     which prints as a side wall: they come out crisper at 0.16 mm layers.
-  - Back plate: OUTSIDE FACE DOWN on the bed. No supports. The latches are cut into the plate itself, so they lie
-    along the layers and bend the strong way: keep it flat, do not print it on its side.
+  - Back plate: OUTSIDE FACE DOWN on the bed. No supports.
   - Fit test: its top (the flat side) down on the bed; the shaped underside faces up.
   - If your slicer puts a seam on the front, set the seam to "back" or "aligned".
 
 
-How the latches work
---------------------
-Six strips are cut free in the back plate (two on each side, one at the bottom, one at the top). Each ends in a hook
-with a small bump that clicks into a recess inside the wall when you press the plate home.
-  To close:  line the plate up (the Pico on it goes in behind the battery), press straight in until they click.
-  To open:   push a small flat screwdriver (1.5 mm) into the narrow slot on the OUTSIDE of a latch, lever the strip
-             towards the middle and lift that edge. One side first, then the rest. The Pico comes out with the plate,
-             ready for flashing.
-
-
 What you need
 -------------
-  4 x M2 x 5 self-tapping screws            screen to the front
+  8 x M2 x 5 self-tapping screws            4 screen to the front, 4 back plate
   Epoxy                                     the USB-C plug in its collar
   Hot glue or epoxy                         buttons, switch, charger board
   Double-sided foam tape (about 1 mm)       the battery (to the back of the screen, over insulating tape), the Pico
-No screws for the back plate.
 
 
 CHECK THE CHARGER'S CURRENT FIRST
@@ -142,8 +130,11 @@ Putting it together
  8. Pico: solder its wires on the FRONT (the parts side), so its back stays flat. Lay the back plate inside face up,
     top edge away from you, and stick the Pico to it with two strips of foam tape between its pin rows, parts facing
     up, inside the shallow outline: the small mark at one end is the micro-USB, towards the top edge. Press the plate
-    on until the six latches click.
-To flash new firmware: unclip the back plate and the Pico comes with it: hold BOOTSEL, plug in its micro-USB.
+    straight on, check no wire is caught at the edge or over a screw post, then put in the four M2 x 5 screws.
+    Screws: turn each until its head sits level with the plate, then stop. The threads are cut in plastic, so
+    don't force them. When you put the plate back, turn each screw backwards until it drops into its old thread, then
+    tighten it.
+To flash new firmware: take out the four back screws and the Pico comes off with the plate: hold BOOTSEL, plug in its micro-USB.
 
 
 Things to check on the first print
@@ -152,7 +143,7 @@ Things to check on the first print
   - The charging socket lines up with the opening (it is placed from your charger board's 27.9 x 17.6 mm). If it is a
     little off, file the opening.
   - The switch lever: 2 mm sticks out. If your lever is shorter or longer, move the switch with SW_X1_LEVER in
-    source/mirror_case_fdm.py.
+    source/mirror_case_charger_fdm.py.
 
 
 The shaped bottom
@@ -179,17 +170,3 @@ VSYS. If a MAX17048 does answer, the gauge is used instead.
 The charging bolt: optional, one extra wire from the charger's IN+ (the same pad as the plug's V) to the Pico's VBUS
 (pin 40). The Pico then sees when a cable is in: the bolt shows and the percentage reads dashes until you unplug.
 Without it there is no bolt, and the percentage simply climbs while charging.
-
-
-Latches, version 2 (14 December 2026)
--------------------------------------
-The first latches' hooks were thin (1.6 mm) and their bumps printed as a small overhang, so they snapped when levered
-and a messy print could keep them out of their slots. Now:
-  - Strips and hooks 1.9 mm wide; the slot beside each strip 1.3 mm (was 1.0), and the slots open up a little more
-    where they touch the bed, so elephant's foot doesn't close them.
-  - The bump is smaller (0.5 mm) and both its faces slope (the catch at 50 degrees), so it prints cleanly with no
-    overhang. Pull the plate firmly by an edge and the bumps ride out instead of the hooks breaking; the screwdriver
-    still works too.
-  - The recess in the wall is the bump's own shape with 0.25 mm all round, so a rough bump still drops in.
-Reprint both the shell and the back plate (they go together). latch-test-wall.stl and latch-test-plate.stl are one
-latch on a small piece of wall and plate: print them first (a few minutes) to try the click on your printer.

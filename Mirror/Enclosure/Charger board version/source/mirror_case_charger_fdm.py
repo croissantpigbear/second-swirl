@@ -1,7 +1,7 @@
 """
 Second Swirl mirror: a case that stands on the top edge of a PS5 DualSense, plugged into its USB-C port, with the 2"
 ST7789 screen facing you in portrait.
-FILAMENT version: PETG, 0.4 mm nozzle; the back plate snaps on (snapfit.py), no screws for it.
+FILAMENT version: PETG, 0.4 mm nozzle; four M2 x 5 screws hold the back plate, into posts on the side walls.
 
 Coordinates (mm), as you look at the screen (the same way you look at the pad):
   x  0 = left side  -> W = right side
@@ -13,7 +13,7 @@ Inside, front to back:
   3. the charger board high at the right, its USB-C socket in the right side, on a shelf on the wall; the slide switch
      on the right side; the three buttons in pockets in the top (fitted from outside)
   4. the Pico 2 W, taped flat to the inside of the back plate (components facing the screen)
-The back plate is flat: only its locating lip and the snap latches stand up from it.
+The back plate is flat: only its locating lip stands up from it.
 Parts: shell (front, sides, top, floor) and back (a flat plate). Plus a fit test: the bottom of the case with the
 plug pocket, to try on the pad first.
 Run: python3 mirror_case_charger_fdm.py <out dir>
@@ -73,7 +73,7 @@ WALL, FRONT_T, BACK_T, FLOOR, TOP_T = 2.0, 2.0, 2.0, 2.5, 2.0
 R_CORNER, CLEAR = 3.0, 0.35                         # filament: a little more clearance than resin
 
 IX0 = WALL
-PICO_X0 = IX0 + 4.2                                 # clear of the left latches' hooks
+PICO_X0 = IX0 + 4.2                                 # clear of the screw posts on the left wall
 BAT_X0 = IX0 + 0.4                                  # against the left wall: away from the charger, and straight in
 IX1 = IX0 + 48.0                          # room for the charger to clear the Pico as the back goes on
 W = IX1 + WALL                                     # 50.6
@@ -130,7 +130,7 @@ CHG_SOCKET_ZC = (CHG_Z0 + CHG_Z1) / 2
 CHG_SOCKET_YC = CHG_Y0 + CHG_PCB_T + CHG_SOCKET_T / 2
 
 # gauge: on the back plate above the charger
-GAUGE_X1 = IX1 - 5.6                               # clear of the snap latches and the switch pocket on the right
+GAUGE_X1 = IX1 - 5.6                               # clear of the switch pocket on the right
 GAUGE_X0 = GAUGE_X1 - GAUGE_W
 GAUGE_Z0 = 13.5                                     # below the charger and its ledge
 GAUGE_Z1 = GAUGE_Z0 + GAUGE_H
@@ -148,10 +148,11 @@ BTN_XS = [27.5, 35.0, 42.5]                         # their legs clear the Pico 
 BTN_LABELS = ['-', 'o', '+']
 
 # back plate screws (bosses in the shell) and the Pico's posts (on the back plate)
-SCREWS = []                                         # the back plate snaps on
-SNAPS = [('L', 18.0, 32.0), ('L', 36.0, 50.0), ('R', 14.0, 24.5), ('R', 27.0, 37.5), ('B', 29.5, 41.5), ('T', 3.5, 15.5)]   # right pair: a gap between (one's end slot cut the other's root)
+# back plate screws: x, z, and the post each one bites into (x0, z0, x1, z1)
+SCREWS = [(3.7, 5.8, (IX0 - 0.01, IZ0 - 0.01, 5.35, STAND_Z0 - 0.2)), (4.2, 65.0, (IX0 - 0.01, 62.2, 6.8, 67.8)),   # below and above the battery
+          (47.6, 26.0, (45.1, 23.2, IX1 + 0.01, 28.8)), (48.2, IZ1 - 1.2, (46.0, BTN_UNDER, IX1 + 0.01, IZ1 + 0.01))]
 PICO_POSTS = []                                     # no posts: the Pico is taped to the back plate
-PICO_Z0 = IZ0 + 5.0                                 # above the bottom latch's hook
+PICO_Z0 = IZ0 + 5.0                                 # clear of the plate's lip
 PICO_Z1 = PICO_Z0 + PICO_L                          # USB end at the top, under the buttons' legs
 
 
@@ -286,20 +287,13 @@ def make_shell():
             shell -= box(x - 2.9, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, x + 2.9, IY1 + 1 if s > 0 else BTN_Y - 2.4, H + 1)
         shell -= label(ch, x, BTN_Y - 6.4, H)
 
-    # ---- bosses for the back plate's screws
-    for x, z in SCREWS:
-        b = cyl('y', LAYER3_Y0 + 0.3, IY1 - 0.01, x, z, 4.6)
-        if z < 20:
-            b += box(IX0 - 0.01, LAYER3_Y0 + 0.3, IZ0 - 0.01, x, IY1 - 0.01, z)
-        elif x < W / 2:
-            b += box(IX0 - 0.01, LAYER3_Y0 + 0.3, z, x, IY1 - 0.01, IZ1 + 0.01)
-        else:
-            b += box(x, LAYER3_Y0 + 0.3, z - 2.5, IX1 + 0.01, IY1 - 0.01, z + 2.5)
-        b -= cyl('y', LAYER3_Y0, IY1 + 0.1, x, z, 1.7)
-        shell += b
-    import snapfit, sys
-    for side, a0, a1 in SNAPS:
-        shell = snapfit.cut_shell(sys.modules[__name__], shell, side, a0, a1)
+    # ---- back plate screws: posts on the side walls, clear of the screen's and the battery's way in; 45 deg fronts, so
+    # they print without supports
+    for x, z, (bx0, bz0, bx1, bz1) in SCREWS:
+        reach = min(bx1, IX1) - max(bx0, IX0)
+        wx0, wx1 = (IX0 - 0.01, IX0 + 0.01) if x < W / 2 else (IX1 - 0.01, IX1 + 0.01)
+        shell += Manifold.batch_hull([box(bx0, IY1 - 6.0, bz0, bx1, IY1, bz1), box(wx0, IY1 - 6.0 - reach, bz0, wx1, IY1, bz1)])
+        shell -= cyl('y', IY1 - 5.0, IY1 + 0.1, x, z, 1.7)
     return shell
 
 
@@ -308,14 +302,6 @@ def make_back():
     plate = rbox_y(0, IY1, 0, W, D, H, R_CORNER)
     lip = box(IX0 + CLEAR, IY1 - 2.0, IZ0 + CLEAR, IX1 - CLEAR, IY1 + 0.01, IZ1 - CLEAR)
     lip -= box(IX0 + CLEAR + 1.2, IY1 - 3, IZ0 + CLEAR + 1.2, IX1 - CLEAR - 1.2, IY1 + 1, IZ1 - CLEAR - 1.2)
-    for x, z in SCREWS:
-        lip -= box(x - 3.2, IY1 - 3, z - 3.2, x + 3.2, IY1 + 1, z + 3.2)
-        if z < 20:
-            lip -= box(IX0, IY1 - 3, IZ0, x + 3.2, IY1 + 1, z)
-        elif x < W / 2:
-            lip -= box(IX0, IY1 - 3, z, x + 3.2, IY1 + 1, IZ1)
-        else:
-            lip -= box(x - 3.2, IY1 - 3, z - 3.2, IX1, IY1 + 1, z + 3.2)
     # the charger's board end and the switch pocket reach the wall: notch the lip there
     lip -= box(CHG_X0 - 1, IY1 - 3, CHG_Z0 - 2, IX1 + 1, IY1 + 1, CHG_Z1 + 1)
     lip -= box(SW_X0 - 2, IY1 - 3, SW_Z0 - 2, IX1 + 1, IY1 + 1, SW_Z1 + 2)
@@ -323,7 +309,7 @@ def make_back():
     lip -= box(BTN_XS[0] - 4.6, IY1 - 3, IZ1 - 10.5, BTN_XS[-1] + 4.6, IY1 + 1, IZ1 + 1)
     back = plate + lip
 
-    # nothing stands on the plate but its lip and the latches: the Pico is taped flat to it, the charger sits on a
+    # nothing stands on the plate but its lip: the Pico is taped flat to it, the charger sits on a
     # shelf on the right wall
     # the Pico's place, marked by a shallow line so it can be taped down in the right spot (the plate stays flat)
     a, b0, c, d0 = PICO_X0 - 0.3, PICO_Z0 - 0.3, PICO_X0 + PICO_W + 0.3, PICO_Z1 + 0.3
@@ -332,15 +318,10 @@ def make_back():
     back -= box(ux - 4, IY1 - 0.01, d0 + 0.7, ux + 4, IY1 + 0.4, d0 + 2.6)
     # charge lights: a slot behind the charger's LEDs (fit its LED edge up)
     back -= rrect_y(IY1 - 3, D + 1, CHG_X0 + 6.0, CHG_X0 + 17.0, CHG_Z1 - 3.2, CHG_Z1 - 1.0, 1.0)
-    # screws: clearance + counterbore
-    for x, z in SCREWS:
-        back -= cyl('y', IY1 - 3, D + 1, x, z, 2.4)
-        back -= cyl('y', D - 0.6, D + 1, x, z, 4.4)
-    import snapfit, sys
-    me = sys.modules[__name__]
-    for side, a0, a1 in SNAPS:
-        back = snapfit.cut_plate(me, back, side, a0, a1)
-        back = snapfit.add_hook(me, back, side, a0, a1)
+    # four M2 x 5 screws, heads sunk flush
+    for x, z, (bx0, bz0, bx1, bz1) in SCREWS:
+        back -= box(bx0 - CLEAR, IY1 - 3, bz0 - CLEAR, bx1 + CLEAR, IY1, bz1 + CLEAR)          # the lip clears the posts
+        back -= cyl('y', IY1 - 1, D + 1, x, z, 2.3) + cyl('y', D - 1.1, D + 1, x, z, 4.3)
     return back
 
 

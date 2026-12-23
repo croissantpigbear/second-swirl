@@ -12,21 +12,22 @@ slide switch, no fuel gauge. The case for the charger-board build is in "Charger
               never presses it.
   Charging    a micro-USB cable in the top charges the battery and, through the plug, the pad.
   On / off    press the tab on the top (the SHIM's power button is under it).
-  - The back plate SNAPS ON: six latches, no screws for it.
+  - Four M2 x 5 screws hold the back plate, their heads sunk flush.
   - Prints front face down with no supports.
 Updated 23 December 2026, for building by hand (reprint the shell AND the back plate; older ones don't fit):
   - 3 mm taller. The three buttons now drop into pockets in the top from outside, onto a floor that takes the push.
-  - The buttons' legs are clear of the battery (they were 0.5 mm from it), and the Pico clear of the left latches.
+  - The buttons' legs are clear of the battery (they were 0.5 mm from it), and the Pico clear of the left wall's posts.
+  - Screws hold the back plate instead of the snap latches, which broke easily and needed a clean print.
   - The plug goes in BEFORE the screen: afterwards the screen's pins are in its way.
 Made 5 December 2026. Checked on the computer: every part fits, the screen and the back plate (with the Pico and SHIM
-on it) go in without hitting anything, in the order you assemble them, and the latches sit in their recesses. Also
+on it) go in without hitting anything, in the order you assemble them, and the back's screws are clear of the electronics. Also
 placed on your DualSense model (see "On the pad model" below). Not test-printed yet.
 
 
 What changed from the charger-board case
 ----------------------------------------
   - Gone: the charger board and its socket in the right side, the slide switch, the fuel gauge frame. The case is
-    2.1 mm wider than before (54.1): the latches on the left need room beside the Pico.
+    2.1 mm wider than before (54.1): the left side needs room for a screw post beside the Pico.
   - The screen turns round: its pins are now at the BOTTOM, over the plug, so the Pico's USB end can reach the top.
     Flash second-swirl-mirror-st7789-portrait-flipped.uf2. The case is taller too.
   - The Pico stands at the left with its parts and micro-USB facing the BACK and the SHIM in front of it, USB end up.
@@ -42,7 +43,7 @@ Where things are (you, facing the screen)
   Top      Left: the micro-USB opening, and in front of it the power tab (a dimple marks where to press).
            Right: the three buttons, marked - o +: bank - (GP8), screen (GP6), bank + (GP7).
   Left     A small window near the top: the SHIM's lights (white: on, red: charging).
-  Back     The snap-on back plate. The Pico comes off with it.
+  Back     The back plate, four screws. The Pico comes off with it.
   Bottom   The USB-C plug into the pad.
 Inside, front to back: the screen; the SHIM then the Pico (left) and the Joy-Con battery (right), standing; the
 buttons in the top, above the battery; the plug under the screen's pins.
@@ -52,10 +53,10 @@ Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking (see below).
   shell.stl           Front (screen window), sides, top, floor.
-  back.stl            Back plate: two Pico pins, a ledge under the Pico and the six snap latches.
+  back.stl            Back plate: two Pico pins, a ledge under the Pico and four screw holes.
   preview.png         Pictures: front, inside with the parts, the back plate, the top, a cut through the micro-USB,
                       the left side.
-  source/             The model (Python): mirror_case_fdm.py, snapfit.py (the latches), the checks, and the pad's
+  source/             The model (Python): mirror_case_fdm.py, assembly_check.py (builds it step by step), and the pad's
                       shape: pad_profile.py reads your DualSense model into pad_top.npz.
 
 
@@ -64,7 +65,7 @@ Printing
   PETG, 0.4 mm nozzle, 0.16 or 0.2 mm layers, 4 walls (perimeters), 25 % infill, your PETG's usual temperatures.
   - Shell: FRONT FACE DOWN on the bed (the window face). No supports. The power tab lies along the layers, so it
     bends the strong way.
-  - Back plate: OUTSIDE FACE DOWN on the bed. No supports. Keep it flat (the latches bend along the layers).
+  - Back plate: OUTSIDE FACE DOWN on the bed. No supports.
   - Fit test: its top (the flat side) down on the bed; the shaped underside faces up.
   - If your slicer puts a seam on the front, set the seam to "back" or "aligned".
 
@@ -97,19 +98,14 @@ Putting it together
     Which legs: a 2-leg button, both. A 4-leg button, two DIAGONALLY opposite: other pairs can be joined inside, and
     the button would seem held down all the time. Check with a meter: no connection until you press.
  6. Back plate: the Pico (with the SHIM) onto its two pins, parts and micro-USB facing the plate, USB end up. Glue
-    or melt the pin tips. Press the plate on until the six latches click: the micro-USB slides into its channel
-    under the top as it goes.
+    or melt the pin tips. Press the plate straight on, the micro-USB sliding into its channel under the top, check no
+    wire is caught at the edge or over a screw post, then put in the four M2 x 5 screws.
+    Screws: turn each until its head sits level with the plate, then stop. The threads are cut in plastic, so
+    don't force them. When you put the plate back, turn each screw backwards until it drops into its old thread, then
+    tighten it.
 To update the firmware with the case closed: switch the unit off (the tab), hold the o button while plugging the
 micro-USB into a computer, and keep holding for about 5 seconds until the RP2350 drive appears. That needs the mirror
 firmware from 23 December 2026 or later, so flash that with BOOTSEL before you close the case the first time.
-
-
-How the latches work
---------------------
-Six strips are cut free in the back plate (two on the left, two on the right, two at the bottom). Each ends in a
-hook with a small bump that clicks into a recess inside the wall. To open: push a small flat screwdriver (1.5 mm)
-into the narrow slot on the OUTSIDE of a latch, lever the strip towards the middle and lift that edge. The top edge
-has no latch (the Pico's USB end is there); the plate's inner lip holds it.
 
 
 On the pad model: the shaped bottom
@@ -140,17 +136,3 @@ Things to check on the first print
     under the tab's tip makes up the gap (the SHIM's button height varies with how it was soldered).
   - The micro-USB: the cable's plug should go fully in. If your cable's plug is chunky, open the slot with a file.
   - The lights window: if you can't see the lights, the SHIM sits lower or higher than expected; widen the window.
-
-
-Latches, version 2 (14 December 2026)
--------------------------------------
-The first latches' hooks were thin (1.6 mm) and their bumps printed as a small overhang, so they snapped when levered
-and a messy print could keep them out of their slots. Now:
-  - Strips and hooks 1.9 mm wide; the slot beside each strip 1.3 mm (was 1.0), and the slots open up a little more
-    where they touch the bed, so elephant's foot doesn't close them.
-  - The bump is smaller (0.5 mm) and both its faces slope (the catch at 50 degrees), so it prints cleanly with no
-    overhang. Pull the plate firmly by an edge and the bumps ride out instead of the hooks breaking; the screwdriver
-    still works too.
-  - The recess in the wall is the bump's own shape with 0.25 mm all round, so a rough bump still drops in.
-Reprint both the shell and the back plate (they go together). latch-test-wall.stl and latch-test-plate.stl are one
-latch on a small piece of wall and plate: print them first (a few minutes) to try the click on your printer.

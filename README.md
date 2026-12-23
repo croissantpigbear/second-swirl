@@ -188,8 +188,8 @@ charge at 1000 mA (a resistor marked 122), too much for a 525 mAh Joy-Con cell. 
 
 | Qty | Part | Notes |
 |---:|---|---|
-| | PETG filament | Filament printer, 0.4 mm nozzle. Print the latch test and the fit tests first. |
-| 8 | M2 x 5 self-tapping screws | Screens: 4 for the colour-screen receiver, 4 for the mirror. |
+| | PETG filament | Filament printer, 0.4 mm nozzle. Print the fit tests first. |
+| 12 | M2 x 5 self-tapping screws | 4 for the colour-screen receiver's screen; 8 for the mirror (4 screen, 4 back plate). |
 | 7 | M2 x 4 self-tapping screws | The receiver's Pico and back plate: 5 with a screen, 7 without. |
 | | Epoxy | The receiver's controller plug and the mirror's USB-C plug in their pockets. |
 | | Hot glue, foam tape, insulating tape | Pico, SD board, buttons, battery. |
@@ -197,7 +197,7 @@ charge at 1000 mA (a resistor marked 122), too much for a 525 mAh Joy-Con cell. 
 ### Tools
 
 Soldering iron, multimeter (check the console's lines and the battery's polarity before connecting), a USB cable for
-flashing, a small screwdriver for the M2 screws, a 1.5 mm flat one for the mirror case's latches.
+flashing, a small screwdriver for the M2 screws.
 
 ## What's here
 
@@ -219,7 +219,7 @@ flashing, a small screwdriver for the M2 screws, a 1.5 mm flat one for the mirro
 | `Mirror/second-swirl-mirror-st7789-portrait-flipped.uf2` | ... upright, pins at the bottom: **the LiPo SHIM case**. |
 | `Mirror/second-swirl-mirror-st7789-portrait-charger.uf2` | ... upright, pins at the top: **the charger-board case**. |
 | `Mirror/README.txt` | Using the mirror: screens, buttons, batteries, pairing. |
-| `Mirror/Enclosure/` | A printable case (PETG) that stands on a PS5 pad, held by a USB-C plug in its port, its bottom shaped to the pad, the ST7789 in portrait: for the LiPo SHIM; `Charger board version/` for the other build. `latch-test-*.stl`: one snap latch to try first. |
+| `Mirror/Enclosure/` | A printable case (PETG) that stands on a PS5 pad, held by a USB-C plug in its port, its bottom shaped to the pad, the ST7789 in portrait: for the LiPo SHIM; `Charger board version/` for the other build. |
 | `Mirror/LICENSE.txt` | Dreamwave's licence, which the mirror firmware carries. |
 | `Mirror/Source/` | The mirror's source code and tests. |
 | `Second Swirl parts list.xlsx` | Parts for both units, with a cost summary to fill in. |
