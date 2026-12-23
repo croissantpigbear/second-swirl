@@ -10,7 +10,8 @@
 
 #include <string.h>
 
-/* ---------------------------------------------------------------- layout */
+/* ---------------------------------------------------------------- layout
+ * The VMU picture at 2x fills the left 96 columns; the strip on the right has the controller, the SD card and the bank. */
 
 #define VMU_W        48
 #define VMU_H        32
@@ -131,12 +132,14 @@ static const char *const k_bank_label[] = {  /* "BANK", 23 x 7 */
 
 /* ---------------------------------------------------------------- drawing */
 
+/* Light one pixel; outside the screen it does nothing */
 static inline void px(uint8_t *fb, int x, int y)
 {
     if ((unsigned)x < RX_SCREEN_W && (unsigned)y < RX_SCREEN_H)
         fb[(y >> 3) * RX_SCREEN_W + x] |= (uint8_t)(1u << (y & 7));
 }
 
+/* Draw one of the pictures above; only its lit pixels, so it can go over something */
 static void art(uint8_t *fb, int x, int y, const char *const *rows, int nrows)
 {
     for (int r = 0; r < nrows; r++)
@@ -145,6 +148,7 @@ static void art(uint8_t *fb, int x, int y, const char *const *rows, int nrows)
                 px(fb, x + c, y + r);
 }
 
+/* A large bank number. Above 9: nothing (used for "not known"). */
 static void digit(uint8_t *fb, int x, int y, unsigned d)
 {
     if (d > 9)
@@ -162,6 +166,7 @@ static void digit(uint8_t *fb, int x, int y, unsigned d)
 #define RX_SCREEN_VMU_ROTATE_180 1
 #endif
 
+/* The console's picture, each pixel as a 2x2 square */
 static void vmu_image(uint8_t *fb, const uint8_t *bmp)
 {
     for (int y = 0; y < VMU_H; y++)

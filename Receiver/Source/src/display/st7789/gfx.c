@@ -1,7 +1,8 @@
 /**
  * gfx.c
  *
- * See gfx.h.
+ * See gfx.h. Shapes are drawn by working out, for each pixel, how far its middle is from the shape's edge: well inside = full
+ * colour, well outside = nothing, and within half a pixel of the edge = partly blended, which makes the edges smooth.
  */
 
 #include <math.h>
@@ -52,6 +53,7 @@ void gfx_fill_rect(gfx_t *g, int x, int y, int w, int h, gfx_color_t c)
 }
 
 /* Signed distance from (px,py) to a rounded rectangle centred (cx,cy) with half-sizes hw,hh, radius r. */
+/* "Signed": negative inside, 0 on the edge, positive outside */
 static float sd_round_rect(float px, float py, float cx, float cy, float hw, float hh, float r)
 {
     float qx = fabsf(px - cx) - (hw - r);
@@ -75,9 +77,10 @@ void gfx_round_rect(gfx_t *g, float x, float y, float w, float h, float r,
         for (int xx = x0; xx < x1; xx++)
         {
             float d = sd_round_rect(xx + 0.5f, yy + 0.5f, cx, cy, hw, hh, r);
-            float cov_o = clamp01(0.5f - d);
+            float cov_o = clamp01(0.5f - d);        /* how much of the pixel the whole shape covers, 0..1 */
             if (cov_o <= 0.f)
                 continue;
+            /* and how much the part inside the border covers */
             float cov_i = border_w > 0.f ? clamp01(0.5f - (d + border_w)) : cov_o;
 
             if (has_fill)
@@ -126,6 +129,7 @@ void gfx_line(gfx_t *g, float x0, float y0, float x1, float y1, float width, gfx
         for (int xx = bx0; xx < bx1; xx++)
         {
             float px = xx + 0.5f, py = yy + 0.5f;
+            /* the nearest point of the line, as a fraction of its length, then the distance to it */
             float t = len2 > 0.f ? ((px - x0) * dx + (py - y0) * dy) / len2 : 0.f;
             t = clamp01(t);
             float ex = px - (x0 + t * dx), ey = py - (y0 + t * dy);
@@ -147,6 +151,7 @@ void gfx_polyline(gfx_t *g, const float *pts, int n, float width, gfx_color_t c,
 
 /* ---------------------------------------------------------------- text */
 
+/* A character the font lacks is drawn as "?" */
 static const gfx_glyph_t *glyph_for(const gfx_font_t *f, unsigned char ch)
 {
     unsigned idx = ch < 128 ? f->cmap[ch] : 0;
@@ -194,7 +199,7 @@ int gfx_text_fit(gfx_t *g, const gfx_font_t *f, int x, int baseline, const char 
         return gfx_text(g, f, x, baseline, s, c, spacing);
 
     /* Find the longest prefix that fits together with "...". If even the dots do not fit, draw nothing. */
-    char buf[64];
+    char buf[64];           /* a longer string is cut to 60 characters first */
     size_t n = strlen(s);
     if (n > sizeof(buf) - 4)
         n = sizeof(buf) - 4;

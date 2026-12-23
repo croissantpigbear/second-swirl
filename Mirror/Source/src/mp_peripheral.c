@@ -1,7 +1,7 @@
 /**
  * mp_peripheral.c
  *
- * Handle Maple stuff for Dreamcast peripherals
+ * One device on the Maple bus: see mp_peripheral.h
  *
  * Copyright (c) 2025 Colin Luoma
  */
@@ -66,6 +66,7 @@ void mp_peripheral_parse_req_device_info_resp(mp_peripheral * p, uint8_t address
     {
         p->type = MP_PERIPHERAL_VMU;
         p->data.vmu.vmu_refresh = false;
+        /* The block write's header: function 4 (LCD), then partition, phase and block, all 0 */
         p->data.vmu.vmu_screen_buffer[0] = 0x00;
         p->data.vmu.vmu_screen_buffer[1] = 0x00;
         p->data.vmu.vmu_screen_buffer[2] = 0x00;

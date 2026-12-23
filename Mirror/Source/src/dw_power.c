@@ -7,9 +7,9 @@
 #include "hardware/adc.h"
 #include "pico/cyw43_arch.h"
 
-#define VSYS_SAMPLES 8
+#define VSYS_SAMPLES 8          /* averaged, to smooth out the converter's noise */
 
-static bool s_ok;
+static bool s_ok;               /* this board can read VSYS and VBUS */
 
 void dw_power_init(void)
 {
@@ -24,6 +24,7 @@ bool dw_power_read(uint16_t *vsys_mv, bool *vbus)
 #if defined(PICO_VSYS_PIN) && defined(CYW43_WL_GPIO_VBUS_PIN)
     if (!s_ok)
         return false;
+    /* Hold the wireless chip off: its SPI clock is on the same pin as VSYS */
     cyw43_thread_enter();
     *vbus = cyw43_arch_gpio_get(CYW43_WL_GPIO_VBUS_PIN);   /* also makes sure the wireless chip is awake */
     adc_gpio_init(PICO_VSYS_PIN);

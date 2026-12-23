@@ -26,7 +26,7 @@ typedef struct {
     st7789_t   panel;
     dw_ui_t    ui;
     uint16_t   scratch[2][DW_UI_SCRATCH_PX];    /* two buffers: one drawing while the other is on the wire */
-    int        cur;
+    int        cur;             /* the one handed out last */
 } dw_tft_t;
 
 /** cfg = NULL uses st7789_config_default(). Returns false if the panel could not be configured. */

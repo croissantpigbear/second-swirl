@@ -1,7 +1,7 @@
 /**
  * dw_hid_descriptors.c
  *
- * HID descriptors for different use cases
+ * HID descriptors: what a report contains, for each layout (see dw_hid_descriptors.h)
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -87,7 +87,7 @@ const uint8_t dw_hid_descriptor_gamepad[] = {
 };
 static_assert(sizeof(dw_hid_descriptor_gamepad) == DW_HID_DESCRIPTOR_GAMEPAD_SIZE);
 
-// An Xbox controller HID descriptor
+// An Xbox controller HID descriptor. Not used at present; kept from Dreamwave, as is the matching report below.
 const uint8_t dw_hid_descriptor_xbox[] = {
     0x05, 0x01,        // Usage Page (Generic Desktop Ctrls)
     0x09, 0x05,        // Usage (Game Pad)

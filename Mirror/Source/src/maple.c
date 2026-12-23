@@ -1,7 +1,11 @@
 /**
  * maple.c
  *
- * Handle reading and writing to Sega Dreamcast Maple Bus using PIO
+ * The Maple bus, from the console's side (see maple.h; not run on a normal mirror).
+ *
+ * The bus is two wires that take turns as clock and data. Their timing is too fast for ordinary code, so two small PIO
+ * programs do it: maple_tx.pio sends and maple_rx.pio listens. A frame is a header word (length, sender, recipient, command),
+ * up to 255 data words, and a checksum byte (all bytes XORed). The console's side always speaks first and the device replies.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -21,14 +25,15 @@
 #include "dw_vmu_static_data.h"
 #include "utils.h"
 
-// note that PIO pins are sequential, so MAPLE PIN 5 will be GPIO 17
+// The bus's two wires: pin 1 of the controller plug on GPIO 16, pin 5 on GPIO 17 (PIO needs them next to each other)
 #define PIO_MAPLE_PIN_1 16
 //#define MAPLE_TX_CLOCK_DIVIDER 9.375f   // should equal 62.5ns when sysclock is 150MHz
-#define MAPLE_TX_CLOCK_DIVIDER 8.904f
+#define MAPLE_TX_CLOCK_DIVIDER 8.904f       // about 59 ns a step, a little faster than the 62.5 above
 #define MAPLE_RX_CLOCK_DIVIDER 1.0f     // for reading we look for changes so want as fast as possible
 
 #define MAPLE_WAIT_FOR_RESPONSE_TIMEOUT_US 5000
 
+/* Four payload bytes as one 32-bit word (not used at present) */
 #define FRAME_PAYLOAD_WORD(X, Y) ( (uint32_t)((X->payload)[Y]) | (((uint32_t)(X->payload)[Y+1]) << 8) | (((uint32_t)(X->payload)[Y+2]) << 16) | (((uint32_t)(X->payload)[Y+3]) << 24) )
 
 typedef enum {
@@ -55,6 +60,7 @@ typedef enum {
     SUB_PERIPHERAL_1 = 0x01
 } mp_peripheral_addr_t;
 
+/* Maple commands and replies. The negative ones are errors a device can answer with. */
 enum mp_command_code {
     REQUEST_DEVICE_INFO             = 1,
     REQUEST_EXTENDED_DEVICE_INFO    = 2,
@@ -142,6 +148,7 @@ void parse_device_info_frame(struct mp_rx_frame * rx_frame, mp_device_info_t * d
  */
 void parse_data_transfer_response(struct mp_rx_frame * rx_frame)
 {
+    /* Each word arrives last byte first */
     // Fix the byte order of the payload
     uint32_t *payload = (uint32_t *)rx_frame->payload;
     for (int i = 0; i < rx_frame->word_count; i++)
@@ -156,6 +163,7 @@ void parse_data_transfer_response(struct mp_rx_frame * rx_frame)
     if ( !(cc_frame_payload.func & FUNC_CONTROLLER) )
         return;
 
+    /* On the bus a pressed button is 0, so invert; `cond` has 1 = pressed */
     cond.a = ~cc_frame_payload.buttons & (1 <<  2) ? 1 : 0;
     cond.b = ~cc_frame_payload.buttons & (1 <<  1) ? 1 : 0;
     cond.x = ~cc_frame_payload.buttons & (1 << 10) ? 1 : 0;
@@ -194,6 +202,10 @@ static inline uint32_t pio_sm_get_timeout(PIO pio, uint sm, int64_t * timeout_us
 
 /**
  * Reads a MAPLE data packet from PIO. Try until we get a full packet, or we timeout.
+ *
+ * The PIO program can't tell the start pattern from data, so the pattern comes through as six extra bits (100001) in front
+ * of the packet and every real byte lies across two received ones: its top two bits at the end of one, the other six at the
+ * start of the next. `upper` and `lower` pick those pieces out.
  */
 int read_maple(mp_dreamcast_t * mpb)
 {
@@ -208,7 +220,7 @@ int read_maple(mp_dreamcast_t * mpb)
     uint32_t upper = 0b11111100;
     uint32_t lower = 0b00000011;
     uint8_t cur_byte = 0;
-    uint8_t prev_byte = 0;
+    uint8_t prev_byte = 0;          // holds the first two bits of the byte being put together
     uint8_t packet_byte;
     uint32_t bytes_read = 0;
     uint32_t max_bytes = 5;  // 4 header bytes plus the CRC checksum
@@ -256,7 +268,7 @@ int read_maple(mp_dreamcast_t * mpb)
             bytes_read += 1;
             if (bytes_read == 1)
             {
-                max_bytes += packet_byte*4;
+                max_bytes += packet_byte*4;     // the first byte is the length in 4-byte words
             }
             else if (bytes_read == max_bytes)
             {
@@ -271,7 +283,7 @@ int read_maple(mp_dreamcast_t * mpb)
 }
 
 /**
- * Writes a MAPLE data packet to PIO
+ * Writes a MAPLE data packet to PIO, and leaves the bus ready for the reply
  */
 void write_maple(mp_dreamcast_t * mpb, struct mp_tx_frame * frame)
 {
@@ -294,7 +306,7 @@ void write_maple(mp_dreamcast_t * mpb, struct mp_tx_frame * frame)
         checksum ^= ((uint8_t*) frame)[i];
     }
     // Payload
-    for (uint32_t i = 3; i < frame->word_count*4; i+=4)
+    for (uint32_t i = 3; i < frame->word_count*4; i+=4)     // each word goes out last byte first
     {
         for (uint32_t j = 0; j < 4; j++)
         {
@@ -347,6 +359,7 @@ void send_frame(mp_dreamcast_t * mpb, uint8_t sender_addr, uint8_t recipient_add
     write_maple(mpb, &f);
 }
 
+/* Send a frame and wait for the reply, which is left in rx_buffer */
 mp_error_codes_t mp_request_and_response(mp_dreamcast_t * mpb, uint8_t sender_addr, uint8_t recipient_addr, uint8_t command_code, uint8_t *payload, uint8_t payload_len)
 {
     send_frame(mpb, sender_addr, recipient_addr, command_code, payload, payload_len);
@@ -367,6 +380,7 @@ mp_error_codes_t mp_request_and_response(mp_dreamcast_t * mpb, uint8_t sender_ad
     return MP_OK;
 }
 
+/* Debug builds: print a received frame */
 void print_frame(struct mp_rx_frame *f)
 {
 #ifdef DEBUG
@@ -387,6 +401,7 @@ void print_frame(struct mp_rx_frame *f)
 }
 
 
+/* Load the listening program into PIO 0 and start it */
 void rx_pio_init(mp_pio_block_t * pb)
 {
     pb->pio = pio0;
@@ -395,6 +410,7 @@ void rx_pio_init(mp_pio_block_t * pb)
     maple_rx_program_init(pb->pio, pb->sm, pb->offset, PIO_MAPLE_PIN_1, MAPLE_RX_CLOCK_DIVIDER);
 }
 
+/* Load the sending program into PIO 1. It is only enabled while sending, as both share the same two pins. */
 void tx_pio_init(mp_pio_block_t * pb)
 {
     pb->pio = pio1;
@@ -438,7 +454,7 @@ void mp_dreamcast_init(mp_dreamcast_t * mpb)
 }
 
 /**
- * Request a Device Information response from a target peripheral address
+ * Ask the device at `target_addr` what it is, and note the answer in mpb->peripherals (0 controller, 1 and 2 its slots)
  */
 mp_error_codes_t request_device_information(mp_dreamcast_t * mpb, mp_peripheral_addr_t target_addr)
 {
@@ -486,7 +502,8 @@ mp_error_codes_t request_device_information(mp_dreamcast_t * mpb, mp_peripheral_
 }
 
 /**
- * Request a Device Information response from a target peripheral address
+ * Ask one device for its condition. Not used: the main loop below does this itself, with the function code a controller needs
+ * to answer and the right decoder (this one treats the reply as device information).
  */
 mp_error_codes_t request_get_condition(mp_dreamcast_t * mpb, mp_peripheral_addr_t target_addr)
 {
@@ -523,6 +540,8 @@ mp_error_codes_t request_get_condition(mp_dreamcast_t * mpb, mp_peripheral_addr_
     return MP_OK;
 }
 
+/* Called from core 0 when a picture arrives. Core 1 sends it on its next round. Without a lock: at worst one frame is a mix of
+ * two pictures. */
 void mp_push_vmu_screen_data(mp_dreamcast_t * mpb, uint8_t * data, uint32_t len)
 {
     for (int i = 0; i < 3; i++)
@@ -540,7 +559,10 @@ void mp_push_vmu_screen_data(mp_dreamcast_t * mpb, uint8_t * data, uint32_t len)
  * Run the main Maple loop from the Dreamcast's pov.
  * It is a state machine that waits until it gets a device information response from a connected Main Peripheral before
  * starting to request the peripherals condition.
- * A timeout while waiting for a response will trigger returning to looking for a Maine Peripheral.
+ * A timeout while waiting for a response will trigger returning to looking for a Main Peripheral.
+ *
+ * Each round, about every 10 ms: notice devices put into or taken out of the controller's slots (it reports them in its
+ * sender address), send a waiting VMU picture (slot 1 only), then read the buttons.
  */
 void mp_dreamcast_run(mp_dreamcast_t * mpb)
 {

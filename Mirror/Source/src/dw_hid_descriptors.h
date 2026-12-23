@@ -1,7 +1,8 @@
 /**
  * dw_hid_descriptors.h
  *
- * HID descriptors for different use cases
+ * HID descriptors: the bytes that tell the other side what a gamepad report contains and in which order. The mirror uses
+ * the "gamepad" one. "basic" is Dreamwave's original (DW_HID_LAYOUT_BASIC builds); "xbox" is not used.
  *
  * Copyright (c) 2024 Colin Luoma
  */

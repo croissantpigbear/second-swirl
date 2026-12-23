@@ -1,5 +1,8 @@
 /**
  * dw_link.c: see dw_link.h.
+ *
+ * Keeps the latest of everything the receiver sends (status, VMU picture, controller state) for the screens to read, and
+ * a short queue of commands going the other way.
  */
 
 #include "dw_link.h"
@@ -11,15 +14,15 @@
 #define PING_PERIOD_MS  1000    /* how often the round trip to the receiver is measured */
 #define PING_GIVE_UP_MS 3000    /* no echo by then: that ping is lost, the next one is sent */
 
-static uint16_t         s_cid;
-static bool             s_have_status;
+static uint16_t         s_cid;                  /* the open channel, 0 = none */
+static bool             s_have_status;          /* the s_have_* flags: something has arrived on this channel */
 static dw_link_status_t s_status;
-static uint32_t         s_status_ms;
+static uint32_t         s_status_ms;            /* when it arrived */
 static uint8_t          s_vmu[DW_LINK_VMU_BYTES];
 static bool             s_have_vmu;
 static bool             s_have_pad;
 static dw_link_pad_t    s_pad;
-static uint32_t         s_seq;
+static uint32_t         s_seq;                  /* counts changes: dw_link_seq() */
 static bool             s_want_pad;             /* the screen wants the controller state streamed */
 static uint16_t         s_cmds[CMD_QUEUE];      /* commands waiting for the radio, oldest first: cmd | argument << 8 */
 static int              s_ncmds;
@@ -30,6 +33,7 @@ static int32_t          s_latency_ms = -1;      /* last measured round trip, -1 
 
 static uint32_t now_ms(void) { return to_ms_since_boot(get_absolute_time()); }
 
+/* Queue a command and ask BTstack for a turn to send it. It leaves in dw_link_on_can_send(). */
 static void queue_cmd_arg(uint8_t cmd, uint8_t arg)
 {
     if (!s_cid)
@@ -44,6 +48,7 @@ static void queue_cmd_arg(uint8_t cmd, uint8_t arg)
 }
 static void queue_cmd(uint8_t cmd) { queue_cmd_arg(cmd, 0); }
 
+/* A new channel: nothing from the last one is still true */
 void dw_link_on_open(uint16_t cid)
 {
     s_cid = cid;
@@ -69,6 +74,7 @@ void dw_link_on_closed(void)
     s_seq++;
 }
 
+/* Counts as a change only if the picture really differs, so the screen isn't redrawn for nothing */
 void dw_link_on_vmu(const uint8_t *img192)
 {
     if (!s_have_vmu || memcmp(s_vmu, img192, sizeof(s_vmu)) != 0)
@@ -79,6 +85,8 @@ void dw_link_on_vmu(const uint8_t *img192)
     }
 }
 
+/* A message other than the picture: the controller state (12 bytes) or the status (96). Each decoder checks length, magic
+ * and version, so anything unknown is dropped. */
 void dw_link_on_data(const uint8_t *p, uint16_t n)
 {
     dw_link_pad_t pad;
@@ -103,6 +111,7 @@ void dw_link_on_data(const uint8_t *p, uint16_t n)
     s_have_status = true;
 }
 
+/* Our turn: send the oldest command. If the send fails it stays queued. More waiting: ask for another turn. */
 void dw_link_on_can_send(void)
 {
     if (!s_cid || s_ncmds == 0)
@@ -142,6 +151,7 @@ bool dw_link_send(uint8_t cmd)
     return true;
 }
 
+/* The wish is remembered in s_want_pad, so it is sent again if the receiver reconnects (dw_link_on_open) */
 void dw_link_set_pad_stream(bool on)
 {
     if (on == s_want_pad)
@@ -160,6 +170,8 @@ bool dw_link_pad(dw_link_pad_t *out)
     return true;
 }
 
+/* Measures the round trip: send a ping with a new id, and the receiver puts that id in its next status. One ping at a time;
+ * if the echo doesn't come within PING_GIVE_UP_MS that one is forgotten and the next is sent. */
 void dw_link_task(void)
 {
     if (!s_cid || !s_have_status)               /* the receiver answers pings from its first status on */

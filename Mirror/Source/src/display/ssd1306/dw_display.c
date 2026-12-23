@@ -3,10 +3,14 @@
  *
  * SSD1306 128x64 I2C display driver for Dreamwave.
  *
+ * How it draws: everything goes into `fb`, a copy of the screen in memory. Whoever changes it marks the rectangle it
+ * touched as "dirty", and dw_display_task() sends that part to the panel, one 8-pixel-high strip ("page") per call. A whole
+ * screen takes about 25 ms over I2C, so sending it in one go would hold up Bluetooth.
+ *
  * Two views, switched with the screen button (dw_display_set_view). It starts on the receiver view.
  *
  * Controller view (128x64):
- *   x =  0..95   a large live view of the wired controller (triggers, stick, d-pad, A/B/X/Y, START)
+ *   x =  0..95   a large live view of the controller (triggers, stick, d-pad, A/B/X/Y, START)
  *   x = 96..127  status strip, top to bottom:
  *                  y  1..21  Bluetooth icon (solid / blinking / slashed)
  *                  y 23..31  Maple bus status: [main][slot1][slot2], one letter each
@@ -83,7 +87,8 @@ extern controller_condition_t cond;
 #define MAPLE_X0        (STATUS_X0 + 1)         // 97, 3 cells + 2 gaps = 29px wide
 #define MAPLE_CELL_STEP (MAPLE_CELL_W + 1)
 
-// ---- Mini controller view ----
+// ---- Mini controller view: a small copy that used to be in the status strip and is no longer drawn. Of these sizes only
+// TRIG_Y, TRIG_INNER_W, STICK_TRAVEL and CTRL_AREA_* are still used. ----
 #define TRIG_Y          33
 #define TRIG_W          12
 #define TRIG_H          4
@@ -122,17 +127,18 @@ extern controller_condition_t cond;
 // shifted by 2 pixels and there's garbage on one edge, set this to 2.
 #define COLUMN_OFFSET 0
 
-static uint8_t fb[OLED_PAGES * OLED_W];
-static bool present = false;
+static uint8_t fb[OLED_PAGES * OLED_W];     // the picture: one byte = 8 pixels below each other, lowest bit at the top
+static bool present = false;                // a panel answered, and has not failed since
 
 // Dirty region still to be sent: column range x page range
 static bool dirty = false;
 static int dirty_x0 = 0, dirty_x1 = 0;
 static uint8_t dirty_p0 = 0, dirty_p1 = 0;
-static uint8_t next_page = 0;
+static uint8_t next_page = 0;               // the next page of it to send
 
 /* ---------- I2C helpers ---------- */
 
+/* Send commands (at most 15 bytes). False if the panel doesn't acknowledge. */
 static bool oled_cmd(const uint8_t *cmds, size_t n)
 {
     uint8_t buf[16];
@@ -143,6 +149,7 @@ static bool oled_cmd(const uint8_t *cmds, size_t n)
     return i2c_write_blocking(DW_DISPLAY_I2C, DW_DISPLAY_ADDR, buf, n + 1, false) == (int)(n + 1);
 }
 
+/* Send picture bytes; the panel puts them side by side from the current position */
 static bool oled_data(const uint8_t *data, size_t n)
 {
     uint8_t buf[OLED_W + 1];
@@ -155,6 +162,7 @@ static bool oled_data(const uint8_t *data, size_t n)
 
 /* ---------- framebuffer helpers ---------- */
 
+/* Add a rectangle (pixels, ends included) to what still has to be sent */
 static void mark_dirty(int x0, int x1, int y0, int y1)
 {
     uint8_t p0 = (uint8_t)(y0 >> 3);
@@ -293,6 +301,8 @@ static void draw_bt_rune(int ox, int oy)
     fb_line(ox + RUNE_W, oy + q1,       ox + 0,      oy + q3);
 }
 
+/* Bluetooth icon: solid when connected, blinking slowly when pairing and quickly when reconnecting, struck through when idle.
+ * Like the other update_* functions it returns without drawing if nothing changed since the last time. */
 static void update_bt_status(void)
 {
     dw_bt_connection_state_t s = dw_bt_connection_state();
@@ -391,7 +401,7 @@ typedef struct {
     uint8_t big_sx, big_sy;     // 0..BIG_STICK_TRAVEL
 } mini_state_t;
 
-// ---- Large controller view (left 96 columns, shown until the first VMU image) ----
+// ---- Large controller view (left 96 columns) ----
 #define BIG_TRIG_Y          0
 #define BIG_TRIG_H          7
 #define BIG_TRIG_W          39
@@ -417,6 +427,7 @@ typedef struct {
 
 #define RX_REFRESH_MS   50      // receiver view: redraw at most 20 times a second (blinking is 400 ms)
 
+/* Which view is showing */
 static dw_view_t view_mode = DW_VIEW_RECEIVER;     // start on the mirror of the receiver's screen
 
 enum { B_A, B_B, B_X, B_Y, B_UP, B_DOWN, B_LEFT, B_RIGHT, B_START, B_C, B_Z };
@@ -425,6 +436,7 @@ static mini_state_t mini_last;
 static bool mini_valid = false;
 static uint32_t mini_last_ms = 0;
 
+/* Collect everything that is drawn, already in screen units: a stick move too small to see is then not a change */
 static void snapshot_controller(mini_state_t *m)
 {
     // What to show: the controller state the receiver is sending the Dreamcast (streamed while this view is up), else
@@ -478,6 +490,7 @@ static void draw_key(int x, int y, int w, int h, bool pressed, char letter)
         fb_char_ink(x + (w - 3) / 2, y + (h - 5) / 2, letter, !pressed);
 }
 
+/* The large controller on the left: triggers, stick, d-pad, A B X Y and START */
 static void draw_big(const mini_state_t *m)
 {
     fb_fill_rect(VMU_X0, 0, VMU_X1 - VMU_X0 + 1, OLED_H, false);
@@ -515,6 +528,7 @@ static void draw_big(const mini_state_t *m)
     mark_dirty(VMU_X0, VMU_X1, 0, OLED_H - 1);
 }
 
+/* The C and Z buttons, in the strip on the right */
 static void draw_controller(const mini_state_t *m)
 {
     fb_fill_rect(STATUS_X0, CTRL_AREA_Y0, STATUS_X1 - STATUS_X0 + 1, CTRL_AREA_Y1 - CTRL_AREA_Y0 + 1, false);
@@ -533,6 +547,7 @@ static void draw_controller(const mini_state_t *m)
 #endif
 }
 
+/* Redraws the controller if anything moved, at most every CTRL_REFRESH_MS */
 static void update_controller(void)
 {
     uint32_t ms = to_ms_since_boot(get_absolute_time());
@@ -588,7 +603,9 @@ static void update_battery(void)
     mark_dirty(STATUS_X0, STATUS_X1, BAT_Y0, BAT_Y1);
 }
 
-/* ---------- receiver view ---------- */
+/* ---------- receiver view ----------
+ * Drawn whole into a second buffer with the receiver's own code, compared with what is showing, and only the area that differs
+ * is sent. */
 
 static uint8_t rx_fb[OLED_PAGES * OLED_W];
 static uint32_t rx_last_ms = 0;
@@ -735,6 +752,7 @@ void dw_display_task(void)
     if (!dirty)
         return;
 
+    /* One page per call: the rest waits for the next pass of the main loop */
     // Set page and start column, then send one page of the dirty column range
     int col = dirty_x0 + COLUMN_OFFSET;
     uint8_t pos[3] = {

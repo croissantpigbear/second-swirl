@@ -3,6 +3,11 @@
 ;
 ; Read bits from the Dreamcast Maple bus
 ;
+; The two wires take turns: whichever one falls is the clock, and at that moment the other one holds the data bit. So there
+; are no fixed timings here. The program runs as fast as it can, watches for a change, and works out the bit from the state
+; the wires changed to:   00 -> bit 0    01 or 10 (one still high) -> bit 1
+; Bits are gathered into bytes and handed over by "autopush" after every 8.
+;
 ; Copyright (c) 2024 Colin Luoma
 ;
 
@@ -61,7 +66,7 @@ static inline void maple_rx_program_init(PIO pio, uint sm, uint offset, uint pin
     sm_config_set_in_pins(&c, pin); // for WAIT, IN
     sm_config_set_jmp_pin(&c, pin); // for JMP
 
-    // Shift to right, autopush enabled after 8 bits
+    // Shift left (the first bit received ends up highest), autopush after 8 bits
     sm_config_set_in_shift(&c, false, true, 8);
 
     // Deeper FIFO as we're not doing any TX

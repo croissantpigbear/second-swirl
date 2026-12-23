@@ -1,7 +1,16 @@
 /**
  * dw_bt_hid.c
  *
- * Handle all things Bluetooth and HID
+ * The mirror's Bluetooth: a gamepad to the outside, with the receiver's private channel beside it (see dw_bt_hid.h).
+ *
+ * How a connection goes:
+ *   1. power-on. A receiver is remembered (dw_bt_tlv.c): call it. None: be discoverable until one connects (pairing).
+ *   2. the HID (gamepad) connection opens. The receiver's address is saved for next time.
+ *   3. the receiver opens the private L2CAP channel. Its messages go to dw_link.c, the VMU picture also to the screen.
+ *   4. connection lost: three quick tries to reconnect, then one every few seconds for as long as it takes.
+ *
+ * BTstack works with events: it calls the two "packet handlers" below when something happens, and to send anything we first
+ * ask for a "can send now" event and send when that arrives. All of it runs on core 0, from the main loop.
  *
  * Modified from https://github.com/bluekitchen/btstack/blob/master/example/hid_keyboard_demo.c
  * Copyright (C) 2014 BlueKitchen GmbH
@@ -32,21 +41,22 @@ extern mp_dreamcast_t * mpb;
 extern controller_condition_t cond;
 
 static const char hid_device_name[] = DW_CONTROLLER_NAME;
+/* Our place in BTstack's list of event listeners */
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
 static bd_addr_t host_addr;                 // last connected-to BT host
 static bool found_last_host_addr = false;   // do we have a previous BT host address? Either in TLV or from
                                             // a new connection
-// working buffers
+// The service records other devices read to learn what this is: the HID descriptor, and the vendor and product IDs
 static uint8_t hid_service_buffer[720];
 static uint8_t device_id_sdp_service_buffer[100];
 
-// HID connection ID
+// HID connection ID, 0 = not connected
 static uint16_t hid_cid;
 
 // Connection states
 static dw_bt_connection_state_t state = DW_BT_STATE_IDLE;
-static uint8_t reconnect_attempts = 0;
+static uint8_t reconnect_attempts = 0;      // quick tries made since the connection was lost
 static btstack_timer_source_t reconnect_timer;
 
 
@@ -76,13 +86,16 @@ void send_controller_report()
  * "nothing pressed" report when the controller goes away, then checks again every DW_IDLE_POLL_MS. */
 #define DW_IDLE_POLL_MS 100
 static btstack_timer_source_t idle_timer;
-static bool pad_was_present = false;
+static bool pad_was_present = false;    // a report from a real controller has been sent since it was last released
 
+
+/* A Dreamcast controller is wired to this unit and answering (never, on a normal mirror) */
 static bool pad_present(void)
 {
     return mpb && mpb->state == MP_DREAMCAST_STATE_RUNNING;
 }
 
+/* Idle time over: ask to send again, which brings us back to on_can_send_now() */
 static void idle_timer_handler(btstack_timer_source_t *ts)
 {
     (void)ts;
@@ -90,6 +103,8 @@ static void idle_timer_handler(btstack_timer_source_t *ts)
         hid_device_request_can_send_now_event(hid_cid);
 }
 
+/* The radio is free for a HID report. With a controller: send its state and ask again straight away, so reports go out as
+ * fast as the radio takes them. Without: stay silent and look again after DW_IDLE_POLL_MS. */
 static void on_can_send_now(void)
 {
     if (pad_present())
@@ -111,6 +126,7 @@ static void on_can_send_now(void)
     btstack_run_loop_add_timer(&idle_timer);
 }
 
+/* Pack a controller state into the chosen HID layout and send it */
 static void send_report_from(const controller_condition_t *c)
 {
 #ifdef DW_HID_LAYOUT_BASIC
@@ -140,6 +156,7 @@ static void send_report_from(const controller_condition_t *c)
 }
 
 
+/* Become visible, so a searching receiver finds this unit and connects. Used when no receiver is remembered. */
 void start_pairing()
 {
     DEBUG_PRINT("Starting pairing\r\n");
@@ -154,6 +171,7 @@ void start_pairing()
 static uint16_t l2cap_cid = 0;
 void hid_schedule_reconnect(void);
 
+/* Call the remembered receiver. Success or failure arrives later as HID_SUBEVENT_CONNECTION_OPENED. */
 void hid_try_reconnect()
 {
     if (!found_last_host_addr) {
@@ -200,7 +218,7 @@ void hid_schedule_reconnect(void)
 }
 
 /**
- * Bluetooh HCI and HID event packet handler
+ * Bluetooth events: the radio coming up, pairing, and the gamepad (HID) connection opening, closing or ready to send
  */
 static void hci_hid_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * packet, uint16_t packet_size)
 {
@@ -288,6 +306,7 @@ static void hci_hid_packet_handler(uint8_t packet_type, uint16_t channel, uint8_
                             }
                             break;
 
+                        /* Lost, or closed by the receiver: tidy up and start calling it again */
                         case HID_SUBEVENT_CONNECTION_CLOSED:
                             DEBUG_PRINT("HID disconnected\n");
                             hid_cid = 0;
@@ -320,7 +339,8 @@ static void hci_hid_packet_handler(uint8_t packet_type, uint16_t channel, uint8_
 }
 
 /**
- * Bluetooth custom L2CAP packet handler
+ * The receiver's private channel (link/dw_link_proto.h): it opening and closing, its messages, and our turn to send.
+ * Messages are told apart by length: 192 bytes is the VMU picture, anything else goes to dw_link.c, which checks it.
  */
 static void l2cap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     switch (packet_type)
@@ -345,6 +365,7 @@ static void l2cap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t
             switch (hci_event_packet_get_type(packet))
             {
                 case L2CAP_EVENT_INCOMING_CONNECTION:
+                    /* one channel at a time */
                     if (l2cap_cid != 0)
                     {
                         l2cap_decline_connection(l2cap_event_incoming_connection_get_local_cid(packet));
@@ -393,7 +414,7 @@ static void l2cap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t
 }
 
 /**
- * Initialize BTStack and configure for HID. Run BTStack.
+ * Set up Bluetooth: what this device says it is, its services, and the event handlers; then switch the radio on.
  */
 int dw_bt_init()
 {
@@ -404,17 +425,17 @@ int dw_bt_init()
         found_last_host_addr = true;
     }
 
-    // GAP
+    // GAP: how the unit appears to others. Hidden for now; made visible when pairing.
     gap_discoverable_control(0);
     gap_set_class_of_device(0x2508);    // 0x2508 is a generic gamepad
     gap_set_local_name(DW_CONTROLLER_NAME);  // name of the device
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_ROLE_SWITCH | LM_LINK_POLICY_ENABLE_SNIFF_MODE);
     gap_set_allow_role_switch(true);
 
-    // L2CAP
+    // L2CAP: the layer that carries channels over the connection
     l2cap_init();
 
-    // SDP
+    // SDP: the list of services other devices can ask for
     sdp_init();
 
     // HID
@@ -434,7 +455,7 @@ int dw_bt_init()
         .device_name = hid_device_name
     };
 
-    // Add HID to the SDP records
+    // Describe the gamepad service, and add it to the list
     memset(hid_service_buffer, 0, sizeof(hid_service_buffer));
     hid_create_sdp_record(hid_service_buffer, sdp_create_service_record_handle(), &hid_params);
     btstack_assert(de_get_len(hid_service_buffer) <= sizeof(hid_service_buffer));

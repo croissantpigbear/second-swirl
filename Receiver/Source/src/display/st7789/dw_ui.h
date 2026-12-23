@@ -129,9 +129,9 @@ typedef struct {
 typedef struct {
     dw_ui_state_t state;            /* write here */
     dw_ui_sink_t  sink;
-    uint32_t      sig[DW_UI_WIDGETS];
-    bool          drawn[DW_UI_WIDGETS];
-    bool          chrome_drawn;
+    uint32_t      sig[DW_UI_WIDGETS];       /* each widget's signature when it was last drawn */
+    bool          drawn[DW_UI_WIDGETS];     /* it has been drawn since the last dw_ui_invalidate() */
+    bool          chrome_drawn;             /* so has the background between the widgets */
     bool          portrait;         /* 240x320 layout (dw_ui_set_portrait); default 320x240 */
     bool          controller_view;  /* the controller view in place of the main screen (dw_ui_set_controller_view) */
 } dw_ui_t;

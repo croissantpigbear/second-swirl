@@ -1,5 +1,5 @@
 /**
- * dw_battery.c: the MAX17048 fuel gauge. See dw_battery.h.
+ * dw_battery.c: the battery, from a MAX17048 fuel gauge or from the Pico's own VSYS. See dw_battery.h.
  *
  * Registers (16-bit, big-endian): VCELL 0x02, SOC 0x04, VERSION 0x08 (0x001x), CRATE 0x16.
  * The gauge works out the charge from the cell voltage alone (its ModelGauge algorithm), so it needs no setup and no
@@ -35,11 +35,11 @@
 #define CHG_ON           10                 /* about +2 %/h */
 #define CHG_OFF          2                  /* about +0.4 %/h */
 
-static dw_battery_t s_bat;
-static uint32_t s_next_ms;
+static dw_battery_t s_bat;                  /* the latest reading: dw_battery_get() */
+static uint32_t s_next_ms;                  /* when to read again */
 static bool s_inited;
 static bool s_gauge_seen;                   /* a gauge answered at some point: keep looking for it if it goes away */
-static uint32_t s_vsys_ema;                 /* mV x 16, 0 = start again */
+static uint32_t s_vsys_ema;                 /* smoothed VSYS voltage, mV x 16 (keeps small steps); 0 = start again */
 
 /* Charger-board build: the battery reaches VSYS through a Schottky diode, which drops about 0.3 V at the mirror's
  * current. Added back before the voltage is turned into a percentage. 0 for the LiPo SHIM. */
@@ -51,12 +51,14 @@ static uint32_t s_vsys_ema;                 /* mV x 16, 0 = start again */
  * wire from the charger's IN+ (a cable in the charger's USB-C), or the Pico's own micro-USB. The battery must never be
  * wired to VBUS: it goes to VSYS through the diode, or the Pico sees "USB" all the time (bolt and dashes). */
 
-/* Voltage under load -> charge, for a LiPo/Li-ion cell (4.2 V full) */
+/* Voltage under load -> charge, for a LiPo/Li-ion cell (4.2 V full). Not a straight line:
+ * from 80 % down to 20 % the voltage falls only 0.3 V, so a small error in the voltage is a large one in the percentage. */
 static const struct { uint16_t mv; uint8_t pct; } CURVE[] = {
     { 3300, 0 }, { 3500, 3 }, { 3620, 10 }, { 3670, 20 }, { 3710, 30 }, { 3750, 40 }, { 3790, 50 },
     { 3840, 60 }, { 3900, 70 }, { 3970, 80 }, { 4050, 90 }, { 4150, 100 },
 };
 
+/* Find the two points of the curve around `mv` and go in a straight line between them */
 uint8_t dw_battery_pct_from_mv(uint16_t mv)
 {
     const unsigned n = sizeof(CURVE) / sizeof(CURVE[0]);
@@ -82,6 +84,7 @@ dw_battery_t dw_battery_decode(uint16_t vcell, uint16_t soc, int16_t crate, bool
     return b;
 }
 
+/* One 16-bit register from the gauge. The timeout keeps a dead or half-wired bus from hanging the unit. */
 static bool read_reg(uint8_t reg, uint16_t *out)
 {
     uint8_t v[2];
@@ -93,6 +96,7 @@ static bool read_reg(uint8_t reg, uint16_t *out)
     return true;
 }
 
+/* GP26/GP27 as the I2C bus (again, after line_level() has used them as plain pins) */
 static void pins_i2c(void)
 {
     gpio_set_function(DW_BATTERY_SDA_PIN, GPIO_FUNC_I2C);
@@ -198,6 +202,8 @@ static bool read_vsys(dw_battery_t *b)
     return true;
 }
 
+/* Runs on every pass of the main loop, but only does something every 2 s: try the gauge (for the first 3 minutes, or always
+ * once one has been seen), otherwise read VSYS. */
 void dw_battery_task(void)
 {
     if (!s_inited)
@@ -211,7 +217,7 @@ void dw_battery_task(void)
     uint16_t ver = 0, vcell, soc, crate;
     bool was_gauge = s_bat.present && s_bat.source == DW_BAT_SRC_GAUGE;
     bool id_ok = look && read_reg(REG_VERSION, &ver) && (ver & 0xFFF0u) == 0x0010u;
-    bool answered = id_ok || ver != 0;
+    bool answered = id_ok || ver != 0;      /* something replied, even if it isn't a MAX17048 */
     if (id_ok && read_reg(REG_VCELL, &vcell) && read_reg(REG_SOC, &soc) && read_reg(REG_CRATE, &crate))
     {
         s_bat = dw_battery_decode(vcell, soc, (int16_t)crate, was_gauge && s_bat.charging);

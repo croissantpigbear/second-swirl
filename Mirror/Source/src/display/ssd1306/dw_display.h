@@ -3,10 +3,10 @@
  *
  * SSD1306 128x64 I2C display driver.
  * Controller view:
- *  - Left 96 columns: a large live view of the wired controller.
+ *  - Left 96 columns: a large live view of the controller: what the receiver is sending the Dreamcast.
  *  - Right 32 columns: status strip, top to bottom:
- *      Bluetooth icon (from dw_bt_connection_state()), Maple bus status (main/slot1/slot2),
- *      and a mini live view of the controller (triggers, d-pad, A/B/X/Y, stick, START).
+ *      Bluetooth icon (from dw_bt_connection_state()), the C and Z buttons (or, with a Dreamcast pad wired in, the
+ *      Maple bus status: main/slot1/slot2), and this unit's battery.
  *
  * Receiver view: the receiver's own screen, mirrored from what it sends over the link.
  *
@@ -33,7 +33,7 @@ void dw_display_set_view(dw_view_t v);
 dw_view_t dw_display_view(void);
 
 /**
- * Refresh the status strip if the Bluetooth state changed (or the icon should blink), then
+ * Redraw whatever changed in the view being shown, then
  * send at most one page (~3ms at 400kHz) of any dirty region to the panel.
  * Call repeatedly from the main loop on core0.
  */

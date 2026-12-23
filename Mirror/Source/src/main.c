@@ -1,7 +1,12 @@
 /**
  * main.c
  *
- * Dreamwave setup and init
+ * Start-up and the main loop.
+ *
+ * Core 0 runs everything: Bluetooth (BTstack), the screen, the buttons, the battery and the receiver link. There are no
+ * threads and no interrupts of our own: each part has a "task" function that does a little work and returns, and the loop
+ * at the bottom calls them in turn. So a task must never wait for long, or the Bluetooth link suffers.
+ * Core 1 idles, unless the firmware was built for a wired Dreamcast pad (DW_MAPLE_HOST), when it runs the Maple bus.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -24,9 +29,12 @@
 #include "dw_link.h"
 #include "dw_battery.h"
 
+/* The Dreamcast pad wired to this unit, if any. On a normal mirror it only ever says "no pad". */
 mp_dreamcast_t * mpb;
+/* Set by core 1 once core 0 may pause it (needed for writing flash). */
 volatile bool core1_ready = false;
 
+/* Core 1 with a Dreamcast pad wired to the unit (DW_MAPLE_HOST builds only): polls the pad for ever. */
 void maple_entry()
 {
     // Enable core0 to lockout core1 while writing to flash
@@ -49,6 +57,7 @@ static void core1_idle(void)
 }
 #endif
 
+/* Pressed = the pin reads low: the button connects it to GND, against the pull-up. */
 static bool screen_btn_pressed(void) { return !gpio_get(DW_BUTTON_PIN); }
 
 int main(void)
@@ -57,6 +66,7 @@ int main(void)
     gpio_init(DW_BUTTON_PIN);
     gpio_set_dir(DW_BUTTON_PIN, GPIO_IN);
     gpio_pull_up(DW_BUTTON_PIN);
+    /* Let the pull-up lift the pin before it is read */
     sleep_ms(5);
     if (boot_button_choose(screen_btn_pressed, sleep_ms) == BOOT_UPDATE)
         rom_reset_usb_boot(0, 0);       // never returns
@@ -82,6 +92,8 @@ int main(void)
     while (!core1_ready) tight_loop_contents();
 #endif
 
+    /* The "async context" is the to-do list shared by the wireless chip's driver and BTstack. The polled kind is used, so
+     * their work happens only inside async_context_poll() in the loop below and can never interrupt the drawing code. */
     // Setup our context to use with btstack
     async_context_poll_t bt_context;
     async_context_poll_init_with_defaults(&bt_context);

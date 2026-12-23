@@ -9,6 +9,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+// Prints file, line and function to the serial port in Debug builds; costs nothing in Release builds
 #ifdef DEBUG
 #define DEBUG_PRINT(fmt, args...) \
         printf("DEBUG: %s:%d:%s(): " fmt, __FILE__, __LINE__, __func__, ## args)

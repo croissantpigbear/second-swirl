@@ -1,7 +1,8 @@
 /**
  * dw_bt_tlv.c
  *
- * Interface for storing data in btstack's tlv, e.g. bluetooth addresses
+ * Remembers small things in flash across power-offs: at present only the receiver's Bluetooth address, so the mirror can
+ * reconnect to it at once. It uses BTstack's own "tag, length, value" store, where BTstack also keeps the pairing keys.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -13,6 +14,7 @@
 #include "dw_bt_tlv.h"
 #include "utils.h"
 
+/* BTstack's flash store: its functions, and the object they work on */
 static const btstack_tlv_t* tlv_impl;
 static btstack_tlv_flash_bank_t* tlv_context;
 
@@ -25,6 +27,7 @@ void dw_bt_tlv_init()
     }
 }
 
+/* Reads a value into `buf` (6 bytes for an address). Returns its size, or 0 if nothing is stored. */
 int dw_bt_tlv_get_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
 {
     int r;
@@ -40,6 +43,7 @@ int dw_bt_tlv_get_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
     return r;
 }
 
+/* Saves a value. Writing flash stops both cores for a moment, so do it only when something changed or on a new connection. */
 int dw_bt_tlv_set_tag(dw_bt_tlv_tag_t tag, uint8_t * buf)
 {
     // returns 0 on success

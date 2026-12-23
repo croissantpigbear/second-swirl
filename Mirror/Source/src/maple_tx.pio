@@ -3,6 +3,10 @@
 ;
 ; Write bits to the Dreamcast Maple bus
 ;
+; "set pins n" sets both wires at once: bit 0 is Maple pin 1, bit 1 is Maple pin 5, so 3 = both high, 1 = only pin 1 high,
+; 2 = only pin 5 high. The number in [ ] is extra waiting steps. The wires take turns as clock: a bit is sent by setting
+; the data wire and then letting the other one fall. That is why the code has two almost equal halves, phase 1 and phase 2.
+;
 ; Copyright (c) 2024 Colin Luoma
 ;
 
@@ -70,7 +74,7 @@ static inline void maple_tx_program_init(PIO pio, uint sm, uint offset, uint pin
     sm_config_set_sideset_pins(&c, pin+1);
     sm_config_set_jmp_pin(&c, pin); // for JMP
 
-    // Shift to right, autopull enabled 8 bits at a time
+    // Shift left (the highest bit goes out first), autopull 8 bits at a time
     sm_config_set_out_shift(&c, false, true, 8);
 
     // Deeper FIFO as we're not doing any RX

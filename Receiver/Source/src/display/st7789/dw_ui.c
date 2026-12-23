@@ -8,6 +8,14 @@
  *   y  58..80   bank row        bank number, 10 pips
  *   y  82..182  middle          VMU screen at 3x (left); Maple slots and receiver link (right)
  *   y 184..240  SD panel        card status, save progress, "safe to power off"
+ *
+ * How it works. The screen is a table of widgets (WIDGETS... near the end): a rectangle, a function that draws it, and a
+ * function that makes a "signature", a number worked out from every value the widget shows. dw_ui_task() goes through the
+ * table; a widget whose signature is the same as when it was last drawn is skipped, and the others are drawn into a buffer
+ * and sent. So if you make a widget show a new value, add that value to its sig_ function too, or it won't be redrawn.
+ *
+ * There are four tables: main screen and controller view, each landscape and portrait. The draw functions are shared between
+ * the two orientations and take the positions that differ from a layout struct (LL, PL).
  */
 
 #include <stdio.h>
@@ -35,6 +43,7 @@
 #define C_LCD_BG    GFX_HEX(0xB7C79B)
 #define C_LCD_INK   GFX_HEX(0x1E2A1B)
 
+/* Short names for the fonts: small labels, normal and bold text, the title, and fixed-width digits */
 #define F_LABEL   (&gfx_font_label)
 #define F_TEXT    (&gfx_font_text)
 #define F_TEXT_B  (&gfx_font_text_b)
@@ -42,6 +51,7 @@
 #define F_MONO    (&gfx_font_mono)
 #define F_MONO_B  (&gfx_font_mono_b)
 
+/* Two characters the fonts keep at codes 1 and 2 */
 #define MIDDOT "\001"
 #define ARROW  "\002"
 
@@ -71,6 +81,7 @@ static layout_t LL;
 
 /* ---------------------------------------------------------------- small helpers */
 
+/* Capitals, cut to fit */
 static void upper(char *dst, size_t cap, const char *src)
 {
     size_t i = 0;
@@ -87,6 +98,7 @@ static int caps_label(gfx_t *g, int x, int baseline, const char *s, gfx_color_t 
     return gfx_text(g, F_LABEL, x, baseline, buf, c, 1);
 }
 
+/* The width caps_label() would take */
 static int caps_width(const gfx_font_t *f, const char *s, int spacing)
 {
     char buf[48];
@@ -94,6 +106,7 @@ static int caps_width(const gfx_font_t *f, const char *s, int spacing)
     return gfx_text_width(f, buf, spacing);
 }
 
+/* "saved 12s ago", then minutes, then hours */
 static void fmt_ago(char *out, size_t n, int32_t s)
 {
     if (s < 60)        snprintf(out, n, "saved %lds ago", (long)s);
@@ -101,7 +114,7 @@ static void fmt_ago(char *out, size_t n, int32_t s)
     else               snprintf(out, n, "saved %ldh ago", (long)(s / 3600));
 }
 
-/* Stroke polyline from a 14x24 design box, scaled and placed */
+/* The Bluetooth sign: a line through six points in a 14x24 box, scaled and placed */
 static void draw_rune(gfx_t *g, float ox, float oy, float s, gfx_color_t c)
 {
     static const float p[] = { 1, 7, 12, 17, 7, 22, 7, 2, 12, 7, 1, 17 };
@@ -408,8 +421,10 @@ static const pad_layout_t PAD_PORTRAIT  = { 42, 56, 12, 22, 112, 128, 218,  64, 
                                             64, 220,  178, 118, 176,  118, 198,   8, 296 };
 static const pad_layout_t PAD_LANDSCAPE = { 40, 50, 10, 22, 150, 170, 298,  70, 110, 36,  160,  94, 25,
                                             70, 190,  250, 110, 172,  160, 172, 118, 234 };
+/* The controller view's layout in use, as LL is the main screen's */
 static pad_layout_t PL;
 
+/* A round button with its letter, filled while held */
 static void pad_button(gfx_t *g, float cx, float cy, float r, const char *label, bool held)
 {
     if (held)
@@ -420,6 +435,7 @@ static void pad_button(gfx_t *g, float cx, float cy, float r, const char *label,
     gfx_text(g, F_TEXT_B, (int)(cx - w / 2.0f + 0.5f), (int)(cy + 5), label, held ? C_BG : C_MUTED, 0);
 }
 
+/* A stick: a circle with a cross, and a dot where it is pushed. The dot turns orange outside a small dead zone. */
 static void pad_stick(gfx_t *g, float cx, float cy, float r, uint8_t x, uint8_t y, bool valid, const char *label)
 {
     gfx_round_rect(g, cx - r, cy - r, 2 * r, 2 * r, r, false, 0, 1.2f, C_DIM);
@@ -473,6 +489,7 @@ static void draw_pad_title(gfx_t *g, const view_t *v)
     caps_label(g, bx - 6 - lw, PL.title_base, "Battery", C_MUTED);
 }
 
+/* A trigger as a bar, filled as far as it is pulled */
 static void pad_trigger(gfx_t *g, int x0, int x1, uint8_t val, bool valid)
 {
     float w = (float)(x1 - x0);
@@ -517,6 +534,7 @@ static void draw_pad_buttons(gfx_t *g, const view_t *v)
     pad_button(g, PL.bt_cx + 16, PL.cz_y, 10.0f, "Z", h & UI_PAD_Z);
 }
 
+/* The d-pad and START */
 static void draw_pad_dpad(gfx_t *g, const view_t *v)
 {
     const ui_pad_t *p = &v->s->pad;
@@ -537,6 +555,7 @@ static void draw_pad_dpad(gfx_t *g, const view_t *v)
     caps_label(g, (int)(PL.start_cx - w / 2.0f), (int)PL.start_cy + 20, "Start", C_MUTED);
 }
 
+/* The raw numbers, for checking a stick's centre and range */
 static void draw_pad_numbers(gfx_t *g, const view_t *v)
 {
     const ui_pad_t *p = &v->s->pad;
@@ -548,6 +567,7 @@ static void draw_pad_numbers(gfx_t *g, const view_t *v)
     gfx_text(g, F_MONO, PL.read_x, PL.read_base, t, C_MUTED, 0);
 }
 
+/* defined with the other signatures below */
 static uint32_t sig_pad_title(const view_t *v);
 static uint32_t sig_pad_triggers(const view_t *v);
 static uint32_t sig_pad_stick(const view_t *v);
@@ -556,6 +576,7 @@ static uint32_t sig_pad_buttons(const view_t *v);
 static uint32_t sig_pad_numbers(const view_t *v);
 
 /* ---- SD panel: three rows ---- */
+/* A card with its corner cut off */
 static void draw_sd_icon(gfx_t *g, float x, float y, gfx_color_t c)
 {
     static const float p[] = { 0, 0, 6, 0, 9, 3, 9, 11, 0, 11 };
@@ -566,6 +587,7 @@ static void draw_sd_icon(gfx_t *g, float x, float y, gfx_color_t c)
         gfx_fill_rect(g, (int)x + 2 + i * 2, (int)y + 2, 1, 3, c);
 }
 
+/* The R and W boxes, lit while the card is read or written */
 static void draw_chip(gfx_t *g, int x, int y, const char *letter, bool lit)
 {
     gfx_color_t edge = lit ? C_WARN : C_DIM;
@@ -574,7 +596,7 @@ static void draw_chip(gfx_t *g, int x, int y, const char *letter, bool lit)
     gfx_text(g, F_MONO, x + (15 - w) / 2, y + 11, letter, lit ? C_BG : C_MUTED, 0);
 }
 
-/* row 1 (0,184,320,19) */
+/* row 1 (0,184,320,19): the card's state */
 static void draw_sd1(gfx_t *g, const view_t *v)
 {
     const ui_sd_t *sd = &v->s->sd;
@@ -610,7 +632,7 @@ static void draw_sd1(gfx_t *g, const view_t *v)
     draw_chip(g, LL.w - 23, Y + 3, "W", sd->writing);
 }
 
-/* row 2 (0,203,320,17) */
+/* row 2 (0,203,320,17): the bank, a bar, and when it was last saved */
 static void draw_sd2(gfx_t *g, const view_t *v)
 {
     const ui_sd_t *sd = &v->s->sd;
@@ -664,7 +686,7 @@ static void draw_sd2(gfx_t *g, const view_t *v)
     }
 }
 
-/* row 3 (0,220,320,20) */
+/* row 3 (0,220,320,20): the answer to "can I switch the console off?" */
 static void draw_sd3(gfx_t *g, const view_t *v)
 {
     const ui_sd_t *sd = &v->s->sd;
@@ -700,6 +722,9 @@ static void draw_sd3(gfx_t *g, const view_t *v)
 }
 
 /* ---------------------------------------------------------------- change detection */
+
+/* The signatures (see the top of this file). FNV-1a: a simple hash that mixes in one byte at a time. HV() adds a variable to
+ * the hash, hstr() a string. */
 
 static uint32_t fnv(uint32_t h, const void *p, size_t n)
 {
@@ -826,6 +851,7 @@ static uint32_t sig_pad_numbers(const view_t *v)
     return h;
 }
 
+/* One row of the tables below. No widget may be larger than DW_UI_SCRATCH_PX pixels, or overlap another. */
 typedef struct {
     int x, y, w, h;
     gfx_color_t bg;
@@ -933,6 +959,7 @@ static void paint_background(dw_ui_t *ui, int x, int y, int w, int h, gfx_color_
     }
 }
 
+/* One pass: pick the table, fill the gaps between widgets if the view has just changed, then draw what changed */
 int dw_ui_task(dw_ui_t *ui, uint32_t now_ms, int max_widgets)
 {
     const widget_t *table;
@@ -970,6 +997,7 @@ int dw_ui_task(dw_ui_t *ui, uint32_t now_ms, int max_widgets)
         case UI_BT_RECONNECTING: v.bt_lit = ((now_ms / 200u) & 1u) == 0; break;
         default:                 v.bt_lit = true; break;
     }
+    /* the values that change by themselves as time passes */
     v.saved_ago_s = -1;
     if (ui->state.sd.saved_known && now_ms >= ui->state.sd.saved_at_ms)
         v.saved_ago_s = (int32_t)((now_ms - ui->state.sd.saved_at_ms) / 1000u);
@@ -982,7 +1010,7 @@ int dw_ui_task(dw_ui_t *ui, uint32_t now_ms, int max_widgets)
         if (ui->drawn[i] && ui->sig[i] == sig)
             continue;
         if (max_widgets > 0 && done >= max_widgets)
-            break;
+            break;                                  /* enough for this pass; the rest next time */
 
         uint16_t *buf = ui->sink.acquire(ui->sink.ctx, (size_t)w->w * w->h);
         gfx_t g;

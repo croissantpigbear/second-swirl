@@ -2,6 +2,10 @@
  * st7789.c
  *
  * ST7789V driver. See st7789.h.
+ *
+ * Talking to the panel: CS low selects it, DC low means the byte is a command and DC high that it is data. To draw, name a
+ * rectangle (CASET = its columns, RASET = its rows), send RAMWR, then the pixels row by row. The panel keeps the picture
+ * itself, so only what changes needs sending.
  */
 
 #include <string.h>
@@ -28,6 +32,7 @@
 #define CMD_MADCTL  0x36
 #define CMD_COLMOD  0x3A
 
+/* MADCTL turns the picture inside the panel: mirror rows, mirror columns, swap rows and columns */
 #define MADCTL_MY   0x80
 #define MADCTL_MX   0x40
 #define MADCTL_MV   0x20
@@ -77,19 +82,21 @@ void st7789_cmd(st7789_t *t, uint8_t cmd, const uint8_t *data, size_t n)
     cs_high(t);
 }
 
+/* The MADCTL value for each way of mounting the panel */
 static uint8_t madctl_for(const st7789_config_t *c)
 {
     uint8_t m;
     switch (c->rotation & 3)
     {
-        case 0:  m = MADCTL_MX | MADCTL_MY; break;      /* portrait */
-        case 1:  m = MADCTL_MY | MADCTL_MV; break;      /* landscape */
-        case 2:  m = 0;                     break;      /* portrait, flipped */
-        default: m = MADCTL_MX | MADCTL_MV; break;      /* landscape, flipped */
+        case 0:  m = MADCTL_MX | MADCTL_MY; break;      /* portrait, header pins at the bottom */
+        case 1:  m = MADCTL_MY | MADCTL_MV; break;      /* landscape, pins on the right */
+        case 2:  m = 0;                     break;      /* portrait, pins at the top */
+        default: m = MADCTL_MX | MADCTL_MV; break;      /* landscape, pins on the left */
     }
     return (uint8_t)(m | (c->bgr ? MADCTL_BGR : 0));
 }
 
+/* Name the rectangle the next pixels go to (both corners included) */
 static void set_window(st7789_t *t, int x0, int y0, int x1, int y1)
 {
     x0 += t->cfg.x_offset; x1 += t->cfg.x_offset;
@@ -148,6 +155,7 @@ bool st7789_init(st7789_t *t, const st7789_config_t *cfg)
     gpio_put(cfg->pin_rst, 0); sleep_ms(20);
     gpio_put(cfg->pin_rst, 1); sleep_ms(120);
 
+    /* The waits are the ones the panel's datasheet and common libraries ask for */
     st7789_cmd(t, CMD_SWRESET, NULL, 0);            sleep_ms(150);
     st7789_cmd(t, CMD_SLPOUT, NULL, 0);             sleep_ms(120);
     const uint8_t colmod = 0x55;                    /* 16 bits per pixel (RGB565) */

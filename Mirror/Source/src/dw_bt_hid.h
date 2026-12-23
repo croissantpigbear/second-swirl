@@ -1,7 +1,9 @@
 /**
  * dw_bt_hid.h
  *
- * Handle all things Bluetooth and HID
+ * The mirror's Bluetooth. To the outside it is a gamepad (HID device) called "Second Swirl Mirror", because that is what the
+ * receiver knows how to connect to. Once connected, the receiver opens a second, private channel over the same connection
+ * (dw_link.h), and that carries everything the mirror shows.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -10,19 +12,19 @@
 #define DW_BT_HID_H
 
 typedef enum {
-    DW_BT_STATE_IDLE,
-    DW_BT_STATE_RECONNECTING,
-    DW_BT_STATE_PAIRING,
+    DW_BT_STATE_IDLE,               // not connected and not trying at this moment
+    DW_BT_STATE_RECONNECTING,       // calling the receiver it knows
+    DW_BT_STATE_PAIRING,            // knows no receiver yet: visible, waiting to be found
     DW_BT_STATE_CONNECTED
 } dw_bt_connection_state_t;
 
 /**
- * Initialize BTStack and configure for HID. Run BTStack.
+ * Start Bluetooth. Returns at once; the work is then done from the main loop (async_context_poll).
  */
 int dw_bt_init();
 
 /**
- * Get current state of the controller
+ * The state of the connection to the receiver, for the screen
  */
 dw_bt_connection_state_t dw_bt_connection_state();
 

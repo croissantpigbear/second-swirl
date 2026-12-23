@@ -1,5 +1,8 @@
 /**
  * dw_screen.c: see dw_screen.h.
+ *
+ * The rest of the firmware calls the same three functions (init, task, vmu) whatever screen is fitted. The build option
+ * DW_DISPLAY picks which of the three sets at the bottom of this file is compiled.
  */
 
 #include <stdbool.h>
@@ -13,6 +16,7 @@
 
 #define VMU_BYTES 192
 
+/* Reverse the 8 pixels in a byte: swap halves, then pairs, then neighbours */
 static uint8_t rev8(uint8_t b)
 {
     b = (uint8_t)((b & 0xF0) >> 4 | (b & 0x0F) << 4);
@@ -28,6 +32,7 @@ void dw_screen_rotate180(const uint8_t *in, uint8_t *out)
         out[i] = rev8(in[VMU_BYTES - 1 - i]);
 }
 
+/* The picture the right way up. The result is valid until the next call. */
 static const uint8_t *oriented(const uint8_t *in)
 {
 #if DW_SCREEN_VMU_ROTATE_180
@@ -45,6 +50,7 @@ static const uint8_t *oriented(const uint8_t *in)
 
 static dw_button_t s_button, s_bank_next, s_bank_prev;
 
+/* The button pulls the pin to GND, and the Pico's own pull-up holds it high otherwise */
 static void button_pin_init(unsigned pin)
 {
     gpio_init(pin);
@@ -75,6 +81,7 @@ static void button_task(void (*on_short)(void))
 
 #include "display/ssd1306/dw_display.h"
 
+/* OLED: a tap switches between the receiver's screen and the controller view */
 static void toggle_view(void)
 {
     dw_view_t v = dw_display_view() == DW_VIEW_CONTROLLER ? DW_VIEW_RECEIVER : DW_VIEW_CONTROLLER;
@@ -92,8 +99,8 @@ void dw_screen_vmu(const uint8_t *bmp)     { (void)bmp; (void)oriented; }  /* th
 #include "dw_vmu_static_data.h"
 #include "dw_config.h"
 
-static dw_tft_t s_tft;          /* ~58 KB */
-static bool s_ok;
+static dw_tft_t s_tft;          /* ~58 KB, nearly all of it the two drawing buffers */
+static bool s_ok;               /* the panel was set up. It can't answer, so this doesn't prove one is connected */
 
 /* The Second Swirl logo, shown until a game draws and again whenever the receiver link is lost.
  * The array is a VMU block write: 8 header bytes, then the image. */

@@ -4,6 +4,7 @@
 
 #include "dw_hid_report.h"
 
+/* A D-pad as one of eight directions, looked up from up/down and left/right */
 uint8_t dw_hid_hat(uint8_t up, uint8_t down, uint8_t left, uint8_t right)
 {
     int v = (up ? 1 : 0) - (down ? 1 : 0);      /* +1 up, -1 down */
@@ -17,6 +18,7 @@ uint8_t dw_hid_hat(uint8_t up, uint8_t down, uint8_t left, uint8_t right)
     return hat[v + 1][h + 1];
 }
 
+/* 0..255 -> 0..1023, rounded */
 static uint16_t trigger_10bit(uint8_t v) { return (uint16_t)(((uint32_t)v * 1023u + 127u) / 255u); }
 
 size_t dw_hid_build_report(const dw_pad_t *p, uint8_t out[DW_HID_REPORT_LEN])

@@ -6,6 +6,8 @@
  * over the link (dw_link.h), including whether the console is polling the receiver, the pad's report rate and the link round
  * trip (dw_link_latency_ms) and the controller's battery, and the unit's own battery (dw_battery.h).
  *
+ * It only copies values into the UI's state; it draws nothing. dw_ui.c notices what changed and redraws just that.
+ *
  * Kept in its own file because it depends on the controller firmware's headers (dw_bt_hid.h, maple.h).
  */
 
@@ -21,6 +23,7 @@
 
 extern mp_dreamcast_t *mpb;     /* defined in main.c, written by core1 */
 
+/* The Maple code's device types in the UI's terms */
 static ui_dev_t dev_kind(mp_peripheral_type_t t)
 {
     switch (t)
@@ -83,6 +86,8 @@ static void collect_receiver(dw_ui_state_t *s)
     sd->save_bank = ls.bank;
     sd->save_pct = 0;                           /* progress not reported */
     sd->saved_known = ls.saved_age_s != DW_LINK_SAVED_AGE_UNKNOWN;
+    /* the receiver sends an age (its clock isn't ours): turn it into a time on this unit's clock. For a save from before
+     * this unit was switched on that is "before zero" and wraps; dw_ui.c allows for it. */
     sd->saved_at_ms = at - (uint32_t)ls.saved_age_s * 1000u;
 
     /* The pad playing the game: its reports a second as the receiver counts them */
@@ -98,6 +103,7 @@ static void collect_receiver(dw_ui_state_t *s)
 #endif
 }
 
+/* Everything the UI shows, gathered from the other modules. Called on every pass of the main loop. */
 void dw_tft_collect_local(dw_tft_t *t)
 {
     dw_ui_state_t *s = dw_tft_state(t);

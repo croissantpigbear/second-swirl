@@ -2,7 +2,7 @@
  * dw_button.h
  *
  * The unit's push buttons, each from a GPIO to GND (the Pico's pull-up holds it high):
- *   GP6  screen button      tap: switch the screen between the receiver view and the controller view
+ *   GP6  screen button      tap: switch between the main (receiver) view and the controller view
  *   GP7  bank +             press: the receiver moves to the next VMU bank
  *   GP8  bank -             press: the receiver moves to the previous VMU bank
  *
@@ -24,12 +24,13 @@
 
 typedef enum { DW_BUTTON_NONE = 0, DW_BUTTON_DOWN, DW_BUTTON_SHORT, DW_BUTTON_LONG } dw_button_event_t;
 
+/** One button's memory between calls. All zero is a valid start (released). */
 typedef struct {
     bool     stable;            /* debounced: pressed */
-    bool     raw;
-    uint32_t raw_since;
-    uint32_t pressed_at;
-    bool     long_fired;
+    bool     raw;               /* the last raw reading */
+    uint32_t raw_since;         /* when the raw reading last changed */
+    uint32_t pressed_at;        /* when the current press was confirmed */
+    bool     long_fired;        /* LONG already reported for this press */
 } dw_button_t;
 
 /** Feed the raw reading (true = pressed) and the time; returns what happened. Call often (every few ms). */

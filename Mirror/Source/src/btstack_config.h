@@ -1,6 +1,9 @@
 #ifndef _PICO_BTSTACK_BTSTACK_CONFIG_H
 #define _PICO_BTSTACK_BTSTACK_CONFIG_H
 
+// BTstack's compile-time settings: which features are built in, and how many of each thing it keeps memory for. BTstack looks
+// for a file of this name. Based on the Pico SDK examples' version, so it also has settings the mirror never uses (audio, LE).
+
 // BTstack features that can be enabled
 #define ENABLE_LOG_INFO
 #define ENABLE_LOG_ERROR

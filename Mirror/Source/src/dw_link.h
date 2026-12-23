@@ -12,21 +12,22 @@
 #include <stdbool.h>
 #include "link/dw_link_proto.h"
 
-/* ---- from the L2CAP handler ---- */
+/* ---- from the L2CAP handler ---- (cid: the channel's number) */
 void dw_link_on_open(uint16_t cid);
 void dw_link_on_closed(void);
 void dw_link_on_vmu(const uint8_t *img192);             /* the 192-byte picture, console order */
 void dw_link_on_data(const uint8_t *p, uint16_t n);     /* anything else */
-void dw_link_on_can_send(void);
+void dw_link_on_can_send(void);                         /* the radio can take a message now */
 
 /* ---- for the screens ---- */
 /** True while the receiver's channel is open. */
 bool dw_link_connected(void);
 /** The last status, and when it arrived (ms since boot). False if none on this channel yet. */
 bool dw_link_status(dw_link_status_t *out, uint32_t *received_ms);
-/** The last VMU picture (console order), or NULL if none has arrived. Kept after the channel closes. */
+/** The last VMU picture (console order), or NULL if none has arrived on this channel. Forgotten when the channel closes:
+ *  the receiver sends it again on the next one. */
 const uint8_t *dw_link_vmu(void);
-/** Changes whenever anything above changes. */
+/** Changes whenever anything above changes, so a screen can tell cheaply whether there is something new. */
 uint32_t dw_link_seq(void);
 
 /** Call on every pass of the main loop: pings the receiver once a second to measure the round trip. */

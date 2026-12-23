@@ -1,7 +1,9 @@
 /**
  * maple.h
  *
- * Handle reading and writing to Sega Dreamcast Maple Bus using PIO
+ * The Dreamcast's controller bus (Maple), from the console's side: it asks a wired Dreamcast pad for its buttons and passes
+ * the VMU picture to a real VMU in it. This is Dreamwave's original job. A normal mirror has no pad wired in and never runs it
+ * (DW_MAPLE_HOST=OFF, see main.c); it only uses the types here.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -18,12 +20,13 @@
 #define MP_MAX_CONNECTED_PERIPHERALS 3
 
 typedef enum {
-    MP_DREAMCAST_STATE_INITIALIZING,
-    MP_DREAMCAST_STATE_READY,
-    MP_DREAMCAST_STATE_SEARCHING_FOR_MAIN_PERIPHERAL,
-    MP_DREAMCAST_STATE_RUNNING
+    MP_DREAMCAST_STATE_INITIALIZING,                    // not set up (a normal mirror stays here)
+    MP_DREAMCAST_STATE_READY,                           // set up, not started
+    MP_DREAMCAST_STATE_SEARCHING_FOR_MAIN_PERIPHERAL,   // no controller answers yet
+    MP_DREAMCAST_STATE_RUNNING                          // a controller is connected and being read
 } mp_dreamcast_state_t;
 
+/* A Dreamcast controller's state. Buttons: 1 = pressed (on the bus itself it is 0 = pressed). */
 typedef struct {
     uint8_t a;
     uint8_t b;

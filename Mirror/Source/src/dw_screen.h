@@ -5,10 +5,10 @@
  *
  *   SSD1306  128x64 I2C OLED on GP4 (SDA) / GP5 (SCL). For testing.            -> display/ssd1306/
  *   ST7789   2" 320x240 SPI TFT (GMT020-02) on GP10/11/13/14/15.               -> display/st7789/
- *   NONE     no screen; these calls do nothing.
+ *   NONE     no screen: only the bank buttons work.
  *
- * The buttons are handled here too (dw_button.h): GP6 taps switch the SSD1306 between the receiver view and the
- * controller view; GP7 / GP8 ask the receiver for the next / previous VMU bank (any screen, or none).
+ * The buttons are handled here too (dw_button.h): a tap on GP6 switches between the main (receiver)
+ * view and the controller view; GP7 / GP8 ask the receiver for the next / previous VMU bank (any screen, or none).
  *
  * All calls are from core0 (the Bluetooth loop).
  */
@@ -18,7 +18,7 @@
 
 #include <stdint.h>
 
-/** Start the screen. Call once Maple (core1) is running. Does nothing harmful if no screen is wired. */
+/** Start the screen and the buttons. Call after Bluetooth has started. Does nothing harmful if no screen is wired. */
 void dw_screen_init(void);
 
 /** Update whatever changed. Call on every pass of the main loop. */

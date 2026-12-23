@@ -1,7 +1,8 @@
 /**
  * dw_tft.c
  *
- * See dw_tft.h.
+ * See dw_tft.h. The UI draws each changed rectangle into one buffer while the previous one is still being sent from the
+ * other, so drawing and sending overlap.
  */
 
 #include <string.h>
@@ -19,6 +20,7 @@ static uint16_t *sink_acquire(void *ctx, size_t n_px)
     return t->scratch[t->cur];
 }
 
+/* UI has finished a rectangle: send it */
 static void sink_flush(void *ctx, int x, int y, int w, int h, uint16_t *px)
 {
     dw_tft_t *t = ctx;
@@ -42,6 +44,7 @@ bool dw_tft_init(dw_tft_t *t, const st7789_config_t *cfg)
     return true;
 }
 
+/* At most two widgets a call, so one pass of the main loop never takes long */
 void dw_tft_task(dw_tft_t *t)
 {
     dw_ui_task(&t->ui, to_ms_since_boot(get_absolute_time()), 2);

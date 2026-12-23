@@ -1,7 +1,7 @@
 /**
  * mp_peripheral.h
  *
- * Handle Maple stuff for Dreamcast peripherals
+ * One device on the Maple bus (controller, VMU, rumble pak). Only for units with a Dreamcast pad wired in (DW_MAPLE_HOST).
  *
  * Copyright (c) 2025 Colin Luoma
  */
@@ -20,6 +20,7 @@ typedef enum {
     MP_PERIPHERAL_RUMBLE_PAK
 } mp_peripheral_type_t;
 
+/* What a device can do, as it reports itself; a VMU is memory card + LCD + clock */
 enum mp_function_code {
     FUNC_NONE           = 0x000,
     FUNC_CONTROLLER     = 0x001,
@@ -51,8 +52,8 @@ typedef struct {
 static_assert(sizeof(mp_peripheral_data_controller) == MP_PERIPHERAL_DATA_SIZE);
 
 typedef struct {
-    bool vmu_refresh;
-    uint8_t vmu_screen_buffer[200];
+    bool vmu_refresh;                   // a new picture is waiting to be sent to the VMU
+    uint8_t vmu_screen_buffer[200];     // a ready-made block write: 8 header bytes, then the 192-byte picture
     uint8_t pad[MP_PERIPHERAL_DATA_SIZE-200-1];
 } mp_peripheral_data_vmu;
 static_assert(sizeof(mp_peripheral_data_vmu) == MP_PERIPHERAL_DATA_SIZE);
@@ -73,7 +74,8 @@ typedef struct {
 void mp_peripheral_init(mp_peripheral * p);
 
 /**
- * Populates a peripheral's mp_device_info from Maple GET_INFORMATION response data
+ * Populates a peripheral's mp_device_info from Maple GET_INFORMATION response data. `len` is in 4-byte words, as in the
+ * Maple frame; `resp` is changed (its byte order is turned round in place).
  */
 void mp_peripheral_parse_req_device_info_resp(mp_peripheral * p, uint8_t address, uint8_t * resp, uint32_t len);
 

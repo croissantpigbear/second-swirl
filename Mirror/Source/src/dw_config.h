@@ -1,7 +1,7 @@
 /**
  * dw_config.h
  *
- * Configuration defines for Dreamwave project
+ * Settings of the mirror (from Dreamwave): its Bluetooth name and IDs, reconnecting, the screen's mounting.
  *
  * Copyright (c) 2024 Colin Luoma
  */
@@ -9,6 +9,7 @@
 #ifndef DW_CONFIG_H
 #define DW_CONFIG_H
 
+/* The Bluetooth name. The receiver recognises the mirror by it, so change it only together with the receiver. */
 #define DW_CONTROLLER_NAME "Second Swirl Mirror"     /* the receiver also accepts the old "Dreamwave..." name */
 
 // VID and PID for HID, currently using Bluekitchen for testing
@@ -17,10 +18,13 @@
 // #define DW_VENDOR_ID 0x045E     //Microsoft
 // #define DW_PRODUCT_ID 0x02E0    // Xbox One Bluetooth
 
+/* The private channel to the receiver: its "port number" (PSM), the same as DW_LINK_PSM in link/dw_link_proto.h, and the
+ * largest message accepted. */
 #define DW_CUSTOM_L2CAP_PSM 0x1003
-#define DW_CUSTOM_L2CAP_MTU 1024 // number of bytes, currently only sending vmu screen data (192 bytes)
+#define DW_CUSTOM_L2CAP_MTU 1024 // bytes; the largest message really sent is the VMU picture (192)
 
-// Reconnect configuration
+// Reconnecting to the receiver after power-on or a lost connection: ATTEMPTS quick tries, the first after DELAY_MS and each
+// later one waiting BACKOFF_MS longer, then one try every SLOW_MS for as long as it takes (dw_bt_hid.c)
 #define DW_RECONNECT_ATTEMPTS 3
 #define DW_RECONNECT_DELAY_MS 0
 #define DW_RECONNECT_BACKOFF_MS 2000
