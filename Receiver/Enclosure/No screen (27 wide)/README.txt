@@ -55,5 +55,7 @@ Putting it together
     isn't glued yet. When it goes in cleanly and works, take the plate off,
     put epoxy round the plug in its cradle, and refit. The epoxy is permanent, so do this last. It takes the pull when
     you unplug; the case screws hold the plate.
-To open: card out, three case screws out, pull the plate straight back. Updating the firmware means opening the case,
-because the Pico's BOOTSEL button is inside.
+To open: card out, three case screws out, pull the plate straight back. 
+To update the firmware you don't need to: unplug it from the console, hold the GP22 button while plugging its micro-USB
+into a computer, and keep holding (about 5 s) until the RP2350 drive appears. That needs the firmware from 23 December
+2026 or later, so flash that with BOOTSEL before you close the case.

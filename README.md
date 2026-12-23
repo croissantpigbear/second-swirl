@@ -75,11 +75,12 @@ screen says "waiting for the receiver".
 
 | Press | What it does |
 |---|---|
-| Hold while powering on | Opens the Wi-Fi settings page instead of the normal receiver: join the open network **SecondSwirl** and browse to http://192.168.7.1. |
+| Hold while powering on, let go within 5 s | Opens the Wi-Fi settings page instead of the normal receiver: join the open network **SecondSwirl** and browse to http://192.168.7.1. |
+| Hold while powering on for 5 s | Update mode: plugged into a computer, it appears as the **RP2350** drive, the same as holding BOOTSEL. |
 | Tap (under 1 s) | Searches for new pads for 60 s, so you can pair one while another is connected. The LED blinks twice. |
 | Hold 3 s | Forgets every Bluetooth pairing (pads and the mirror). The LED flashes three long times. |
 
-Letting go between 1 and 3 s does nothing. More detail in [GP22 button.md](Receiver/GP22%20button.md).
+While it's running, letting go between 1 and 3 s does nothing. More detail in [GP22 button.md](Receiver/GP22%20button.md).
 
 ### On the mirror
 
@@ -227,6 +228,10 @@ flashing, a small screwdriver for the M2 screws, a 1.5 mm flat one for the mirro
 
 Hold BOOTSEL on the Pico, plug it into your computer, and drag the .uf2 onto the drive that appears (RP2350). It
 restarts by itself when the copy finishes.
+
+To update a receiver that's already in its case, unplug it from the console, hold its GP22 button while plugging it into
+your computer, and keep holding for about 5 seconds until the RP2350 drive appears. This needs the receiver firmware from
+23 December 2026 or later already on it.
 
 ## First time
 

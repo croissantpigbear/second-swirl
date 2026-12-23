@@ -11,6 +11,7 @@ Firmware
   second-swirl-receiver-st7789-flipped.uf2   the same, for a picture that comes out upside down
   second-swirl-receiver-st7789-flat.uf2      the same screen lying flat, pins on the left (landscape)
 Wiring: Receiver wiring.html (OLED), Receiver wiring ST7789.html (colour screen). To flash: hold BOOTSEL, plug in USB, drag the .uf2 onto the RP2350 drive.
+To update later without opening the case: unplug it from the console, hold the GP22 button while plugging in USB, and keep holding (about 5 s) until the RP2350 drive appears.
 
 
 The screen
@@ -36,7 +37,9 @@ While a pad is connected the receiver does not search (searching made the connec
 pads and the mirror reconnect by themselves.
 
 The GP22 button (details in "GP22 button.md"):
-  Hold at power-on         Wi-Fi settings: join the open network "SecondSwirl", browse to http://192.168.7.1
+  Hold at power-on 5 s     update mode: the RP2350 drive on your computer, as with BOOTSEL
+  Hold at power-on, let go sooner
+                           Wi-Fi settings: join the open network "SecondSwirl", browse to http://192.168.7.1
   Tap (under 1 s)          search for new controllers for 60 s, to pair one while another is connected (2 LED blinks)
   Hold 3 s while running   forget all pairings (3 long LED flashes)
 The Dreamcast may briefly show "controller disconnected" while a pad pairs: saving the pairing pauses the Maple side.

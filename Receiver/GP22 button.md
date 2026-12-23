@@ -2,7 +2,7 @@
 
 Oct 19, 2026 · @Liquid
 
-GP22 is the receiver's one config button. How long you hold it, and whether the receiver is starting up or already running, decides what it does: open the web config, pair a new controller, or forget every pairing.
+GP22 is the receiver's one config button. How long you hold it, and whether the receiver is starting up or already running, decides what it does: open the web config, start a firmware update, pair a new controller, or forget every pairing.
 
 ## Wiring
 
@@ -12,7 +12,8 @@ A momentary push button between **GP22** (Pico pin 29) and **GND**. No resistor 
 
 | Press | When | What it does | LED |
 | --- | --- | --- | --- |
-| Hold while powering on | Power-on | Starts the Wi-Fi web config instead of the game receiver | — |
+| Hold while powering on, let go within 5 s | Power-on | Starts the Wi-Fi web config instead of the game receiver | Slow blink |
+| Hold while powering on for 5 s or more | Power-on | Update mode: appears on the computer as the **RP2350** drive | — |
 | Tap (under 1 s) | While running | Searches for new controllers for 60 s, to pair one while another is connected | 2 quick blinks |
 | Hold 3 s | While running | Forgets every saved Bluetooth pairing | 3 long flashes |
 | Hold 1–3 s, then let go | While running | Nothing (too long for a tap, too short to forget) | — |
@@ -21,10 +22,22 @@ A momentary push button between **GP22** (Pico pin 29) and **GND**. No resistor 
 
 Holding GP22 while the receiver powers up starts its settings page instead of the normal receiver. Bluetooth and the Maple bus stay off in this mode.
 
-1. Hold GP22 and switch on (or plug in) the receiver; keep holding for a second after power comes on.
+1. Hold GP22 and switch on (or plug in) the receiver; let go about a second after power comes on. It starts when you let go. Holding for 5 seconds starts update mode instead.
 2. On a phone or computer, join the open Wi-Fi network **SecondSwirl** (no password).
 3. Browse to **http://192.168.7.1**.
 4. Change settings, save, then reboot from the page (or power-cycle) to go back to normal use.
+
+## Keep holding at power-on: update the firmware
+
+This does the same as the Pico's BOOTSEL button, so the case can stay closed.
+
+1. Unplug the receiver from the console.
+2. Hold GP22, plug the receiver's micro-USB into your computer, and keep holding until the **RP2350** drive appears (about 5 seconds).
+3. Let go, then drag the new .uf2 onto the drive. The receiver restarts by itself. Pairings and settings are kept.
+
+If you started it by accident, unplug the receiver and plug it back in.
+
+This needs the receiver firmware from 23 December 2026 or later. To install that version the first time, use BOOTSEL, before closing the case.
 
 ## Tap while running: pair a new controller
 

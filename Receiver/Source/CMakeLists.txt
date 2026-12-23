@@ -130,6 +130,7 @@ target_compile_options(second-swirl-receiver PRIVATE
 
 target_link_libraries(second-swirl-receiver
     pico_stdlib
+    pico_bootrom
     pico_multicore
     hardware_pio
     hardware_gpio

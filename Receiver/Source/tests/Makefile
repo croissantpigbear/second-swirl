@@ -12,13 +12,16 @@ SRC     = ../src
 INC     = -Isdk -I. -I$(SRC) -I$(SRC)/maple -I$(SRC)/maple/core
 # The link's lock is the Pico's async context; the tests are single-threaded
 NOLOCK  = '-DRX_LINK_LOCK()=(void)0' '-DRX_LINK_UNLOCK()=(void)0'
-TESTS   = test_stick_fix test_vmu_names test_vmu_format test_vmu_folders test_vmu_store test_port_e2e test_screen \
+TESTS   = test_boot_button test_stick_fix test_vmu_names test_vmu_format test_vmu_folders test_vmu_store test_port_e2e test_screen \
           test_screen_sh1106 test_link $(if $(FATFS),test_sd_paths)
 
 all: $(TESTS)
 	for t in $(TESTS); do ./$$t || exit 1; done
 	$(if $(FATFS),,@echo "(test_sd_paths skipped: make FATFS=.../no-OS-FatFS-SD-SDIO-SPI-RPi-Pico/src to run it)")
 	$(MAKE) -C core
+
+test_boot_button: test_boot_button.c $(SRC)/boot_button.h
+	$(CC) $(CFLAGS) -o $@ test_boot_button.c
 
 test_stick_fix: test_stick_fix.c $(SRC)/maple/vmu_port.h
 	$(CC) $(CFLAGS) -I$(SRC)/maple -o $@ test_stick_fix.c -lm
@@ -58,7 +61,7 @@ test_screen_sh1106: test_screen.c panel_model.c panel_model.h
 	$(CC) $(CFLAGS) $(INC) -DOLED_SH1106=1 -o $@ $(SCREEN_SRC)
 
 clean:
-	rm -f test_stick_fix test_vmu_names test_vmu_format test_vmu_folders test_sd_paths test_vmu_store test_port_e2e \
+	rm -f test_boot_button test_stick_fix test_vmu_names test_vmu_format test_vmu_folders test_sd_paths test_vmu_store test_port_e2e \
 	      test_screen test_screen_sh1106 test_link
 	$(MAKE) -C core clean
 .PHONY: all clean
