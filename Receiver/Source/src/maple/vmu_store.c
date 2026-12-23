@@ -24,7 +24,7 @@
 #define ATOM_STORE(p, v)    __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 
 enum { PH_IDLE = 0, PH_SWAP_WAIT, PH_FLUSH_OLD };
-enum { SW_NONE = 0, SW_POSTED = 1, SW_DONE = 2 };          /* swap_state: nothing, offered by core 1, taken by core 0 */
+enum { SW_NONE = 0, SW_POSTED = 1, SW_DONE = 2, SW_REFUSED = 3 };  /* swap_state: nothing, offered by core 1, taken / not by core 0 */
 
 void vmu_store_policy_default(vmu_store_policy_t *pol)
 {
@@ -137,6 +137,11 @@ uint8_t *vmu_store_poll_swap(vmu_store_t *s, bool write_in_progress)
     if (ATOM_LOAD(&s->swap_state) != SW_POSTED || write_in_progress)
         return NULL;
 
+    if (s->swap_reload && ATOM_LOAD(&s->dirty))
+    {
+        ATOM_STORE(&s->swap_state, SW_REFUSED);             /* the console has written to this bank since: that is the newest */
+        return NULL;
+    }
     uint8_t *old = s->live;
     /* Whatever is dirty belongs to the image we are retiring; the incoming image is clean as loaded */
     s->retired_dirty = __atomic_exchange_n(&s->dirty, 0u, __ATOMIC_ACQ_REL);
@@ -246,8 +251,9 @@ static bool load_image(vmu_store_t *s, uint8_t *dst, const char *dir, uint32_t g
     return false;
 }
 
-/* Put the staged image up for the Maple core to adopt (or adopt it ourselves if the Maple core is not running yet). */
-static void begin_switch(vmu_store_t *s, bool discard_old)
+/* Load the wanted image and put it up for the Maple core to adopt (or adopt it ourselves if it is not running yet).
+ * `reload`: it is the bank we have already, read from the card again. */
+static void begin_switch(vmu_store_t *s, bool reload)
 {
     s->tgt_game = s->want_game;
     s->tgt_bank = s->want_bank;
@@ -256,14 +262,28 @@ static void begin_switch(vmu_store_t *s, bool discard_old)
     memcpy(s->tgt_dir, s->want_dir, sizeof(s->tgt_dir));
     memcpy(s->old_dir, s->cur_dir, sizeof(s->old_dir));
     s->old_unreadable = s->cur_unreadable;
+    s->old_card = s->cur_card;
     s->tgt_unreadable = false;
+    s->tgt_card = s->sd ? s->card_no : 0;
 
     if (s->sd)
         s->tgt_unreadable = load_image(s, s->stage, s->tgt_dir, s->tgt_game, (uint8_t)s->tgt_bank);
     else
         vmu_format(s->stage);                                /* no card: an empty VMU that lives in RAM */
 
-    s->discard_old_flag = discard_old;
+    if (reload && s->cur_card == s->card_no && s->tgt_unreadable)
+    {
+        s->cur_unreadable = true;                            /* keep what we have; try again later */
+        return;
+    }
+    if (reload && !s->tgt_unreadable && memcmp(s->stage, s->live, VMU_STORE_IMAGE_SIZE) == 0)
+    {
+        s->cur_card = s->card_no;                            /* no difference: the console need not notice anything */
+        s->cur_unreadable = false;
+        return;
+    }
+
+    s->swap_reload = reload;
     s->swap_ptr = s->stage;
     s->swap_game = s->tgt_game;
     s->swap_bank = s->tgt_bank;
@@ -358,20 +378,70 @@ static void do_flush(vmu_store_t *s, uint32_t now)
     }
 }
 
+void vmu_store_card_back(vmu_store_t *s)
+{
+    s->sd = true;
+    s->sd_error = false;
+    s->backoff_until = s->be.now_ms();
+    s->card_arrived = true;                                  /* the rest happens when the service next runs */
+}
+
 void vmu_store_attach_sd(vmu_store_t *s, bool available)
 {
     s->sd = available;
+    s->sd_error = false;
     if (!available)
         return;
+    s->card_no++;
     if (!ATOM_LOAD(&s->maple_running))
     {
         /* The console is not polling yet, so loading straight into the live image is safe */
         s->cur_unreadable = load_image(s, s->live, s->cur_dir, s->cur_game, (uint8_t)s->cur_bank);
+        s->cur_card = s->card_no;
     }
     else
     {
-        s->starting = true;                                  /* reload through the normal swap when the service next runs */
+        vmu_store_card_back(s);
     }
+}
+
+/* A bank of this game that has no file yet: `first` if possible, never `avoid`. -1: all ten have one. -2: the card won't say. */
+static int free_bank(vmu_store_t *s, const char *dir, uint32_t game, uint32_t first, int avoid)
+{
+    for (uint32_t i = 0; i <= VMU_STORE_BANKS; i++)
+    {
+        uint32_t b = i == 0 ? first : i - 1;
+        if ((int)b == avoid)
+            continue;
+        char name[VMU_STORE_NAME_MAX];
+        vmu_store_path(dir, game, (uint8_t)b, name, sizeof(name));
+        int r = s->be.exists ? s->be.exists(name) : VMU_STORE_LOAD_FAILED;
+        if (r == VMU_STORE_LOAD_MISSING)
+            return (int)b;
+        if (r == VMU_STORE_LOAD_FAILED)
+            return -2;
+    }
+    return -1;
+}
+
+/* The console saved before this card was there. Its image stays live and becomes a bank that the card has no file for; the
+ * ordinary saving does the rest. */
+static void keep_as_free_bank(vmu_store_t *s, uint32_t now)
+{
+    int b = free_bank(s, s->cur_dir, s->cur_game, s->cur_bank, -1);
+    if (b < 0)
+    {
+        s->failures++;
+        s->sd_error = true;                                  /* no room: shown as an error, and nothing is overwritten */
+        s->backoff_until = now + s->pol.retry_backoff_ms;
+        return;
+    }
+    if (s->want_game == s->cur_game && s->want_bank == s->cur_bank)
+        s->want_bank = (uint32_t)b;
+    s->cur_bank = (uint32_t)b;
+    s->live_bank = (uint32_t)b;                              /* no swap is posted here, so core 0 isn't writing it */
+    s->cur_card = s->card_no;
+    s->cur_unreadable = false;
 }
 
 /* Core 1's step, about every 20 ms: carry on with a switch in hand, else start what was asked for, else save if due */
@@ -381,15 +451,25 @@ void vmu_store_service(vmu_store_t *s)
 
     if (s->phase == PH_SWAP_WAIT)
     {
-        if (ATOM_LOAD(&s->swap_state) != SW_DONE)
+        uint32_t sw = ATOM_LOAD(&s->swap_state);
+        if (sw == SW_REFUSED)
+        {
+            s->stage = s->swap_ptr;                          /* not needed after all */
+            ATOM_STORE(&s->swap_state, SW_NONE);
+            s->phase = PH_IDLE;
+            return;
+        }
+        if (sw != SW_DONE)
             return;                                          /* the Maple core has not had a gap between frames yet */
         s->stage = s->retired;                               /* the old image is ours now */
         s->cur_game = s->tgt_game;
         s->cur_bank = s->tgt_bank;
         memcpy(s->cur_dir, s->tgt_dir, sizeof(s->cur_dir));
         s->cur_unreadable = s->tgt_unreadable;
+        s->cur_card = s->tgt_card;
         ATOM_STORE(&s->swap_state, SW_NONE);
-        if (s->retired_dirty && s->sd && !s->discard_old_flag && !s->old_unreadable)
+        /* (with the card away, an image that belongs to it waits for it; one that never had a card is gone, as always) */
+        if (s->retired_dirty && !s->old_unreadable && (s->sd || (s->old_card != 0 && s->old_card == s->card_no)))
             s->phase = PH_FLUSH_OLD;
         else
             s->phase = PH_IDLE;
@@ -398,8 +478,23 @@ void vmu_store_service(vmu_store_t *s)
 
     if (s->phase == PH_FLUSH_OLD)
     {
-        if (now < s->backoff_until)
+        if (!s->sd || now < s->backoff_until)
             return;
+        if (s->old_card != s->card_no)
+        {
+            int b = free_bank(s, s->old_dir, s->old_game, s->old_bank, s->old_game == s->cur_game ? (int)s->cur_bank : -1);
+            if (b < 0)
+            {
+                s->failures++;
+                s->sd_error = true;
+                s->backoff_until = now + s->pol.retry_backoff_ms;
+                if (b == -1)
+                    s->phase = PH_IDLE;                      /* no room for it anywhere */
+                return;
+            }
+            s->old_bank = (uint32_t)b;
+            s->old_card = s->card_no;
+        }
         char name[VMU_STORE_NAME_MAX];
         vmu_store_path(s->old_dir, s->old_game, (uint8_t)s->old_bank, name, sizeof(name));
         if (s->be.save(s->stage, name))
@@ -433,10 +528,13 @@ void vmu_store_service(vmu_store_t *s)
             s->want_game = h;
             s->want_bank = (def >= 0 && def < VMU_STORE_BANKS) ? (uint32_t)def : 0u;
             s->want_dir[0] = '\0';
+            s->want_id[0] = '\0';
             if (named && s->be.game_dir)
             {
                 id[id_len] = 0;
                 title[title_len] = 0;
+                memcpy(s->want_id, id, id_len + 1);
+                memcpy(s->want_title, title, title_len + 1);
                 s->be.game_dir(h, (const char *)id, title, s->want_dir, sizeof(s->want_dir));
                 s->want_dir[sizeof(s->want_dir) - 1] = '\0';
             }
@@ -448,17 +546,40 @@ void vmu_store_service(vmu_store_t *s)
     if (br >= 0 && br < VMU_STORE_BANKS)
         s->want_bank = (uint32_t)br;
 
+    if (s->card_arrived && s->sd)
+    {
+        s->card_arrived = false;
+        if (s->want_id[0] && s->be.game_dir)
+        {
+            /* the game may have a folder on this card, under another title */
+            s->be.game_dir(s->want_game, s->want_id, s->want_title, s->want_dir, sizeof(s->want_dir));
+            s->want_dir[sizeof(s->want_dir) - 1] = '\0';
+            if (s->want_game == s->cur_game)
+                memcpy(s->cur_dir, s->want_dir, sizeof(s->cur_dir));
+        }
+        if (!ATOM_LOAD(&s->dirty))
+            s->starting = true;                              /* nothing waiting to be saved: what the card has counts */
+    }
+    if (s->sd && s->cur_card != s->card_no && ATOM_LOAD(&s->dirty) && now >= s->backoff_until)
+    {
+        keep_as_free_bank(s, now);
+        return;
+    }
+
+    bool switching = s->want_game != s->cur_game || s->want_bank != s->cur_bank;
     if (s->starting)
     {
         s->starting = false;
-        s->want_game = s->cur_game;
-        s->want_bank = s->cur_bank;
-        memcpy(s->want_dir, s->cur_dir, sizeof(s->want_dir));
-        begin_switch(s, true);                               /* a reload: whatever the console wrote before the card was ready is discarded */
-        return;
+        if (!switching)
+        {
+            begin_switch(s, true);
+            return;
+        }
     }
-    if (s->want_game != s->cur_game || s->want_bank != s->cur_bank)
+    if (switching)
     {
+        if (!s->sd && s->cur_card != 0 && s->cur_card == s->card_no && ATOM_LOAD(&s->dirty))
+            return;                                          /* its card is away: stay until these changes are saved */
         begin_switch(s, false);
         return;
     }
@@ -468,6 +589,6 @@ void vmu_store_service(vmu_store_t *s)
             s->starting = true;                              /* nothing written yet: try to read it again (next step) */
         return;                                              /* and in any case, don't save over it */
     }
-    if (s->sd && now >= s->backoff_until && flush_due(s, now))
+    if (s->sd && s->cur_card == s->card_no && now >= s->backoff_until && flush_due(s, now))
         do_flush(s, now);
 }

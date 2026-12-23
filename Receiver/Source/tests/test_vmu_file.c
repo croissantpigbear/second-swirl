@@ -134,8 +134,11 @@ static void everything(BYTE type, unsigned n, const char *name)
     CHECK(vmu_file_save(B, BANK) && vmu_file_load(got, BANK) == VMU_FILE_OK && is(B));
     CHECK(vmu_file_load(got, BANK ".bak") == VMU_FILE_OK && is(A));             /* the backup it came from is still there */
 
+    CHECK(vmu_file_exists(BANK) == VMU_FILE_OK && vmu_file_exists("VMU/None/bank0.bin") == VMU_FILE_MISSING);
+    CHECK(f_rename(BANK, BANK ".new") == FR_OK && vmu_file_exists(BANK) == VMU_FILE_OK);     /* only its last step was missing */
+    CHECK(f_rename(BANK ".new", BANK) == FR_OK);
     CHECK(f_unlink(BANK) == FR_OK);                                             /* deleted on a computer: a fresh start */
-    CHECK(vmu_file_load(got, BANK) == VMU_FILE_MISSING);
+    CHECK(vmu_file_load(got, BANK) == VMU_FILE_MISSING && vmu_file_exists(BANK) == VMU_FILE_MISSING);
 
     CHECK(vmu_file_save(A, BANK));                                              /* a full card: the save fails, nothing is lost */
     FIL f; UINT bw; CHECK(f_open(&f, "filler", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);

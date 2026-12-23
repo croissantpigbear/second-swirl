@@ -20,6 +20,12 @@
  *   - A bank whose file exists but can't be read shows as an empty VMU with an error, and is not saved over. The service core keeps
  *     trying to read it for as long as the console has written nothing to the empty one.
  *
+ *   - The card may come and go at any time. The store knows, for each image, which card it belongs to:
+ *       taken out and put back   what is waiting to be saved goes to it then; until then a bank with unsaved changes is not left
+ *       first seen late, or another card   if nothing was written meanwhile, the bank is loaded from it. If the console has saved,
+ *                                that image is kept, as the first bank that has no file on the card: neither the new saves nor
+ *                                those on the card are lost.
+ *
  * Files: no game known -> "vmu_a.bin".."vmu_j.bin" (MapleSyrup's names). A game identified by product ID (openMenu) ->
  * "VMU/<title> (<ID>)/bank<n>.bin" (vmu_names.h), found by its ID. Any other game ID -> "<8 hex of hash>.V<bank>". Each game
  * has its own ten banks, all starting as an empty, formatted VMU. (No import from the old shared hash-modulo-10 buckets: the original GameID
@@ -52,8 +58,11 @@ typedef struct {
     int      (*game_default_bank)(uint32_t game_hash);               /* optional: configured starting bank for a game, or -1 */
     void     (*game_changed)(uint32_t game_hash);                    /* optional: a new game was identified (service core) */
     /* optional: the folder for a game identified by product ID (vmu_store_note_game). Called once per new game on the service
-     * core, so it may use the card (find an existing folder, move old files). Write "" to use the hash-based names. */
+     * core, so it may use the card (find an existing folder, move old files), and again when a card arrives. Write "" to use
+     * the hash-based names. */
     void     (*game_dir)(uint32_t game_hash, const char *id, const char *title, char *dir, size_t n);
+    /* is there a file for this bank? VMU_STORE_LOAD_*. Needed only to find room for saves made before the card was there. */
+    int      (*exists)(const char *filename);
 } vmu_store_backend_t;
 
 typedef struct {
@@ -103,7 +112,7 @@ struct vmu_store {
     volatile int32_t  bank_req;             /* -1 none, else a bank */
 
     /* swap hand-off */
-    volatile uint32_t swap_state;           /* 0 none, 1 posted, 2 done */
+    volatile uint32_t swap_state;           /* 0 none, 1 posted, 2 done, 3 refused */
     uint8_t *volatile swap_ptr;
     volatile uint32_t swap_game;
     volatile uint32_t swap_bank;
@@ -122,7 +131,11 @@ struct vmu_store {
     char     tgt_dir[VMU_STORE_DIR_MAX];
     char     old_dir[VMU_STORE_DIR_MAX];
     uint32_t phase;
-    bool     discard_old_flag;              /* the retiring image is not worth saving (a reload at start-up) */
+    uint32_t card_no;                       /* counts the cards seen: 0 = none yet, the same card coming back keeps its number */
+    uint32_t cur_card, tgt_card, old_card;  /* the card each image was loaded from or belongs to, 0 = none: it exists only here */
+    bool     card_arrived;                  /* a card came (back): look at the live bank and the game's folder again */
+    char     want_id[VMU_STORE_GAMEID_MAX + 1], want_title[VMU_STORE_TITLE_MAX + 1];    /* for that; "" = not a named game */
+    volatile uint32_t swap_reload;          /* the posted image is the same bank, read again: only wanted if nothing was written */
     bool     cur_unreadable;                /* the live bank's file exists but could not be read: never save over it */
     bool     tgt_unreadable, old_unreadable;    /* the same for a posted switch, and for the image being retired */
     bool     sd;
@@ -165,7 +178,8 @@ void vmu_store_request_bank(vmu_store_t *s, uint8_t bank);   /* within the curre
 void vmu_store_get_live(const vmu_store_t *s, uint32_t *game_hash, uint8_t *bank);
 
 /* ---- [core1] service core ---- */
-void vmu_store_attach_sd(vmu_store_t *s, bool available);
+void vmu_store_attach_sd(vmu_store_t *s, bool available);     /* a card we have not seen before is there / there is none */
+void vmu_store_card_back(vmu_store_t *s);                    /* the card that went (attach_sd(false)) is there again */
 void vmu_store_service(vmu_store_t *s);                      /* at most one blocking card operation per call */
 vmu_store_status_t vmu_store_status(const vmu_store_t *s);
 /* [service core] the live game's folder, e.g. "VMU/Sonic Adventure (T-8101N)", or "" (no named game, or hash-based names). */

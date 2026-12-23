@@ -187,6 +187,10 @@ void fp_put_file(const char *n, uint8_t (*fill)(int))
     for (int b = 0; b < 256; b++) memset(f->data + b * 512, fill(b), 512);
 }
 bool sd_init(void) { return mounted; }
+static sd_event_t card_event;
+void fp_card(bool in, bool another) { mounted = in; card_event = !in ? SD_EV_GONE : another ? SD_EV_NEW : SD_EV_BACK; }
+sd_event_t sd_poll(uint32_t now) { (void)now; sd_event_t e = card_event; card_event = SD_EV_NONE; return e; }
+vmu_file_result_t vmu_file_exists(const char *n) { return !mounted ? VMU_FILE_FAILED : fp_find_file(n) ? VMU_FILE_OK : VMU_FILE_MISSING; }
 bool sd_file_exists(const char *n) { return mounted && fp_find_file(n) != NULL; }
 /* banks: src/storage/vmu_file.c is tested against real FatFS in test_vmu_file.c */
 bool fp_sd_unreadable;

@@ -57,9 +57,9 @@ On a computer with gcc (no Pico SDK needed):
 
     cd tests && make FATFS=<build>/_deps/no_os_fatfs-src/src LWIP=<pico-sdk>/lib/lwip
 
-Without FATFS the SD card tests are left out, without LWIP the settings page's.
+Without FATFS the tests of the files on the SD card are left out, without LWIP the settings page's.
 
-About 7,200 checks under AddressSanitizer: VMU storage and formatting, the folder names, saving with read errors and
+About 7,300 checks under AddressSanitizer: VMU storage and formatting, the folder names, saving with read errors and
 leftovers of a power cut, the settings page over the real lwIP, the receiver end to end
 against a fake PIO and SD card, the OLED against a model of the panel, the mirror link against a fake BTstack, the
 Sonic stick fix, and in `tests/core/` the Maple protocol and the PIO responder. `bt.c` (Bluepad32) and `rx_tft.c` run

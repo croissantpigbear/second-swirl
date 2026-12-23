@@ -228,6 +228,7 @@ static void platform_on_device_disconnected(uni_hid_device_t* d) {
     printf("[bt] device disconnected\n");
     dc_controller_state_t neutral = DC_STATE_NEUTRAL;
     controller_state_update(&neutral);
+    controller_set_rapid_fire(0, 0);
 }
 
 static uni_error_t platform_on_device_ready(uni_hid_device_t* d) {

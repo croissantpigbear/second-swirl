@@ -25,7 +25,6 @@
 #include <math.h>
 #include <controller/uni_controller_type.h>
 
-#include "pico/time.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Axis / trigger conversion helpers (deadzone-aware)
@@ -120,24 +119,6 @@ static bool src_pressed(uint8_t src, const uni_gamepad_t *gp, uint8_t trig_thres
         case SRC_DPAD_RIGHT:     return (gp->dpad & DPAD_RIGHT) != 0;
         default:                 return false;
     }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Rapid-fire state
-// ─────────────────────────────────────────────────────────────────────────────
-
-static bool s_rf_phase = false;
-static absolute_time_t s_rf_next = {0};
-
-// Rapid fire: true and false in turn, `hz` times a second. Moves on only when a report arrives, so it needs a pad that sends
-// them all the time.
-static bool rf_on(uint8_t hz) {
-    if (is_nil_time(s_rf_next)) s_rf_next = get_absolute_time();
-    if (absolute_time_diff_us(s_rf_next, get_absolute_time()) >= 0) {
-        s_rf_phase = !s_rf_phase;
-        s_rf_next  = make_timeout_time_ms(1000 / ((uint32_t)hz * 2));
-    }
-    return s_rf_phase;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -263,7 +244,10 @@ void hid_map_gamepad(const uni_gamepad_t *gp, dc_controller_state_t *s) {
     uint8_t  misc = gp->misc_buttons;
 
     // ── Mode / combo check ────────────────────────────────────────────────
-    if (check_combos(btns, misc)) return;
+    if (check_combos(btns, misc)) {
+        controller_set_rapid_fire(0, 0);
+        return;
+    }
 
     // ── Load runtime config ───────────────────────────────────────────────
     global_cfg_t *gcfg = config_global();
@@ -278,19 +262,18 @@ void hid_map_gamepad(const uni_gamepad_t *gp, dc_controller_state_t *s) {
     }
 
     // ── Button mapping ────────────────────────────────────────────────────
+    uint16_t rapid = 0;
     for (int slot = 0; slot < DC_NUM_BUTTONS; slot++) {
         uint8_t src = remap[slot];
         if (src == SRC_BTN_NONE) src = k_default_remap[slot]; // fall back to default
         if (src == SRC_BTN_NONE || src >= SRC_BTN_COUNT) continue;
 
         if (src_pressed(src, gp, gcfg->trigger_threshold)) {
-            bool fire = true;
-            if (gcfg->rapid_fire_mask & (1u << slot))
-                fire = rf_on(gcfg->rapid_fire_hz ? gcfg->rapid_fire_hz : 10);
-            if (fire)
-                s->buttons &= ~k_dc_mask[slot];
+            s->buttons &= ~k_dc_mask[slot];
+            if (gcfg->rapid_fire_mask & (1u << slot)) rapid |= k_dc_mask[slot];
         }
     }
+    controller_set_rapid_fire(rapid, gcfg->rapid_fire_hz);      // the pressing and releasing happens in controller.c
 
     // ── Analogue triggers → DC L/R (0-255) ───────────────────────────────
     s->left_trigger  = trigger_bp32_to_dc(gp->brake);

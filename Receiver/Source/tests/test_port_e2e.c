@@ -680,6 +680,75 @@ static void test_game_modes(void)
     verdict();
 }
 
+/* what the console is sent for button A over a second of asking every 16 ms: presses, and the shortest and longest stretch */
+static void rapid_second(int *presses, int *shortest, int *longest, bool *first)
+{
+    dc_controller_state_t st;
+    int run = 0; bool was = false; *presses = 0; *shortest = 1000; *longest = 0;
+    for (int t = 0; t < 1000; t += 4)
+    {
+        controller_state_read(&st);
+        bool on = !(st.buttons & DC_BTN_A);
+        if (t == 0) { *first = on; }
+        if (on && !was) (*presses)++;
+        if (t && on != was) { if (run < *shortest) *shortest = run; if (run > *longest) *longest = run; run = 0; }
+        run += 4; was = on;
+        sleep_ms(4);
+    }
+}
+
+static void test_rapid_fire(void)
+{
+    section("rapid fire keeps its rate however rarely the pad reports, and starts with the press");
+    boot();
+    global_cfg_t *g = config_global();
+    g->rapid_fire_mask = 1u << DC_SLOT_A; g->rapid_fire_hz = 10;
+    uni_gamepad_t gp; memset(&gp, 0, sizeof(gp));
+    dc_controller_state_t s;
+    int n, lo, hi; bool first;
+    for (int round = 0; round < 3; round++)
+    {
+        gp.buttons = BUTTON_A | BUTTON_B;
+        sleep_ms(37);
+        hid_map_gamepad(&gp, &s); controller_state_update(&s);                  /* one report, as from an Xbox pad */
+        rapid_second(&n, &lo, &hi, &first);
+        CHECK(first && n == 10 && lo >= 48 && hi <= 52);
+        controller_state_read(&s); CHECK(!(s.buttons & DC_BTN_B));              /* a normal button stays down */
+        gp.buttons = 0;
+        hid_map_gamepad(&gp, &s); controller_state_update(&s);
+        rapid_second(&n, &lo, &hi, &first);
+        CHECK_EQ(n, 0);
+    }
+    /* reports all the time make no difference */
+    gp.buttons = BUTTON_A;
+    int presses = 0; bool was = false;
+    for (int t = 0; t < 1000; t += 4)
+    {
+        hid_map_gamepad(&gp, &s); controller_state_update(&s); controller_state_read(&s);
+        bool on = !(s.buttons & DC_BTN_A);
+        presses += on && !was; was = on; sleep_ms(4);
+    }
+    CHECK_EQ(presses, 10);
+    g->rapid_fire_mask = 0;
+    controller_set_rapid_fire(0, 0);
+    verdict();
+}
+
+/* the whole receiver, with a game openMenu named: its folder is found on the card that is put in */
+static void test_card_put_in(void)
+{
+    section("a card put in while a game runs: its folder is found by the game's ID, and the screen's card state follows");
+    boot();
+    fp_card(false, false); settle_switch();
+    CHECK(!vmu_port_status().sd_available);
+    vmu_port_note_game((const uint8_t *)"T-8101N", 7, "Some Game", 9); settle_switch();
+    fp_put_file("VMU/Older Title (T-8101N)/bank0.bin", fill_3c);
+    fp_card(true, true); settle_switch();
+    CHECK(vmu_port_status().sd_available);
+    CHECK_EQ(vmu_port_live_image()[0], 0x3C);
+    verdict();
+}
+
 static void test_sticks(void)
 {
     section("sticks (patched hid_map.c): round dead zone, a larger minimum for Xbox pads, smooth outside it");
@@ -815,7 +884,7 @@ int main(void)
 {
     struct { void (*fn)(void); } tests[] = {
         { test_pio_layout }, { test_protocol }, { test_storage_off_the_maple_core }, { test_lcd }, { test_status_screen },
-        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_game_modes }, { test_sticks }, { test_replug },
+        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_game_modes }, { test_rapid_fire }, { test_card_put_in }, { test_sticks }, { test_replug },
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++)
         tests[i].fn();

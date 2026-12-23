@@ -11,10 +11,13 @@
 #include "sd_driver/SPI/my_spi.h"
 
 #include <stdio.h>
+#include <string.h>
 
 // ── FatFS mount object ────────────────────────────────────────────────────────
 static FATFS g_fs;
 static bool  g_mounted = false;
+static bool  g_seen;            // a card has been mounted since power-on...
+static CID_t g_cid;             // ...and this is its built-in serial number
 
 // ── Hardware configuration (no-OS-FatFS required callbacks) ──────────────────
 // The library calls sd_get_num() and sd_get_by_num() to enumerate SD cards.
@@ -52,7 +55,7 @@ sd_card_t *sd_get_by_num(size_t num) {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 bool sd_init(void) {
-    // Initialise the SPI driver and SD card hardware
+    // Initialise the SPI driver and SD card hardware (the driver only once; the card each time it was gone)
     if (!sd_init_driver()) {
         printf("[sd] sd_init_driver failed\n");
         g_mounted = false;
@@ -66,9 +69,40 @@ bool sd_init(void) {
         return false;
     }
     g_mounted = true;
+    g_seen = true;
+    memcpy(&g_cid, &g_sd_card.state.CID, sizeof(g_cid));
     printf("[sd] mounted on SPI1 (SCK=GP%u MOSI=GP%u MISO=GP%u CS=GP%u)\n",
            VMU_SD_SCK_PIN, VMU_SD_MOSI_PIN, VMU_SD_MISO_PIN, VMU_SD_CS_PIN);
     return true;
+}
+
+// There is no "card inserted" switch, so ask the card itself. That takes a millisecond or two when there is none; only when one
+// answers is it started up properly.
+#define POLL_MS         2000
+#define POLL_UNUSABLE_MS 10000      // a card that answers but can't be used (not FAT, say): try less often
+
+sd_event_t sd_poll(uint32_t now_ms) {
+    static uint32_t next_ms = POLL_MS;
+    if ((int32_t)(now_ms - next_ms) < 0) return SD_EV_NONE;
+    next_ms = now_ms + POLL_MS;
+
+    bool answers = g_sd_card.sd_test_com && g_sd_card.sd_test_com(&g_sd_card);
+    if (g_mounted) {
+        if (answers) return SD_EV_NONE;
+        g_mounted = false;
+        printf("[sd] the card is gone\n");
+        return SD_EV_GONE;
+    }
+    if (!answers) return SD_EV_NONE;
+
+    CID_t before;
+    memcpy(&before, &g_cid, sizeof(before));
+    bool seen = g_seen;
+    if (!sd_init()) {
+        next_ms = now_ms + POLL_UNUSABLE_MS;
+        return SD_EV_NONE;
+    }
+    return seen && memcmp(&before, &g_cid, sizeof(before)) == 0 ? SD_EV_BACK : SD_EV_NEW;
 }
 
 bool sd_file_exists(const char *filename) {

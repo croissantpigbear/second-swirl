@@ -81,7 +81,10 @@ extern volatile ctrl_mode_t g_ctrl_mode;
 
 void controller_state_init(void);
 void controller_state_update(const dc_controller_state_t *state);
-void controller_state_read(dc_controller_state_t *dst);
+void controller_state_read(dc_controller_state_t *dst);     // with rapid fire worked in
+
+// The rapid-fire buttons now held (DC_BTN_* bits, set = held) and their rate. From hid_map.c, with every report.
+void controller_set_rapid_fire(uint16_t held, uint8_t hz);
 
 // Called by maple.c when a SET_CONDITION (rumble) command arrives.
 void controller_set_rumble(uint8_t intensity);

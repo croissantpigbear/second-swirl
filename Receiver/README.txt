@@ -67,7 +67,17 @@ VMU saves
 Use a FAT32 microSD card. Started from openMenu, each game gets its own folder: VMU/<title> (<ID>)/bank0.bin to
 bank9.bin, ten VMUs per game, each starting empty and formatted. Without openMenu the receiver uses vmu_a.bin to
 vmu_j.bin. Saves are written shortly after the game stops writing; wait for "safe to power off" (or the SD tick) before
-switching off. With no card the VMU still works, but nothing is kept.
+switching off. With no card the VMU still works, but nothing is kept once the power goes.
+
+A card can also go in while the receiver is running; it is noticed within a few seconds (before 23 December 2026, build 2,
+only a card that was there at power-on was used):
+  - If you haven't saved yet, the card's saves appear. If a game is already in its save menu, leave it and go in again.
+  - If you have saved without the card, that save is kept in the first bank that is still unused on the card, and the
+    receiver moves to that bank: look at the bank number. Your older saves are in the bank you were on before. With all
+    ten banks in use it can't be stored, and the screen shows a card error.
+  - If the card came loose and you push it back, saves that were waiting are written then. Until that is done you can't
+    leave a bank with unsaved changes.
+Don't pull the card out on purpose while playing: do it at "safe to power off".
 
 If the power goes in the middle of a save, the save from before it or the new one is still there: the receiver writes
 the new file next to the old one and swaps them when it is complete. So next to a bank's .bin you will see:
@@ -82,6 +92,12 @@ Stick dead zone
 ---------------
 Each stick has a round dead zone of at least 15 % (22 % for Xbox pads), so a stick that rests slightly off centre does
 not make the character creep. The web settings' inner dead zone can raise it further.
+
+
+Rapid fire
+----------
+Set on the web settings page: which buttons, and how many presses a second. It starts as soon as you press the button and
+keeps an even rate for as long as you hold it, on any pad.
 
 
 Rumble

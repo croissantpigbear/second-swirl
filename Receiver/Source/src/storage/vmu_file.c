@@ -90,6 +90,18 @@ vmu_file_result_t vmu_file_load(uint8_t *image, const char *path)
     return VMU_FILE_MISSING;
 }
 
+vmu_file_result_t vmu_file_exists(const char *path)
+{
+    char fresh[PATH_MAX_LEN];
+    if (!with_suffix(fresh, path, ".new"))
+        return VMU_FILE_FAILED;
+    FSIZE_t size;
+    FRESULT fr = size_of(path, &size);
+    if (fr == FR_OK || (is_absent(fr) && is_whole(fresh)))  // (a whole .new is a save that only lacks its last step)
+        return VMU_FILE_OK;
+    return is_absent(fr) ? VMU_FILE_MISSING : VMU_FILE_FAILED;
+}
+
 static bool write_whole(const uint8_t *image, const char *path)
 {
     FIL f;

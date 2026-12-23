@@ -27,3 +27,6 @@ vmu_file_result_t vmu_file_load(uint8_t *image, const char *path);
 
 // Save a bank. False if anything went wrong; the previous save is then still there.
 bool vmu_file_save(const uint8_t *image, const char *path);
+
+// Is there a file for this bank (or a finished save waiting to be renamed to it)? Doesn't read it. FAILED: the card won't say.
+vmu_file_result_t vmu_file_exists(const char *path);

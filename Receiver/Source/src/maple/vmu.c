@@ -77,7 +77,8 @@ static uint8_t g_stick_fix_pending;                 /* from the title (be_game_d
  * otherwise "VMU/<title> (<ID>)". Saves made with the earlier hash-named files ("<8 hex>.V<n>" in the root) are moved in. */
 static void be_game_dir(uint32_t hash, const char *id, const char *title, char *dir, size_t n)
 {
-    g_stick_fix_pending = game_stick_fix_title(title) ? GAME_STICK_FIX_SONIC_DZ : 0;
+    if (hash != g_current_game_hash)                /* (it is also called again for the same game, when a card is put in) */
+        g_stick_fix_pending = game_stick_fix_title(title) ? GAME_STICK_FIX_SONIC_DZ : 0;
     char found[VMU_STORE_DIR_MAX];
     if (sd_find_dir(VMU_NAMES_ROOT, match_game_id, id, found, sizeof(found)))
         snprintf(dir, n, "%s/%s", VMU_NAMES_ROOT, found);
@@ -96,6 +97,7 @@ static void be_game_dir(uint32_t hash, const char *id, const char *title, char *
     }
     printf("[vmu] %s -> %s\n", id, dir);
 }
+static int be_exists(const char *filename) { return (int)vmu_file_exists(filename); }
 static uint32_t be_now_ms(void) { return to_ms_since_boot(get_absolute_time()); }
 
 static int be_game_default_bank(uint32_t hash)
@@ -145,7 +147,7 @@ static uint32_t g_log_written;
 
 void vmu_init(void)
 {
-    static const vmu_store_backend_t be = { be_load, be_save, be_now_ms, be_game_default_bank, be_game_changed, be_game_dir };
+    static const vmu_store_backend_t be = { be_load, be_save, be_now_ms, be_game_default_bank, be_game_changed, be_game_dir, be_exists };
     vmu_store_init(&g_store, &be, NULL, g_buf_a, g_buf_b);
     memset(g_lcd_buf, 0, sizeof(g_lcd_buf));
     g_log_enabled = -1;
@@ -298,6 +300,13 @@ static void link_info(uint32_t now, rx_pad_t pad)
 /* One round of core 1's slow work, about every 20 ms: saves, then the console's picture, the log, the screen, and the mirror */
 void vmu_storage_service(void)
 {
+    switch (sd_poll(be_now_ms()))
+    {
+    case SD_EV_GONE: vmu_store_attach_sd(&g_store, false); break;
+    case SD_EV_NEW:  vmu_store_attach_sd(&g_store, true); break;
+    case SD_EV_BACK: vmu_store_card_back(&g_store); break;
+    default: break;
+    }
     vmu_store_service(&g_store);
 
     /* The screen (I2C) used to be updated inside the Maple loop; it runs here now. Take a consistent copy of the latest

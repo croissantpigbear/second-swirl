@@ -105,6 +105,10 @@ static uint32_t now_ms(void)
     return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
 }
 
+static int sd_exists(const char *name)
+{
+    return g_unreadable ? VMU_STORE_LOAD_FAILED : find_file(name) ? VMU_STORE_LOAD_OK : VMU_STORE_LOAD_MISSING;
+}
 static int default_bank(uint32_t h) { (void)h; return g_default_bank; }
 static void game_changed(uint32_t h) { g_game_changed_calls++; g_game_changed_hash = h; }
 
@@ -125,7 +129,7 @@ static void put_file(const char *name, uint8_t fill)
 
 static uint8_t buf_a[VMU_STORE_IMAGE_SIZE], buf_b[VMU_STORE_IMAGE_SIZE];
 static vmu_store_t S;
-static const vmu_store_backend_t BE = { sd_load, sd_save, now_ms, default_bank, game_changed, NULL };
+static const vmu_store_backend_t BE = { sd_load, sd_save, now_ms, default_bank, game_changed, NULL, sd_exists };
 
 static void setup(bool maple_running, uint32_t idle, uint32_t max, uint32_t backoff)
 {
@@ -202,6 +206,7 @@ static void test_save_failure(void)
 {
     section("a failing card never loses data");
     setup(true, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A);
     vmu_store_attach_sd(&S, true);
     uint8_t *live = vmu_store_live(&S);
     tick(10);
@@ -265,6 +270,124 @@ static void test_unreadable_bank(void)
     console_write(vmu_store_live(&S), 7, 0x33);
     for (int i = 0; i < 20; i++) { tick(100); vmu_store_poll_swap(&S, false); }
     CHECK(find_file("vmu_a.bin")->data[7 * 512] == 0x33 && find_file("vmu_a.bin")->data[8 * 512] == 0x5A);
+}
+
+/* let both cores run for a while */
+static void run(int ms) { for (int t = 0; t < ms; t += 20) { tick(20); vmu_store_poll_swap(&S, false); } }
+static bool file_is(const char *n, int block, uint8_t v) { file_t *f = find_file(n); return f && f->data[block * 512] == v; }
+
+static void test_card_comes_late(void)
+{
+    section("a card put in while playing: its saves appear; saves made before it are kept too, and nothing on it is overwritten");
+    /* nothing written yet: the bank is simply loaded */
+    setup(true, 100, 1000, 500);
+    vmu_store_attach_sd(&S, false);
+    run(200);
+    put_file("vmu_a.bin", 0x5A);
+    vmu_store_attach_sd(&S, true); run(200);
+    CHECK(vmu_store_live(&S)[0] == 0x5A && vmu_store_status(&S).sd_available && !vmu_store_status(&S).busy);
+    CHECK_EQ(g_save_calls, 0);
+
+    /* saved already, an empty card: it goes where it belongs */
+    setup(true, 100, 1000, 500);
+    console_write(vmu_store_live(&S), 3, 0x31); run(300);
+    vmu_store_attach_sd(&S, true); run(400);
+    CHECK(file_is("vmu_a.bin", 3, 0x31) && vmu_store_status(&S).bank == 0 && !vmu_store_status(&S).dirty);
+
+    /* saved already, and the card has this bank and the next: the first free one */
+    setup(true, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A); put_file("vmu_b.bin", 0x6B);
+    uint8_t *live = vmu_store_live(&S);
+    console_write(live, 3, 0x32); run(300);
+    vmu_store_attach_sd(&S, true); run(400);
+    CHECK(vmu_store_live(&S) == live && vmu_store_status(&S).bank == 2);            /* nothing changes under the game */
+    CHECK(file_is("vmu_c.bin", 3, 0x32) && !vmu_store_status(&S).dirty && !vmu_store_status(&S).sd_error);
+    CHECK(uniform(find_file("vmu_a.bin")->data, VMU_STORE_IMAGE_SIZE) && uniform(find_file("vmu_b.bin")->data, VMU_STORE_IMAGE_SIZE));
+    console_write(live, 4, 0x44); run(400);
+    CHECK(file_is("vmu_c.bin", 4, 0x44) && g_nfiles == 3);
+    vmu_store_request_bank(&S, 0); run(200);
+    CHECK(vmu_store_live(&S)[0] == 0x5A);                                          /* and the card's own are a press away */
+
+    /* the same, asking for another bank at the same moment */
+    setup(true, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A); put_file("vmu_b.bin", 0x6B);
+    console_write(vmu_store_live(&S), 3, 0x33);
+    vmu_store_attach_sd(&S, true); vmu_store_request_bank(&S, 1); run(600);
+    CHECK(vmu_store_status(&S).bank == 1 && vmu_store_live(&S)[0] == 0x6B && file_is("vmu_c.bin", 3, 0x33));
+
+    /* all ten banks in use: an error, nothing overwritten, and it can still be left */
+    setup(true, 100, 1000, 500);
+    char n[VMU_STORE_NAME_MAX];
+    for (int b = 0; b < 10; b++) { vmu_store_filename(0, (uint8_t)b, n, sizeof(n)); put_file(n, (uint8_t)(0x50 + b)); }
+    console_write(vmu_store_live(&S), 3, 0x34);
+    vmu_store_attach_sd(&S, true); run(3000);
+    CHECK(vmu_store_status(&S).sd_error && vmu_store_status(&S).dirty && g_save_calls == 0);
+    vmu_store_request_bank(&S, 4); run(2000);
+    CHECK(vmu_store_status(&S).bank == 4 && vmu_store_live(&S)[0] == 0x54 && g_save_calls == 0 && !vmu_store_status(&S).busy);
+    console_write(vmu_store_live(&S), 3, 0x35); run(1000);
+    CHECK(file_is("vmu_e.bin", 3, 0x35) && !vmu_store_status(&S).sd_error);
+
+    /* the console writes while the card's image is waiting to be taken: what it wrote is kept */
+    setup(true, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A);
+    live = vmu_store_live(&S);
+    vmu_store_attach_sd(&S, true); tick(20);
+    CHECK(vmu_store_status(&S).switching);
+    console_write(live, 3, 0x36);
+    CHECK(vmu_store_poll_swap(&S, false) == NULL && vmu_store_live(&S) == live);
+    run(600);
+    CHECK(file_is("vmu_b.bin", 3, 0x36) && vmu_store_status(&S).bank == 1 && uniform(find_file("vmu_a.bin")->data, VMU_STORE_IMAGE_SIZE));
+}
+
+static void test_card_drops_out(void)
+{
+    section("the card comes loose and is put back: what was waiting is saved then, to the bank it belongs to");
+    setup(false, 100, 1000, 500);
+    put_file("vmu_a.bin", 0x5A); put_file("vmu_b.bin", 0x6B);
+    vmu_store_attach_sd(&S, true); vmu_store_set_maple_running(&S, true);
+    uint8_t *live = vmu_store_live(&S);
+    run(100);
+    int saves = g_save_calls, loads = g_load_calls;
+    vmu_store_attach_sd(&S, false); run(500);
+    CHECK(!vmu_store_status(&S).sd_available);
+    vmu_store_card_back(&S); run(500);                                            /* nothing changed: the console notices nothing */
+    CHECK(vmu_store_live(&S) == live && g_save_calls == saves && g_load_calls == loads + 1 && !vmu_store_status(&S).busy);
+
+    vmu_store_attach_sd(&S, false);
+    console_write(live, 3, 0x41); run(2000);
+    vmu_store_request_bank(&S, 1); run(500);
+    CHECK(vmu_store_status(&S).bank == 0 && g_save_calls == saves);               /* not left with changes only we have */
+    vmu_store_card_back(&S); run(1000);
+    CHECK(file_is("vmu_a.bin", 3, 0x41) && file_is("vmu_a.bin", 4, 0x5A) && g_nfiles == 2);
+    CHECK(vmu_store_status(&S).bank == 1 && vmu_store_live(&S)[0] == 0x6B);
+
+    /* it goes just as the old bank is about to be saved */
+    live = vmu_store_live(&S);
+    console_write(live, 5, 0x42);
+    vmu_store_request_bank(&S, 0); tick(20); vmu_store_poll_swap(&S, false);
+    vmu_store_attach_sd(&S, false); run(2000);
+    CHECK(!file_is("vmu_b.bin", 5, 0x42));
+    vmu_store_card_back(&S); run(1000);
+    CHECK(file_is("vmu_b.bin", 5, 0x42) && g_nfiles == 2 && !vmu_store_status(&S).busy);
+
+    /* a file changed on a computer meanwhile (a backup put back) is what counts if nothing was written here */
+    vmu_store_attach_sd(&S, false); run(100);
+    memset(find_file("vmu_a.bin")->data, 0x77, VMU_STORE_IMAGE_SIZE);
+    vmu_store_card_back(&S); run(500);
+    CHECK(vmu_store_live(&S)[0] == 0x77);
+    /* if it can't be read just then, we keep what we have, don't save over it, and try again */
+    vmu_store_attach_sd(&S, false); run(100);
+    memset(find_file("vmu_a.bin")->data, 0x78, VMU_STORE_IMAGE_SIZE);
+    g_unreadable = 1; vmu_store_card_back(&S); run(300);
+    CHECK(vmu_store_live(&S)[0] == 0x77 && vmu_store_status(&S).sd_error);
+    g_unreadable = 0; run(1500);
+    CHECK(vmu_store_live(&S)[0] == 0x78 && !vmu_store_status(&S).sd_error);
+
+    /* another card, with changes waiting for the first one: they get a bank of their own on it */
+    vmu_store_attach_sd(&S, false);
+    console_write(vmu_store_live(&S), 6, 0x43); run(300);
+    vmu_store_attach_sd(&S, true); run(600);
+    CHECK(file_is("vmu_c.bin", 6, 0x43) && file_is("vmu_a.bin", 6, 0x78) && file_is("vmu_b.bin", 6, 0x6B));
 }
 
 static void test_bank_switch_keeps_late_writes(void)
@@ -631,7 +754,7 @@ static void test_stress(void)
 int main(void)
 {
     struct { void (*fn)(void); } tests[] = {
-        { test_naming_and_hash }, { test_attach_and_flush_policy }, { test_save_failure }, { test_unreadable_bank }, { test_bank_switch_keeps_late_writes },
+        { test_naming_and_hash }, { test_attach_and_flush_policy }, { test_save_failure }, { test_unreadable_bank }, { test_card_comes_late }, { test_card_drops_out }, { test_bank_switch_keeps_late_writes },
         { test_game_id }, { test_no_card_and_torn_snapshot }, { test_mid_snapshot_write }, { test_game_id_rewritten_mid_read }, { test_stress },
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++)

@@ -35,7 +35,7 @@ The receiver and the mirror use the same layout. From the top:
 | **Maple bus** | What the receiver offers the Dreamcast: Controller, VMU and Rumble pak show OK while the console is talking to it, and "searching" while the console is off or not polling yet. |
 | **Receiver link** (mirror) | **latency**: the round trip from the mirror to the receiver and back. **reports**: how many updates a second your pad sends the receiver. **pad** (or **controller** when the screen lies flat): your pad's battery. Each shows dashes until it's known. |
 | **Pad link** (receiver) | Your pad's reports a second. |
-| **SD card** | The card's state (card ready, NO CARD, CARD ERROR), with R and W lighting up while the receiver reads or writes it. Under it, the bank and how long ago it was last saved, or a progress bar while saving. Without a card, the saves are kept in RAM only. |
+| **SD card** | The card's state (card ready, NO CARD, CARD ERROR), with R and W lighting up while the receiver reads or writes it. Under it, the bank and how long ago it was last saved, or a progress bar while saving. Without a card, the saves are kept in RAM only until you put one in. |
 | **Power-off bar** | **SAFE TO POWER OFF** (green) once every change is on the card. **WRITING - DO NOT POWER OFF** (amber) while a save is still to be written: wait for it before switching the console off. **SAVES NOT STORED** (red) if there is no card to save to. |
 
 ### Reading the OLED

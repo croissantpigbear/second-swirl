@@ -15,7 +15,7 @@ set(CMAKE_C_STANDARD 11)
 # ── Version ───────────────────────────────────────────────────────────────────
 # The date it was made, with ".2", ".3"... for further ones on the same day. The screen shows it for a few seconds after
 # power-on, and the settings page always. At most 12 characters (digits, dots, dashes).
-set(BT2MAPLE_VERSION "2026.12.23")
+set(BT2MAPLE_VERSION "2026.12.23.2")
 message(STATUS "Second Swirl receiver version: ${BT2MAPLE_VERSION}")
 
 # ── Bluepad32 via FetchContent ─────────────────────────────────────────────────
