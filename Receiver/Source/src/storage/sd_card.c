@@ -1,3 +1,4 @@
+// sd_card.c: the SD card and its file system. Core 1 only, except for sd_init() and the first load at start-up.
 #include "sd_card.h"
 #include "config.h"
 #include "maple/vmu.h"

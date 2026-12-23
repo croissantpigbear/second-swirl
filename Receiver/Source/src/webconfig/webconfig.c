@@ -1,5 +1,8 @@
 /*
- * webconfig.c — WiFi AP HTTP config server for MapleSyrup
+ * webconfig.c — the Wi-Fi settings page
+ *
+ * A very small web server. The browser loads one page (k_html), whose script then reads and changes the settings through the
+ * /api/ addresses below. Changes are made in RAM (config_store.c) and reach flash only with Save.
  *
  * When PIN_MODE_BTN is held at boot:
  *   1. CYW43 starts as a WiFi access point "SecondSwirl" (open, no password)
@@ -257,6 +260,7 @@ typedef struct {
 } http_conn_t;
 
 // ── Minimal JSON helpers ───────────────────────────────────────────────────────
+// Just enough for what our own page sends: find "key": in the text and read what follows. Not a real JSON parser.
 // Return integer value of key in flat JSON object (returns def if not found)
 static int json_int(const char *json, const char *key, int def) {
     char search[64];

@@ -1,7 +1,7 @@
 /**
  * vmu_store.h
  *
- * VMU image storage for the MapleSyrup port: keeps the SD card OFF the Maple core.
+ * The VMU's contents and their files, arranged so that the core answering the console never waits for the SD card.
  *
  * Two cores are involved:
  *   core 0 ("Maple core")   answers the console. May only call the functions marked [core0]; they never block, never touch the

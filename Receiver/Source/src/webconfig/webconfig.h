@@ -4,7 +4,7 @@
 
 // ── Config Mode Entry Point ───────────────────────────────────────────────────
 //
-// Called from main() when PIN_MODE_BTN is held low at boot.
+// Called from main() when PIN_MODE_BTN is held at power-on and let go within 5 s (boot_button.h).
 //
 // The Pico W CYW43 creates a WiFi access point "SecondSwirl" (open, no password).
 // An HTTP server runs at http://192.168.7.1 serving the embedded config UI.

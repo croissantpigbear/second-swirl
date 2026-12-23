@@ -1,7 +1,12 @@
 /**
  * mpd.c
  *
- * Hardware-independent Maple bus device emulation (controller + VMU). See mpd.h.
+ * What a Dreamcast controller with a VMU and a rumble pack in it answers to the console. No hardware here: bytes in, bytes out,
+ * so all of it runs in the tests. See mpd.h.
+ *
+ * One frame: mpd_handle_frame() checks it, looks at the address (controller, slot 1 = VMU, slot 2 = rumble pack) and calls
+ * that device's handler, which picks the answer by command. Numbers in a Maple frame are a mix of byte orders; the put_ and
+ * get_ helpers say which.
  *
  * All payload buffers here are in the "memory image" layout used by the Sega documents; maple_wire.c
  * converts to and from the byte-reversed wire order.
@@ -99,6 +104,7 @@ static inline void put_le32(uint8_t *p, uint32_t v)
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
 }
 
+/* Text in a fixed-size field, filled up with spaces */
 MPD_RAM_FUNC static void fill_padded(uint8_t *dst, size_t n, const char *s)
 {
     memset(dst, 0x20, n);
@@ -172,6 +178,7 @@ MPD_RAM_FUNC static void build_device_info(uint8_t *img, const dev_info_t *i)
 
 /* ---------------------------------------------------------------- replies */
 
+/* Send d->tx.payload (already filled in, `words` long) back to whoever asked */
 MPD_RAM_FUNC static size_t reply(mpd_t *d, uint8_t sender, uint8_t command, uint8_t words, uint8_t *out, size_t cap)
 {
     d->tx.command = command;
@@ -186,6 +193,7 @@ MPD_RAM_FUNC static size_t reply_ack(mpd_t *d, uint8_t sender, uint8_t *out, siz
     return reply(d, sender, CMD_ACK, 0, out, cap);
 }
 
+/* Remember a command we had no answer for, for the log */
 MPD_RAM_FUNC static void log_miss(mpd_t *d)
 {
     uint32_t n = d->miss_count;
@@ -284,6 +292,7 @@ MPD_RAM_FUNC static size_t handle_main(mpd_t *d, uint8_t port, uint8_t *out, siz
 
 /* ---------------------------------------------------------------- VMU (sub-peripheral 1) */
 
+/* A VMU address word: partition (always 0), phase (which quarter of the block), block number */
 MPD_RAM_FUNC static void split_addr(uint32_t addr, unsigned *part, unsigned *phase, unsigned *block)
 {
     *part  = addr >> 24;
@@ -390,6 +399,8 @@ MPD_RAM_FUNC static size_t vmu_block_read(mpd_t *d, uint8_t sender, uint8_t *out
     return reply_unsupported(d, sender, out, cap);
 }
 
+/* All four quarters of a block are here: copy it into the VMU image in one go. The callbacks around it let core 1 copy the
+ * image safely at the same time (vmu_store.h). */
 MPD_RAM_FUNC static void commit_block(mpd_t *d)
 {
     if (d->cb.commit_begin)
@@ -402,6 +413,8 @@ MPD_RAM_FUNC static void commit_block(mpd_t *d)
         d->cb.block_committed(d->cb.ctx, d->wr_block);
 }
 
+/* A block (512 bytes) arrives as four writes of 128, "phases" 0 to 3, each acknowledged. They are gathered in wr_stage, so a
+ * write that breaks off never leaves half a block. The console repeats a phase when it misses our answer; that is accepted. */
 MPD_RAM_FUNC static size_t vmu_write_memory(mpd_t *d, uint8_t sender, uint8_t *out, size_t cap)
 {
     const mw_frame_t *rx = &d->rx;
@@ -721,6 +734,7 @@ MPD_RAM_FUNC void mpd_set_vmu_present(mpd_t *d, bool present)
         d->wr_active = false;
 }
 
+/* Remember every frame (but the constant controller polls), for the log */
 MPD_RAM_FUNC static void trace(mpd_t *d, uint8_t reply)
 {
     const mw_frame_t *rx = &d->rx;

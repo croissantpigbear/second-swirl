@@ -2,10 +2,10 @@
  * mpd_platform.h
  *
  * Small portability shim. On the Pico build (MPD_ON_PICO defined) the hot Maple-handling functions are
- * placed in RAM. That is for latency determinism: BTstack on core0 shares the XIP flash cache with
- * core1 and can evict this code, and a cache miss costs microseconds against a ~50 us reply window.
+ * placed in RAM. That is for latency determinism: BTstack on the other core shares the XIP flash cache
+ * and can evict this code, and a cache miss costs microseconds against a ~50 us reply window.
  *
- * It does NOT protect against a flash-write lockout: flash_safe_execute() halts core1 wherever it runs.
+ * It does NOT protect against a flash-write lockout: flash_safe_execute() halts this core wherever it runs.
  * The defence against that is not writing flash while the console is polling.
  */
 

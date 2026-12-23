@@ -1,5 +1,8 @@
 #pragma once
 
+// The settings made on the Wi-Fi page, kept in the last 4 KB of the Pico's own flash (not on the SD card). Read at power-on;
+// written only from the settings page.
+
 #include <stdint.h>
 #include <stdbool.h>
 #include "controller.h"  // for ctrl_mode_t / CTRL_MODE_COUNT
@@ -50,7 +53,7 @@ extern const char *const k_dc_slot_names[DC_NUM_BUTTONS];
 typedef struct __attribute__((packed)) {
     uint32_t hash;                  // FNV-1a of game_id bytes; 0 = empty slot
     char     name[28];              // user-editable friendly name + NUL
-    uint8_t  vmu_bank;              // 0-9; 0xFF = auto (hash-based)
+    uint8_t  vmu_bank;              // starting bank 0-9; 0xFF = no choice made (bank 0)
     uint8_t  ctrl_mode;             // CTRL_MODE_*; 0xFF = use global default
     uint8_t  btn_remap[DC_NUM_BUTTONS]; // SRC_BTN_* or SRC_BTN_NONE (= default)
     uint8_t  flags;                 // bit 0 = entry valid
@@ -61,7 +64,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t  deadzone_inner;    // 0-50  — sticks within this % of centre = centre
     uint8_t  deadzone_outer;    // 51-100 — sticks beyond this % of max = full throw
-    uint8_t  trigger_threshold; // 0-255 — analogue trigger → digital D-pad cutoff
+    uint8_t  trigger_threshold; // 0-255 — how far a trigger must be pulled to count as a button
     uint8_t  rapid_fire_hz;     // 1-30 Hz
     uint16_t rapid_fire_mask;   // bitmask over DC_SLOT_* buttons
     uint8_t  invert_lx;         // bool
@@ -86,7 +89,7 @@ typedef struct __attribute__((packed)) {
 } bt2maple_config_t;  // ≈ 1628 bytes, fits in one 4 KB flash sector
 
 // ── Runtime current-game tracking ─────────────────────────────────────────────
-// Updated by vmu_on_game_id(); read by hid_map.c.
+// Set when a game identifies itself (vmu.c); read by hid_map.c for that game's own settings.
 extern uint32_t g_current_game_hash;
 
 // ── Public API ────────────────────────────────────────────────────────────────

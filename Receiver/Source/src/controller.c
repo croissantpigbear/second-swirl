@@ -1,3 +1,4 @@
+// controller.c: the shared controller state. See controller.h.
 #include "controller.h"
 #include "config.h"
 #include <string.h>

@@ -1,7 +1,16 @@
 /**
  * vmu_store.c
  *
- * See vmu_store.h for the design. Pure C; the card and the clock come in through the backend, so this is tested on a PC
+ * See vmu_store.h for the design. A bank or game switch goes through these phases, one step per vmu_store_service() call:
+ *
+ *   PH_IDLE        nothing in hand: look for a request, or save the live image if it is due
+ *   PH_SWAP_WAIT   the new image is loaded and offered; core 0 takes it between two frames
+ *   PH_FLUSH_OLD   core 0 has let go of the old image: save it if it had unsaved changes
+ *
+ * "Seqlock": the writer makes a counter odd before it writes and even after. The reader notes the counter, copies, and looks
+ * again: unchanged and even means the copy is whole. The writer never waits, which is what core 0 needs.
+ *
+ * Pure C; the card and the clock come in through the backend, so this is tested on a PC
  * with real threads standing in for the two cores.
  */
 
@@ -15,7 +24,7 @@
 #define ATOM_STORE(p, v)    __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 
 enum { PH_IDLE = 0, PH_SWAP_WAIT, PH_FLUSH_OLD };
-enum { SW_NONE = 0, SW_POSTED = 1, SW_DONE = 2 };
+enum { SW_NONE = 0, SW_POSTED = 1, SW_DONE = 2 };          /* swap_state: nothing, offered by core 1, taken by core 0 */
 
 void vmu_store_policy_default(vmu_store_policy_t *pol)
 {
@@ -121,6 +130,8 @@ void vmu_store_note_game(vmu_store_t *s, const uint8_t *id, size_t id_len, const
     __atomic_fetch_add(&s->gid_seq, 1, __ATOMIC_RELEASE);    /* even: published */
 }
 
+/* Core 0, between frames: take the image core 1 has ready, if any. Just a change of pointer. Never half-way through a block
+ * write, or its first part would go to one image and its last to the other. */
 uint8_t *vmu_store_poll_swap(vmu_store_t *s, bool write_in_progress)
 {
     if (ATOM_LOAD(&s->swap_state) != SW_POSTED || write_in_progress)
@@ -269,6 +280,7 @@ static void begin_switch(vmu_store_t *s, bool discard_old)
 void (*vmu_store_hook_gameid)(void);        /* test hook: called after the mailbox bytes were copied */
 #endif
 
+/* The game core 0 last heard about, if it is news. False if there is nothing new, or it is being rewritten right now. */
 static bool read_game_id(vmu_store_t *s, uint8_t *out, size_t *len, char *title, size_t *title_len, bool *named)
 {
     uint32_t q1 = ATOM_LOAD(&s->gid_seq);
@@ -297,6 +309,8 @@ static bool read_game_id(vmu_store_t *s, uint8_t *out, size_t *len, char *title,
     return true;
 }
 
+/* Time to save? Once the console has been quiet for flush_idle_ms (a game writes a save as many blocks in a row), or after
+ * flush_max_ms if it never stops. */
 static bool flush_due(const vmu_store_t *s, uint32_t now)
 {
     if (!ATOM_LOAD(&s->dirty))
@@ -306,6 +320,7 @@ static bool flush_due(const vmu_store_t *s, uint32_t now)
     return idle >= s->pol.flush_idle_ms || age >= s->pol.flush_max_ms;
 }
 
+/* Save the live image: copy it first, so the console can go on writing while the card is busy */
 static void do_flush(vmu_store_t *s, uint32_t now)
 {
     /* Clear the flag BEFORE the snapshot: a write that lands after this sets it again, so it is never lost. */
@@ -349,6 +364,7 @@ void vmu_store_attach_sd(vmu_store_t *s, bool available)
     }
 }
 
+/* Core 1's step, about every 20 ms: carry on with a switch in hand, else start what was asked for, else save if due */
 void vmu_store_service(vmu_store_t *s)
 {
     uint32_t now = s->be.now_ms();

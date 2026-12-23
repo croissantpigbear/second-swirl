@@ -19,18 +19,33 @@ Needs the Pico SDK 2.x and the Arm GCC toolchain. CMake fetches Bluepad32 4.2.0 
 
 Pins are in `src/config.h`.
 
-## Layout
+## How it works
+
+Two processor cores, two jobs. Start with `src/main.c`.
+
+    core 0:  console  <--Maple bus-->  core/maple_dev.c (the wires)  <-->  core/mpd.c (the answers)   never waits
+                                              |  shared memory: pad state, VMU image
+    core 1:  pad --Bluetooth--> bt.c --> hid_map.c (buttons, sticks)
+             vmu_storage_service() in vmu.c, about 50 times a second: SD card saves, screen, link to the mirror
+
+Each file starts with what it does and why. Files marked * are also in the mirror's source: keep the copies identical.
 
 | Path | What |
 |---|---|
-| `src/main.c` | start-up: core 0 runs the Maple bus, core 1 Bluetooth and everything slow |
+| `src/main.c`, `boot_button.h` | start-up; GP22 held at power-on |
+| `src/config.h` | the pins and build-time choices |
+| `src/controller.c` | the pad state both cores share |
+| `src/config_store.c` | the settings, kept in flash |
 | `src/maple/core/` | the Maple protocol core: controller, VMU and Puru Puru Pack, and the PIO responder |
-| `src/maple/maple.c`, `vmu.c`, `vmu_store.c` | the receiver around it: VMU banks, saves that never block the Maple core, the Maple log |
-| `src/bluetooth/` | Bluepad32 callbacks, pairing, the GP22 button, rumble; button mapping and dead zones in `hid_map.c` |
-| `src/link/` | the private channel to the mirror; `dw_link_proto.h` is shared with the mirror's source |
-| `src/display/` | OLED status screen (`rx_screen*.c`); ST7789 (`rx_tft.c`, and `st7789/`, shared with the mirror) |
+| `src/maple/maple.c` | core 0's loop, game IDs, re-plugging, the Maple log |
+| `src/maple/vmu_store.c` | the saves: banks, when to write, handing images between the cores |
+| `src/maple/vmu.c`, `vmu_names.c`, `vmu_format.c` | the VMU around it: core 1's regular round, folder names, an empty VMU |
+| `src/bluetooth/bt.c`, `hid_map.c` | Bluepad32, pairing, the GP22 button, rumble; button mapping, modes and dead zones |
+| `src/link/` | the private channel to the mirror; `dw_link_proto.h` * |
+| `src/display/` | OLED (`rx_screen.c`, `rx_screen_draw.c` *, `oled.c`); ST7789 (`rx_tft.c`, and `st7789/` *) |
 | `src/storage/` | SD card and folder helpers |
-| `src/webconfig/` | the Wi-Fi settings page (GP22 held at power-on) |
+| `src/webconfig/` | the Wi-Fi settings page |
+| `src/usb/` | wired pads: not built at present |
 | `tests/` | host tests |
 
 Some code names still show where things came from: `bt2maple_*` and `BT2MAPLE_VERSION` (MapleSyrup), `dw_*` and

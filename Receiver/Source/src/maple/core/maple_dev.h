@@ -2,14 +2,14 @@
  * maple_dev.h
  *
  * Maple bus *device* responder for the RP2040/RP2350 using the existing maple_rx / maple_tx PIO programs
- * (copied unchanged into pio/ from the host firmware). It receives a frame from the console, hands it to
+ * (the same ones the mirror's source has). It receives a frame from the console, hands it to
  * mpd_handle_frame(), waits for the bus to go idle, and transmits the reply.
  *
- * Run it on its own core (core1):
+ * Run it on a core of its own (core 0 in the receiver, from maple_run()):
  *     maple_dev_init(&m, &mpd, &cfg);          // any core
  *     multicore_launch_core1(core1_entry);     // core1_entry() calls maple_dev_run(&m)
  *
- * Hardware notes (see BRINGUP.md): both lines are high-Z whenever we are not transmitting, the bus pull-ups
+ * Hardware notes: both lines are high-Z whenever we are not transmitting, the bus pull-ups
  * are the console's, and the RX/TX programs mirror the host firmware's arrangement (RX pio0/SM0, TX pio1/SM0).
  */
 
@@ -41,7 +41,7 @@ typedef struct {
     uint32_t frames_tx;             /* replies transmitted */
     uint32_t bad_start;             /* first word was not a start-of-packet */
     uint32_t rx_timeouts;           /* frame started but never completed */
-    uint32_t rx_overruns;           /* RX FIFO overflowed (core1 was too slow / stalled) */
+    uint32_t rx_overruns;           /* RX FIFO overflowed (this core was too slow / stalled) */
     uint32_t rx_overflows;          /* frame longer than the buffer */
     uint32_t bus_stuck;             /* bus never went idle */
     uint32_t tx_stall_timeouts;     /* TX state machine did not finish */
@@ -84,7 +84,7 @@ void maple_dev_init(maple_dev_t *m, mpd_t *dev, const maple_dev_config_t *cfg);
  */
 bool maple_dev_step(maple_dev_t *m);
 
-/** Loop forever calling maple_dev_step(). Intended as the core1 entry point. */
+/** Loop forever calling maple_dev_step(). The receiver has its own loop instead (maple_run). */
 void maple_dev_run(maple_dev_t *m) __attribute__((noreturn));
 
 #endif // MAPLE_DEV_H

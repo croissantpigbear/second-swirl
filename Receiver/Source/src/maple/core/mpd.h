@@ -7,15 +7,15 @@
  * The transport (PIO, GPIO direction, timing) is NOT in here. The PIO layer hands each complete
  * received wire frame to mpd_handle_frame() and transmits whatever it returns.
  *
- * Threading: designed for the Maple core (core1) to call mpd_handle_frame() while the Bluetooth core
- * (core0) calls mpd_set_pad() / mpd_set_vmu_present(). The pad state is two aligned 32-bit words, so
+ * Threading: designed for the Maple core to call mpd_handle_frame() while the Bluetooth core
+ * calls mpd_set_pad() / mpd_set_vmu_present(). The pad state is two aligned 32-bit words, so
  * no lock is needed; a read racing a write can mix two adjacent updates for one frame, which is harmless.
- * The VMU image and write staging are touched only by mpd_handle_frame() (core1); other code should
- * only read the image after being told a block committed (see callbacks).
+ * The VMU image and write staging are touched only by mpd_handle_frame() (the Maple core); other code should
+ * only read the image after being told a block committed (see callbacks). (In the receiver the Maple core is core 0 and
+ * Bluetooth runs on core 1.)
  *
  * Protocol facts used here come from the Sega "Maple Bus 1.0 VMU Hardware Specification" (device ID,
- * geometry, write format) and from the field layouts observable in the Linux VMU driver. See README.md
- * for the list of items that still need to be verified against a real console.
+ * geometry, write format) and from the field layouts observable in the Linux VMU driver.
  */
 
 #ifndef MPD_H
@@ -154,7 +154,7 @@ typedef struct {
     struct { uint8_t dst, command, words, reply; uint32_t w0, w1; } trace[MPD_TRACE_LOG];
     volatile uint32_t trace_count;
 
-    /* Scratch frames, kept here so they don't live on the (small) core1 stack */
+    /* Scratch frames, kept here so they don't live on a (small) core stack */
     mw_frame_t rx;
     mw_frame_t tx;
 } mpd_t;
@@ -196,10 +196,10 @@ static inline bool mpd_write_in_progress(const mpd_t *d) { return d->wr_active; 
  */
 size_t mpd_handle_frame(mpd_t *d, const uint8_t *wire, size_t wire_len, uint8_t *out, size_t out_cap);
 
-/** The n-th logged unanswered command (n counts from 0 since start-up). False if n is not (or no longer) in the log. */
 /** Trace entry n (0 = first since start); false if not recorded or already overwritten. */
 bool mpd_trace_get(const mpd_t *d, uint32_t n, uint8_t *dst, uint8_t *command, uint8_t *words, uint8_t *reply,
                    uint32_t *w0, uint32_t *w1);
+/** The n-th logged unanswered command (n counts from 0 since start-up). False if n is not (or no longer) in the log. */
 bool mpd_miss_get(const mpd_t *d, uint32_t n, uint8_t *slot, uint8_t *command, uint8_t *words, uint32_t *func);
 
 #endif // MPD_H

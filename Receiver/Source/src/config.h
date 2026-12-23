@@ -1,5 +1,7 @@
 #pragma once
 
+// Which Pico pin does what, and the build-time choices. The wiring pages follow this file.
+
 // ── Maple Bus ─────────────────────────────────────────────────────────────────
 // SDCKA and SDCKB must be consecutive (PIO IN/OUT base + offset).
 // Matches Pico2Maple-fw standard layout: GPIO 16 (SDCKA) and GPIO 17 (SDCKB).
@@ -7,6 +9,7 @@
 #define PIN_MAPLE_SDCKA     16
 #define PIN_MAPLE_SDCKB     17      // Must be PIN_MAPLE_SDCKA + 1
 
+// The next two groups are left over from MapleSyrup: the addresses now live in maple/core/mpd.c.
 // ── PIO ───────────────────────────────────────────────────────────────────────
 #define MAPLE_PIO           pio0
 #define MAPLE_SM_RX         0
@@ -27,7 +30,7 @@
 #define PIN_SD_CS           13
 
 // ── Config Mode Button ────────────────────────────────────────────────────────
-// Hold LOW at boot (short to GND) to enter the web config console.
+// Hold LOW at boot (short to GND) for the settings page or update mode (boot_button.h).
 // Internal pull-up is enabled; idle state = HIGH (not pressed).
 #define PIN_MODE_BTN        22
 
@@ -73,7 +76,7 @@
 #endif
 
 // ── VMU Buzzer ────────────────────────────────────────────────────────────────
-// GPIO 3 matches Pico2Maple-fw standard layout (PWM slice 1 channel B).
+// Reserved: nothing drives a buzzer at present. GPIO 3 matches the Pico2Maple-fw layout.
 #define PIN_BUZZER          3
 
 // ── VMU Banks ─────────────────────────────────────────────────────────────────

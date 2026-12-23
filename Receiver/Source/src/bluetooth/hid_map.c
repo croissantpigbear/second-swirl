@@ -101,6 +101,7 @@ static uint8_t trigger_bp32_to_dc(int32_t v) {
 // Source-button query helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Is this button (or trigger, past its threshold) pressed on the pad?
 static bool src_pressed(uint8_t src, const uni_gamepad_t *gp, uint8_t trig_thresh) {
     switch (src) {
         case SRC_BTN_A:          return (gp->buttons & BUTTON_A)          != 0;
@@ -128,6 +129,8 @@ static bool src_pressed(uint8_t src, const uni_gamepad_t *gp, uint8_t trig_thres
 static bool s_rf_phase = false;
 static absolute_time_t s_rf_next = {0};
 
+// Rapid fire: true and false in turn, `hz` times a second. Moves on only when a report arrives, so it needs a pad that sends
+// them all the time.
 static bool rf_on(uint8_t hz) {
     if (is_nil_time(s_rf_next)) s_rf_next = get_absolute_time();
     if (absolute_time_diff_us(s_rf_next, get_absolute_time()) >= 0) {
@@ -147,6 +150,7 @@ static bool s_bank_combo_held = false;          // SELECT+RB: next bank
 static bool s_bank_prev_combo_held = false;     // SELECT+LB: previous bank
 static bool s_replug_combo_held = false;        // SELECT+RT: plug the VMU and the rumble pack back in
 
+// SELECT with another button. True if one is held: the console then sees nothing pressed at all, so the game doesn't react.
 static bool check_combos(uint16_t btns, uint8_t misc) {
     bool sel = (misc & MISC_BUTTON_SELECT) != 0;
     if (!(sel && (btns & BUTTON_SHOULDER_R))) s_bank_combo_held = false;
@@ -197,6 +201,7 @@ static bool check_combos(uint16_t btns, uint8_t misc) {
 // Stick routing by mode
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Where the two sticks go in each mode (controller.h)
 static void apply_mode_sticks(dc_controller_state_t *s,
                                uint8_t lx, uint8_t ly,
                                uint8_t rx, uint8_t ry) {
@@ -234,6 +239,7 @@ static void apply_mode_sticks(dc_controller_state_t *s,
 // DC button mask lookup
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The Dreamcast button bit for each slot, in DC_SLOT_* order
 static const uint16_t k_dc_mask[DC_NUM_BUTTONS] = {
     DC_BTN_C, DC_BTN_B, DC_BTN_A, DC_BTN_START,
     DC_BTN_DPAD_UP, DC_BTN_DPAD_DOWN, DC_BTN_DPAD_LEFT, DC_BTN_DPAD_RIGHT,
@@ -244,6 +250,8 @@ static const uint16_t k_dc_mask[DC_NUM_BUTTONS] = {
 // Public entry point — called from bt.c on_controller_data
 // ─────────────────────────────────────────────────────────────────────────────
 
+// A pad report becomes a Dreamcast controller state: combinations first, then buttons (by the game's own settings if it has
+// any), triggers and sticks
 void hid_map_gamepad(const uni_gamepad_t *gp, dc_controller_state_t *s) {
     s->buttons       = DC_BUTTONS_RELEASED;
     s->left_trigger  = DC_TRIGGER_RELEASED;

@@ -13,8 +13,11 @@
  *   6. drive both lines high, enable the outputs, stream the reply into the TX state machine,
  *      wait for it to finish, and release the lines to high-Z
  *
+ * The console waits only a few hundred microseconds for an answer, which is why this runs from RAM, with interrupts off from
+ * the start of a frame to the end of the reply.
+ *
  * The same TX program the host firmware uses to talk to real peripherals is used for replies; the model in
- * tests/ shows its waveform decodes through the RX program into the same start pattern in both directions.
+ * tests/core/ shows its waveform decodes through the RX program into the same start pattern in both directions.
  */
 
 #include <string.h>
@@ -308,6 +311,7 @@ MPD_RAM_FUNC static void tx_send(maple_dev_t *m, size_t n, uint32_t t_done)
     pio_sm_set_enabled(pio, sm, false);
 }
 
+/* Interrupts back on, if rx_collect() turned them off */
 MPD_RAM_FUNC static void irq_on(maple_dev_t *m)
 {
     if (m->irq_off)

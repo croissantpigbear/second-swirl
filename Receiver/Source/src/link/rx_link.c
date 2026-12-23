@@ -1,5 +1,9 @@
 /**
  * rx_link.c: see rx_link.h.
+ *
+ * The service loop (rx_link_publish) works out what the mirror should be told, compares it with what was last sent, and leaves
+ * anything new in the ..._out buffers. Bluetooth then says when it has room (CAN_SEND_NOW) and the waiting messages go out one
+ * at a time. A newer version simply replaces one still waiting, so a slow radio never builds up a queue.
  */
 
 #include "link/rx_link.h"
@@ -51,6 +55,7 @@ static uint32_t     s_pad_sent_ms;
 
 /* ------------------------------------------------------------------------------------------------ Bluetooth context */
 
+/* No channel. (..._locked: call with the lock held.) */
 static void reset_locked(void)
 {
     s_ping_echo = 0;
@@ -61,6 +66,7 @@ static void reset_locked(void)
     s_pad_stream = s_pad_pending = false;
 }
 
+/* Ask for a turn to send, if something is waiting and we haven't asked already */
 static void request_send_locked(void)
 {
     if (s_state == LINK_OPEN && !s_can_send_requested && (s_vmu_pending || s_status_pending || s_pad_pending))
@@ -70,6 +76,7 @@ static void request_send_locked(void)
     }
 }
 
+/* Something the mirror asked for */
 static void on_command(uint8_t cmd, uint8_t arg)
 {
     if (cmd == DW_LINK_CMD_PING)
@@ -98,6 +105,7 @@ static void on_command(uint8_t cmd, uint8_t arg)
     }
 }
 
+/* The channel's events and messages, from BTstack */
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size)
 {
     if (packet_type == L2CAP_DATA_PACKET)

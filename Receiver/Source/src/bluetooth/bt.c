@@ -5,6 +5,12 @@
 //
 // This file provides the uni_platform implementation and wires it into the
 // project's controller_state / hid_map layer.
+//
+// Two kinds of code live here, both on core 1:
+//   - the platform_... callbacks: called by Bluepad32 from a background interrupt whenever something arrives. They must be quick.
+//   - the bt_service_... functions: called in turn from the loop at the end of bt_init(). They may be slow (the SD card is saved
+//     in the same loop); Bluetooth goes on in the interrupt meanwhile.
+// Anything both of them use is read and written with the "async context lock" held, which keeps the interrupt out.
 
 #include "bt.h"
 #include "hid_map.h"
@@ -400,6 +406,7 @@ static void bt_service_report_gaps(async_context_t *ctx, uint32_t now) {
     seen_conn = conn; seen_ready = ready; seen_disc = disc; seen_msgs = msgs;
 }
 
+// Writes the note about a gap in the reports, if there is a new one, into the log
 static void bt_service_gap_notes(async_context_t *ctx) {
     static uint32_t seen;
     if (s_gap_note_seq == seen) return;
@@ -419,6 +426,7 @@ static char s_sys_ring[SYSLOG_RING];
 static uint32_t s_sys_head, s_sys_tail, s_sys_dropped;
 static spin_lock_t *s_sys_lock;
 
+// Called for everything that is printed, from any core or interrupt: into the ring, no waiting
 static void syslog_out_chars(const char *buf, int len) {
     if (!s_sys_lock) return;
     uint32_t save = spin_lock_blocking(s_sys_lock);
@@ -435,6 +443,7 @@ static void bt_syslog_init(void) {
     stdio_set_driver_enabled(&s_sys_driver, true);
 }
 
+// Takes whole lines out of the ring and into the log
 static void bt_service_syslog(void) {
     static char line[200];
     static size_t n;

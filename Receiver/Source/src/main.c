@@ -1,3 +1,10 @@
+// main.c: start-up. The receiver's two processor cores have separate jobs:
+//
+//   core 0   answers the Dreamcast. The console asks about 60 times a second and expects an answer within a fraction of a
+//            millisecond, so this core does nothing else and never waits for anything (maple/maple.c).
+//   core 1   everything slow: Bluetooth, the SD card, the screen, the button, the link to the mirror (bluetooth/bt.c).
+//
+// They share data through small lock-free hand-overs (maple/vmu_store.h explains the one for the saves).
 #include <stdio.h>
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
@@ -13,6 +20,7 @@
 #include "display/oled.h"
 #include "webconfig/webconfig.h"
 
+// Pressed = low: the button connects the pin to GND, against the pull-up
 static bool mode_btn_pressed(void) { return !gpio_get(PIN_MODE_BTN); }
 
 int main(void) {

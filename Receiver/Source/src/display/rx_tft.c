@@ -27,6 +27,7 @@
 static dw_tft_t s_tft;              /* ~58 KB */
 static enum { TFT_OFF, TFT_OK, TFT_FAILED } s_state;
 
+/* Reverse the 8 pixels in a byte */
 static uint8_t rev8(uint8_t b)
 {
     b = (uint8_t)((b & 0xF0) >> 4 | (b & 0x0F) << 4);
@@ -35,6 +36,7 @@ static uint8_t rev8(uint8_t b)
     return b;
 }
 
+/* Set the panel up (about half a second), on the first call */
 static bool start(void)
 {
     st7789_config_t cfg;

@@ -1,3 +1,5 @@
+// oled.c: talks to the SSD1306 or SH1106 over I2C. See oled.h. The status screen uses only oled_init() and oled_write_span();
+// the rest is MapleSyrup's and is left out of the firmware when nothing calls it.
 #include "oled.h"
 #include "config.h"
 

@@ -1,3 +1,4 @@
+// config_store.c: the saved settings. See config_store.h.
 #include "config_store.h"
 #include <string.h>
 #include <stdio.h>
@@ -47,6 +48,7 @@ static bt2maple_config_t g_config;
 uint32_t g_current_game_hash = 0;
 
 // ── CRC helper ────────────────────────────────────────────────────────────────
+// A simple check that the stored settings are whole (an XOR of all bytes, so it is not a true CRC)
 static uint32_t compute_crc(const bt2maple_config_t *cfg) {
     const uint8_t *p = (const uint8_t *)cfg;
     uint32_t crc = 0;
@@ -86,6 +88,7 @@ static void apply_defaults(bt2maple_config_t *cfg) {
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
+// Settings from flash, or the defaults if there are none, they are damaged, or an older version wrote them
 void config_store_load(void) {
     const bt2maple_config_t *stored =
         (const bt2maple_config_t *)(XIP_BASE + FLASH_CONFIG_OFFSET);

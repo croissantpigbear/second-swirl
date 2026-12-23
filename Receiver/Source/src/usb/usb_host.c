@@ -1,5 +1,7 @@
 // usb_host.c — TinyUSB host-mode HID controller support for bt2maple.
 //
+// NOT BUILT at present (see CMakeLists.txt): kept from MapleSyrup in case wired pads come back.
+//
 // The Pico 2 W's USB port is free (Dreamcast 5V powers the board via VSYS),
 // so we run the native RP2350 USB controller in host mode.  A USB OTG adapter
 // (micro-USB male → USB-A female) is required to attach a wired controller.

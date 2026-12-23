@@ -1,9 +1,10 @@
 /**
  * rx_link.h
  *
- * The receiver's side of the private channel to a Dreamwave controller (protocol: dw_link_proto.h).
+ * The receiver's side of the private channel to the mirror (protocol: dw_link_proto.h). The mirror began as Dreamwave, and
+ * many names here still say so: "Dreamwave controller" means the mirror.
  *
- * When a controller called "Dreamwave..." (or one whose name Bluepad32 has not read yet) is ready as a gamepad, the receiver
+ * When a controller called "Second Swirl..." or "Dreamwave..." (or one whose name Bluepad32 has not read yet) is ready as a gamepad, the receiver
  * opens an extra L2CAP channel to it on PSM 0x1003. Over it the receiver sends the VMU LCD image and a short status message
  * (controller, SD card, bank, game) whenever they change, so the controller's own screen can show what the receiver shows.
  * The controller can send back "next bank" (what SELECT+RB does on other pads) or "previous bank", and ask for the controller

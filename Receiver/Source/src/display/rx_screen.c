@@ -1,5 +1,8 @@
 /**
  * rx_screen.c: the receiver's OLED. See rx_screen.h for the layout.
+ *
+ * The view (what to show) is built for every kind of screen, as the mirror gets it too. Only the OLED build then draws it: into
+ * s_fb, compared with s_panel (what the OLED shows now), and the differences are sent.
  */
 
 #include "display/rx_screen.h"
@@ -12,6 +15,7 @@
 static const void *volatile s_dev[RX_SCREEN_MAX_PADS];
 static volatile uint8_t     s_ready[RX_SCREEN_MAX_PADS];
 
+/* Up to four pads: each has a slot from connecting to disconnecting. -1 if none is found. */
 static int slot_of(const void *dev)
 {
     for (int i = 0; i < RX_SCREEN_MAX_PADS; i++)
@@ -19,6 +23,7 @@ static int slot_of(const void *dev)
             return i;
     return -1;
 }
+/* This pad's slot, or a free one */
 static int slot_for(const void *dev)
 {
     int i = slot_of(dev);

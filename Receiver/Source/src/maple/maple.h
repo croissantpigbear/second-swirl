@@ -1,5 +1,8 @@
 #pragma once
 
+// Maple command numbers and the two functions main.c calls. The protocol itself is in maple/core/ (mpd.c), which has its own,
+// complete list; of the constants here only MAPLE_CMD_GAME_ID and those used by the tests are needed.
+
 #include <stdint.h>
 
 // ── Maple Commands (host → device) ────────────────────────────────────────────

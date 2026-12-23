@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 // ── SD Card / FatFS Interface ─────────────────────────────────────────────────
-// Uses no-OS-FatFS-SD-SDIO-SPI-RPi-Pico via SPI0 on GPIOs 10-13.
+// Uses no-OS-FatFS-SD-SDIO-SPI-RPi-Pico via SPI1 on GPIOs 10-13 (config.h).
 // Provides simple load/save helpers for 128 KB VMU binary images.
 
 // Initialise SPI and mount the FAT filesystem.

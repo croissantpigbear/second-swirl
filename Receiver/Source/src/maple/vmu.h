@@ -1,11 +1,13 @@
 #pragma once
 
+// The VMU as the rest of the firmware sees it: its size, its ten banks and its screen. vmu.c does the work with vmu_store.c.
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // ── VMU Storage Geometry ──────────────────────────────────────────────────────
 // Mirrors a real Dreamcast VMU: 200 user blocks × 512 bytes = 100 KB user data.
-// Total flash image is 256 × 512 = 128 KB (includes FAT, directory, etc.).
+// The whole image is 256 × 512 = 128 KB (includes FAT, directory, etc.).
 #define VMU_BLOCK_SIZE      512
 #define VMU_NUM_BLOCKS      256
 #define VMU_IMAGE_SIZE      (VMU_BLOCK_SIZE * VMU_NUM_BLOCKS)   // 128 KB
@@ -19,19 +21,18 @@
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-// Initialise the in-RAM VMU image (0xFF = blank/erased).
+// Start with an empty, formatted VMU in RAM.
 void vmu_init(void);
 
 // Called after sd_init() to attach SD card storage and load the VMU image.
-// If available=true and file not found, a blank 0xFF image is used.
+// With no file for the bank, it stays an empty, formatted VMU.
 void vmu_sd_attach(bool available);
 
-// Switch to a different bank slot (0-9).  Saves current bank to SD if available,
-// loads the new bank from SD (or 0xFF if not present).
+// Ask for a different bank (0-9). Returns at once: the service loop loads it, swaps it in and saves the old one (vmu_store.h).
 void vmu_set_bank(uint8_t bank);
 uint8_t vmu_get_bank(void);
 
-// Called by maple.c to handle commands addressed to the VMU (addr 0x01).
+// No longer used (core/mpd.c answers the console now); kept so old callers still link.
 // raw_req: pointer to request payload (after header word), req_words: payload word count.
 // raw_resp: output buffer (max 256 words), returns response byte count (including CRC).
 uint32_t vmu_handle_command(uint8_t cmd, uint8_t dest, uint8_t src,
@@ -44,5 +45,5 @@ const uint8_t *vmu_get_lcd(void);
 // Returns true if the LCD content has changed since last call (clears the flag).
 bool vmu_lcd_dirty(void);
 
-// Called by maple.c when a GAME_ID command arrives; switches VMU bank if GDEMU is active.
+// Called by maple.c when a GAME_ID command arrives; the game's own banks are then used.
 void vmu_on_game_id(const uint8_t *game_id, uint8_t len);

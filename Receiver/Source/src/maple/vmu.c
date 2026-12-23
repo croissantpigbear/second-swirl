@@ -1,7 +1,8 @@
 /**
- * vmu.c  (replacement for MapleSyrup's src/maple/vmu.c)
+ * vmu.c: ties the VMU together: storage (vmu_store.c), the SD card, the picture the console draws on the VMU, the screen and
+ * the link to the mirror. vmu_storage_service() at the bottom is core 1's regular round.
  *
- * Keeps the public functions the rest of the project already calls (vmu_init, vmu_sd_attach, vmu_set_bank, vmu_get_bank,
+ * Keeps the public functions that MapleSyrup's version had (vmu_init, vmu_sd_attach, vmu_set_bank, vmu_get_bank,
  * vmu_get_lcd, vmu_lcd_dirty, vmu_on_game_id), but the Maple command handling is gone (see core/mpd.c) and everything that
  * touches the SD card now runs on the Bluetooth core through vmu_store.c.
  *
@@ -70,13 +71,14 @@ static bool be_save(const uint8_t *image, const char *filename)
     return vmu_save(image, filename);
 }
 
+/* For sd_find_dir(): does this folder belong to the game with that ID? */
 static bool match_game_id(const char *entry, const void *id) { return vmu_names_matches_id(entry, (const char *)id); }
 
-/* The folder for a game openMenu identified: an existing one with this product ID if there is one (whatever its title now),
- * otherwise "VMU/<title> (<ID>)". Saves made with the earlier hash-named files ("<8 hex>.V<n>" in the root) are moved in. */
 volatile uint8_t g_game_stick_fix;
 static uint8_t g_stick_fix_pending;                 /* from the title (be_game_dir), applied with the game (be_game_changed) */
 
+/* The folder for a game openMenu identified: an existing one with this product ID if there is one (whatever its title now),
+ * otherwise "VMU/<title> (<ID>)". Saves made with the earlier hash-named files ("<8 hex>.V<n>" in the root) are moved in. */
 static void be_game_dir(uint32_t hash, const char *id, const char *title, char *dir, size_t n)
 {
     g_stick_fix_pending = game_stick_fix_title(title) ? GAME_STICK_FIX_SONIC_DZ : 0;
@@ -107,6 +109,7 @@ static int be_game_default_bank(uint32_t hash)
 }
 
 
+/* "sonic adventure" anywhere in the title, whatever the capitals */
 bool game_stick_fix_title(const char *title)
 {
     static const char want[] = "sonic adventure";
@@ -123,6 +126,7 @@ bool game_stick_fix_title(const char *title)
     return false;
 }
 
+/* A different game has started: its button settings and stick fix apply from now on */
 static void be_game_changed(uint32_t hash)
 {
     g_game_stick_fix = g_stick_fix_pending;
@@ -292,6 +296,7 @@ static void link_info(uint32_t now, rx_pad_t pad)
     rx_link_set_info(console, pad == RX_PAD_READY ? rate : DW_LINK_RATE_UNKNOWN);
 }
 
+/* One round of core 1's slow work, about every 20 ms: saves, then the console's picture, the log, the screen, and the mirror */
 void vmu_storage_service(void)
 {
     vmu_store_service(&g_store);

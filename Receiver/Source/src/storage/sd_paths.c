@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 
+// Goes through the path one "/" at a time, making each folder that is missing
 bool sd_mkdirs(const char *dir)
 {
     char path[256];

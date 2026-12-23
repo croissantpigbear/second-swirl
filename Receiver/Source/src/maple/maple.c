@@ -1,8 +1,12 @@
 /**
- * maple.c  (replacement for MapleSyrup's src/maple/maple.c)
+ * maple.c: core 0. The console's questions come in and the answers go out through here.
  *
- * The Maple bus protocol is now handled by the Dreamwave receiver core (core/mpd.c, host-tested) and the PIO responder
- * (core/maple_dev.c). This file only wires those to the rest of the project and keeps the two functions main.c already calls:
+ *   core/maple_dev.c   the two wires: receives a frame, sends the reply
+ *   core/mpd.c         what to answer, as a controller with a VMU and a rumble pack in it
+ *   this file          connects those to the rest: the pad state, the saves, rumble, game IDs, and a log for finding problems
+ *
+ * The protocol core (core/mpd.c, host-tested) and the PIO responder
+ * (core/maple_dev.c) come from Dreamwave. This file keeps the two functions main.c calls:
  * maple_init() and maple_run().
  *
  * Runs on the Maple core and never touches the SD card or the OLED.
@@ -49,6 +53,7 @@ _Static_assert(offsetof(dc_controller_state_t, right_trigger) == 2 && offsetof(d
 static mpd_t       s_mpd;
 static maple_dev_t s_maple;
 
+/* The shared controller state in the protocol core's terms */
 static mpd_pad_t pad_from_state(const dc_controller_state_t *st)
 {
     mpd_pad_t p;
@@ -77,6 +82,7 @@ void maple_port_set_pad_log(bool on)
     s_pad_log_on = on;
 }
 
+/* The console asks for the controller: give it the newest state */
 static void cb_get_pad(void *ctx, mpd_pad_t *out)
 {
     (void)ctx;
@@ -132,6 +138,7 @@ static void cb_lcd(void *ctx, const uint8_t *bitmap)    { (void)ctx; vmu_port_lc
  */
 #define GAMEID_FUNC_MEMCARD 0x00000002u
 
+/* The product ID from an openMenu GameID message, or 0 if it isn't one */
 static size_t openmenu_product_id(const uint8_t *img, uint8_t words, uint8_t out[12])
 {
     if (words < 4)
@@ -148,6 +155,7 @@ static size_t openmenu_product_id(const uint8_t *img, uint8_t words, uint8_t out
     return n;
 }
 
+/* A command the protocol core doesn't know. Only GameID is ours: note which game is starting. */
 static bool cb_vendor(void *ctx, uint8_t slot, uint8_t cmd, const uint8_t *payload_image, uint8_t words)
 {
     (void)ctx; (void)slot;
@@ -208,6 +216,7 @@ static volatile uint32_t s_rp_count, s_rp_gap_ms;     /* written by the Maple co
 static volatile uint8_t  s_rp_reason;
 static volatile bool     s_rp_by_hand;
 
+/* All the ways a frame can be lost, added up */
 static uint32_t bus_errors(void)
 {
     const maple_dev_stats_t *ds = &s_maple.stats;

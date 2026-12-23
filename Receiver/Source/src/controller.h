@@ -1,17 +1,22 @@
 #pragma once
 
+// The controller state as the Dreamcast sees it: core 1 writes it with every report from the pad, core 0 reads it each time the
+// console asks. A spinlock keeps either from seeing half of an update.
+
 #include <stdint.h>
 #include "pico/sync.h"
 
 // ── Controller Modes ──────────────────────────────────────────────────────────
-// Switch mode by holding SELECT + face button for 1 second.
+// Switch mode by pressing SELECT and another button together.
 //   SELECT + A  → STANDARD      (default; right stick = D-pad when no left)
 //   SELECT + B  → DUAL_ANALOG   (both sticks active, joy2 = second analog)
 //   SELECT + X  → TWIN_STICK    (left stick = joystick 1, right stick = joystick 2)
-//   SELECT + Y  → FIGHT_STICK   (D-pad primary, face buttons remapped for fighters)
-//   SELECT + LT → RACING        (advertises as racing wheel, left stick = steering)
+//   SELECT + Y  → FIGHT_STICK   (D-pad primary, both sticks off)
+//   SELECT + LT → RACING        (left stick steers left/right only)
+//   SELECT + RT → plug the VMU and rumble pack back in
 //   SELECT + RB → next VMU bank (cycles 0-9)
 //   SELECT + LB → previous VMU bank
+// (The combinations are read in bluetooth/hid_map.c.)
 typedef enum {
     CTRL_MODE_STANDARD   = 0,
     CTRL_MODE_DUAL_ANALOG,
@@ -68,7 +73,7 @@ typedef struct __attribute__((packed)) {
 extern volatile dc_controller_state_t g_controller_state;
 extern spin_lock_t *g_controller_spinlock;
 
-// Rumble intensity: 0 = off, 255 = full.  Written by maple.c, read by bt.c.
+// Rumble intensity: 0 = off, 255 = full.  Not used any more: rumble goes through maple_port_rumble().
 extern volatile uint8_t g_rumble_intensity;
 
 // Current mode — read by hid_map.c when translating reports.
