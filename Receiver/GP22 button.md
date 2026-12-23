@@ -25,7 +25,8 @@ Holding GP22 while the receiver powers up starts its settings page instead of th
 1. Hold GP22 and switch on (or plug in) the receiver; let go about a second after power comes on. It starts when you let go. Holding for 5 seconds starts update mode instead.
 2. On a phone or computer, join the open Wi-Fi network **SecondSwirl** (no password).
 3. Browse to **http://192.168.7.1**.
-4. Change settings, save, then reboot from the page (or power-cycle) to go back to normal use.
+4. To give one game its own settings (starting bank, controller mode, buttons, the Sonic stick fix), pick it from the **Game** list. It holds the games you've played with an SD card in the receiver, the latest first (kept on the card in `VMU/recent.txt`).
+5. Change settings, press **Apply**, then **Save to Flash**, then reboot from the page (or power-cycle) to go back to normal use.
 
 The page works from the firmware of 23 December 2026 on, and shows its version at the top. In older versions it did not load properly. Your phone may say that this network has no internet: stay connected to it anyway.
 

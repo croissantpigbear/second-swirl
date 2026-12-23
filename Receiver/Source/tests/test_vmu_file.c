@@ -13,6 +13,10 @@
 #include "ff.h"
 #include "diskio.h"
 #include "vmu_file.h"
+#include "games.h"
+#include "sd_paths.h"
+#include "maple/vmu_format.h"
+#include "maple/vmu_store.h"
 
 static int g_checks, g_fail;
 #define CHECK(c) do { g_checks++; if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -150,8 +154,44 @@ static void everything(BYTE type, unsigned n, const char *name)
     CHECK(vmu_file_save(B, BANK) && vmu_file_load(got, BANK) == VMU_FILE_OK && is(B));
 }
 
+static uint32_t code(const char *id) { return vmu_store_hash((const uint8_t *)id, strlen(id)); }
+
+static void saves_and_games(void)
+{
+    printf("which banks hold saves, and the list of games played\n");
+    format(FM_FAT32, MAX_SECTORS);
+    CHECK(f_unlink("VMU/Sonic Adventure (T-8101N)") == FR_OK);                  /* (format() makes it for the other tests) */
+    CHECK(sd_mkdirs("VMU/Sonic Adventure (MK-51000)") && sd_mkdirs("VMU/T-1234N") && sd_mkdirs("VMU/Rez (HDR-0172)"));
+    static uint8_t img[VMU_FILE_SIZE];
+    vmu_format(img);
+    CHECK(vmu_file_has_saves("VMU/T-1234N/bank0.bin") == 0);                    /* no file */
+    CHECK(vmu_file_save(img, "VMU/T-1234N/bank0.bin") && vmu_file_has_saves("VMU/T-1234N/bank0.bin") == 0 && !vmu_has_saves(img));
+    img[(253 - 12) * 512 + 480] = 0x33;                                         /* the very last entry of the directory */
+    CHECK(vmu_has_saves(img) && vmu_file_save(img, "VMU/T-1234N/bank0.bin") && vmu_file_has_saves("VMU/T-1234N/bank0.bin") == 1);
+    memset(img, 0xFF, sizeof(img)); CHECK(!vmu_has_saves(img));                  /* a file written out blank */
+
+    static game_entry_t g[GAMES_MAX];
+    int n = games_list(g, GAMES_MAX);                                           /* no list yet: the folders */
+    CHECK(n == 3);
+    CHECK(games_note(code("HDR-0172"), "Rez") && games_note(0x1234ABCDu, "") && games_note(code("MK-51000"), "Sonic <Adventure> & \"more\" words here"));
+    n = games_list(g, GAMES_MAX);
+    CHECK(n == 4 && g[0].hash == code("MK-51000") && strcmp(g[0].name, "Sonic  Adventure     more  ") == 0);
+    CHECK(g[1].hash == 0x1234ABCDu && strcmp(g[1].name, "Game_1234ABCD") == 0);
+    CHECK(strcmp(g[2].name, "Rez") == 0 && strcmp(g[3].name, "T-1234N") == 0 && g[3].hash == code("T-1234N"));
+    long w = writes; CHECK(games_note(code("MK-51000"), "Sonic <Adventure> & \"more\" words here") && writes == w);   /* already on top */
+    for (unsigned i = 0; i < 60; i++) { char nm[20]; snprintf(nm, sizeof(nm), "Game %u", i); CHECK(games_note(0x5000u + i, nm)); }
+    n = games_list(g, GAMES_MAX);
+    CHECK(n == 23 && g[0].hash == 0x5000u + 59 && g[19].hash == 0x5000u + 40);  /* the last 20, then the folders */
+    FIL f; UINT bw; CHECK(f_open(&f, "VMU/recent.txt", FA_CREATE_ALWAYS | FA_WRITE) == FR_OK);
+    f_write(&f, "rubbish\r\n\r\n1234 x\r\n0000ABCD Mine\r\n00000000 none", 45, &bw); f_close(&f);
+    n = games_list(g, GAMES_MAX);
+    CHECK(n == 4 && g[0].hash == 0xABCD && strcmp(g[0].name, "Mine") == 0);     /* edited by hand: what makes sense is used */
+    CHECK(games_list(g, 2) == 2);
+}
+
 int main(void)
 {
+    saves_and_games();
     fill(A, 1); fill(B, 2); fill(C, 3);
     everything(FM_FAT, 8192, "FAT");
     everything(FM_FAT32, MAX_SECTORS, "FAT32");

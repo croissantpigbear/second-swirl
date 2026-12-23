@@ -32,8 +32,9 @@
 #define SD_MARK_Y    18
 
 #define HDIV_Y       31
-#define LABEL_Y      34
-#define DIGIT_Y      43
+#define LABEL_Y      33
+#define DIGIT_Y      41
+#define USED_Y       62                 /* ten marks, one per bank: a square = it holds saves, a dot = empty */
 
 /* ---------------------------------------------------------------- artwork ('#' = lit) */
 
@@ -130,6 +131,17 @@ static const char *const k_bank_label[] = {  /* "BANK", 23 x 7 */
 
 #define ART_ROWS(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
+/* The letters of the notices and of "EMPTY", 5 x 7, one byte per row (bit 4 = left) */
+static const struct { char c; uint8_t row[7]; } k_letters[] = {
+    { 'C', { 0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E } }, { 'E', { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F } },
+    { 'M', { 0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11 } }, { 'P', { 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10 } },
+    { 'Y', { 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04 } }, { 'F', { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10 } },
+    { 'I', { 0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E } }, { 'K', { 0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11 } },
+    { 'N', { 0x11, 0x19, 0x19, 0x15, 0x13, 0x13, 0x11 } }, { 'O', { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
+    { 'S', { 0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E } }, { 'T', { 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04 } },
+    { 'X', { 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11 } },
+};
+
 /* ---------------------------------------------------------------- drawing */
 
 /* Light one pixel; outside the screen it does nothing */
@@ -184,11 +196,29 @@ static void vmu_image(uint8_t *fb, const uint8_t *bmp)
         }
 }
 
+/* A line of text centred on `cx`, each pixel `k` x `k` */
+static void letters(uint8_t *fb, int cx, int y, const char *t, int k)
+{
+    int x = cx - ((int)strlen(t) * 6 - 1) * k / 2;
+    for (; *t; t++, x += 6 * k)
+        for (unsigned i = 0; i < sizeof(k_letters) / sizeof(k_letters[0]); i++)
+            if (k_letters[i].c == *t)
+                for (int r = 0; r < 7 * k; r++)
+                    for (int c = 0; c < 5 * k; c++)
+                        if (k_letters[i].row[r / k] >> (4 - c / k) & 1u)
+                            px(fb, x + c, y + r);
+}
+
 void rx_screen_render(const rx_screen_view_t *v, uint8_t fb[RX_SCREEN_BYTES])
 {
     memset(fb, 0, RX_SCREEN_BYTES);
 
-    if (v->vmu)
+    if (v->notice != RX_NOTICE_NONE)
+    {
+        letters(fb, VMU_W, 14, "STICK FIX", 1);
+        letters(fb, VMU_W, 30, v->notice == RX_NOTICE_FIX_ON ? "ON" : "OFF", 2);
+    }
+    else if (v->vmu)
         vmu_image(fb, v->vmu);
 
     for (int y = 0; y < RX_SCREEN_H; y += 2)
@@ -216,9 +246,24 @@ void rx_screen_render(const rx_screen_view_t *v, uint8_t fb[RX_SCREEN_BYTES])
     }
 
     /* bank */
-    art(fb, STRIP_X0 + (STRIP_W - 23) / 2, LABEL_Y, k_bank_label, ART_ROWS(k_bank_label));
+    uint8_t shown = v->switching ? v->next_bank : v->bank;
+    if (v->banks_known && shown < 10 && !(v->banks_used >> shown & 1u))
+        letters(fb, STRIP_X0 + STRIP_W / 2, LABEL_Y, "EMPTY", 1);       /* in place of "BANK": no saves in this one */
+    else
+        art(fb, STRIP_X0 + (STRIP_W - 23) / 2, LABEL_Y, k_bank_label, ART_ROWS(k_bank_label));
     if (!v->switching)
         digit(fb, STRIP_X0 + (STRIP_W - RX_DIGIT_W) / 2, DIGIT_Y, v->bank);
     else if (v->blink_on)
         digit(fb, STRIP_X0 + (STRIP_W - RX_DIGIT_W) / 2, DIGIT_Y, v->next_bank);
+    for (int b = 0; v->banks_known && b < 10; b++)
+    {
+        int x = STRIP_X0 + b * 3;
+        px(fb, x, USED_Y + 1);
+        if (v->banks_used >> b & 1u)
+        {
+            px(fb, x + 1, USED_Y + 1);
+            px(fb, x, USED_Y);
+            px(fb, x + 1, USED_Y);
+        }
+    }
 }

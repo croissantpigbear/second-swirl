@@ -50,6 +50,8 @@ Buttons on the pad
 The PS5's Create button (Select on others) works as SELECT:
   SELECT + R1 / L1   next / previous VMU bank (one per press; quick presses keep stepping)
   SELECT + L2        racing mode
+  SELECT + d-pad down / up
+                     the Sonic Adventure stick fix off / on, until another game starts (see "Game fixes")
   SELECT + R2        unplug the VMU and rumble pack for a moment and plug them back in (if a game stops seeing them)
 The mirror's bank + and bank - buttons do the same as SELECT + R1 / L1.
 
@@ -88,6 +90,13 @@ To start a bank afresh, delete its .bin. If a bank can't be read, the screen sho
 save over it.
 
 
+Which banks have saves
+----------------------
+The screens (the mirror's too) mark each of the ten banks as used or empty, and say EMPTY when the bank you are on has no
+saves. OLED: ten marks under the bank number, a square for used and a dot for empty. Colour screen: filled or outlined.
+After a game starts this takes a moment, as each bank is looked at on the card.
+
+
 Stick dead zone
 ---------------
 Each stick has a round dead zone of at least 15 % (22 % for Xbox pads), so a stick that rests slightly off centre does
@@ -110,7 +119,9 @@ Game fixes
 ----------
 Sonic Adventure and Sonic Adventure 2: both games have a bug in their own stick dead zone that turns a straight push
 into a push to the left (a little at full push, a lot at a light push). Started from openMenu, the receiver recognises
-them by title and compensates. Every other game gets the stick unchanged.
+them by title and compensates. Every other game gets the stick unchanged. If a stage pulls to one side (the plane, say),
+turn it off with SELECT + d-pad down and on again with SELECT + d-pad up; the screen says which. To set it for good, pick
+the game on the web settings page.
 
 Windows CE games (Resident Evil 2 and others) find the VMU, save, load and update its screen. These games stop
 using the VMU and the rumble pack for good if a single message to them goes unanswered, and only look again when they are

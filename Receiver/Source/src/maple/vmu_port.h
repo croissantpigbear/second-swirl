@@ -61,7 +61,12 @@ uint8_t vmu_port_step_base(void);
  * 127), they move BOTH axes 12 towards zero, and an axis that is exactly centred counts as positive, so it becomes -12.
  * Push straight forward and the game sees forward plus 12 to the left: a few degrees at full push, nearly a right angle at
  * a light push. (Reproduced in shaddatic/sa2b-input-controls, ic_sonicinput.c, CalcDreamcastDeadzone.) The fix sends each
- * axis already pushed out by that amount, so the game's own subtraction lands on what the stick really says. */
+ * axis already pushed out by that amount, so the game's own subtraction lands on what the stick really says.
+ *
+ * A stick at rest is sent as it is: the game leaves that alone too. It matters because parts of these games read the stick
+ * without the bug, and to them the pushed-out values are real: sent all the time, they steered the plane in Sonic Adventure's
+ * flying stage into a corner by themselves. Such a part still sees a centred axis 12 off while the other one is pushed, so the
+ * fix can also be switched off: SELECT + d-pad down (up: on again), or for good on the settings page. */
 #define GAME_STICK_FIX_SONIC_DZ 12
 extern volatile uint8_t g_game_stick_fix;   /* the game's dead zone to undo (0 = off) */
 
@@ -79,6 +84,18 @@ static inline uint8_t game_stick_fix(uint8_t v, uint8_t dz)
     if (out < -128) out = -128;
     return (uint8_t)(out + 128);
 }
+
+/** Both axes of a stick. */
+static inline void game_stick_fix_xy(uint8_t *x, uint8_t *y, uint8_t dz)
+{
+    if (*x == 128 && *y == 128)
+        return;
+    *x = game_stick_fix(*x, dz);
+    *y = game_stick_fix(*y, dz);
+}
+
+/** Switch the fix on or off by hand, until another game starts. Any core. The screens say so for a moment. */
+void vmu_port_set_stick_fix(bool on);
 
 /** True if a game with this title needs the fix (Sonic Adventure, Sonic Adventure 2: any region). Pure. */
 bool game_stick_fix_title(const char *title);

@@ -12,6 +12,8 @@
 #include "storage/sd_card.h"
 #include "storage/sd_paths.h"
 #include "storage/vmu_file.h"
+#include "storage/games.h"
+#include "vmu_format.h"
 #include "display/oled.h"
 #include "fake_platform.h"
 
@@ -191,6 +193,14 @@ static sd_event_t card_event;
 void fp_card(bool in, bool another) { mounted = in; card_event = !in ? SD_EV_GONE : another ? SD_EV_NEW : SD_EV_BACK; }
 sd_event_t sd_poll(uint32_t now) { (void)now; sd_event_t e = card_event; card_event = SD_EV_NONE; return e; }
 vmu_file_result_t vmu_file_exists(const char *n) { return !mounted ? VMU_FILE_FAILED : fp_find_file(n) ? VMU_FILE_OK : VMU_FILE_MISSING; }
+int vmu_file_has_saves(const char *n)
+{
+    if (!mounted) return -1;
+    fp_file_t *f = fp_find_file(n);
+    return f && vmu_has_saves(f->data);
+}
+char fp_recent[8][40]; int fp_recent_n;
+bool games_note(uint32_t h, const char *name) { snprintf(fp_recent[fp_recent_n++ & 7], 40, "%08lX %s", (unsigned long)h, name); return true; }
 bool sd_file_exists(const char *n) { return mounted && fp_find_file(n) != NULL; }
 /* banks: src/storage/vmu_file.c is tested against real FatFS in test_vmu_file.c */
 bool fp_sd_unreadable;

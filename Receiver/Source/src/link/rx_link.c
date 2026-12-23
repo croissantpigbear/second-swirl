@@ -238,6 +238,9 @@ void rx_link_build_status(const rx_screen_view_t *view, const vmu_store_status_t
     out->dirty = st->dirty;
     out->have_vmu = view->vmu != NULL;
     out->pad_battery = view->pad == RX_PAD_READY ? view->pad_battery : 0;
+    out->banks_known = view->banks_known;
+    out->banks_used = view->banks_used;
+    out->notice = view->notice;
     out->saves = st->saves;
     out->loads = st->loads;
     out->saved_age_s = DW_LINK_SAVED_AGE_UNKNOWN;

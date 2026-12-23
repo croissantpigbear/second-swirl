@@ -653,6 +653,9 @@ static void build_rx_view(rx_screen_view_t *v, uint32_t ms)
         v->bank = st.bank;
         v->switching = st.switching;
         v->next_bank = st.next_bank;
+        v->banks_known = st.banks_known;
+        v->banks_used = st.banks_used;
+        v->notice = st.notice;
     }
     else
     {

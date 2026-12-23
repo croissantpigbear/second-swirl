@@ -128,6 +128,7 @@ static bool panel_is(const uint8_t *img, rx_pad_t pad, rx_sd_t sd, uint8_t bank)
     rx_screen_view_t v;
     memset(&v, 0, sizeof(v));
     v.vmu = img; v.pad = pad; v.sd = sd; v.bank = bank;
+    v.banks_known = rx_screen_last_view()->banks_known; v.banks_used = rx_screen_last_view()->banks_used;   /* checked on their own */
     v.blink_on = ((to_ms_since_boot(get_absolute_time()) / RX_SCREEN_BLINK_MS) & 1u) == 0;
     uint8_t want[1024];
     rx_screen_render(&v, want);
@@ -749,6 +750,56 @@ static void test_card_put_in(void)
     verdict();
 }
 
+static void test_fix_switch_and_banks(void)
+{
+    section("the Sonic stick fix: nothing at rest, off and on by hand and by setting; used banks; games noted for the settings page");
+    boot(); fp_recent_n = 0;
+    uni_gamepad_t gp; memset(&gp, 0, sizeof(gp));
+    dc_controller_state_t s;
+    fp_put_file("VMU/Sonic Adventure (MK-51000)/bank2.bin", fill_3c);
+    fp_find_file("VMU/Sonic Adventure (MK-51000)/bank2.bin")->data[253 * 512] = 0x33;
+    fp_put_file("VMU/Sonic Adventure (MK-51000)/bank4.bin", fill_3c);            /* a file, but nothing in its directory */
+    vmu_port_note_game((const uint8_t *)"MK-51000", 8, "Sonic Adventure", 15); settle_switch(); service(12, 20);
+    hid_map_gamepad(&gp, &s);
+    CHECK(s.joy_x == 128 && s.joy_y == 128);                                    /* hands off: the plane flies straight */
+    gp.axis_y = -511; hid_map_gamepad(&gp, &s);
+    CHECK(s.joy_x == 140 && s.joy_y == 0);
+    CHECK(rx_screen_last_view()->banks_known && rx_screen_last_view()->banks_used == 1u << 2);
+    CHECK(fp_recent_n == 1 && strcmp(fp_recent[0] + 9, "Sonic Adventure") == 0);
+
+    gp.misc_buttons = MISC_BUTTON_SELECT; gp.dpad = DPAD_DOWN; hid_map_gamepad(&gp, &s);
+    CHECK(s.buttons == DC_BUTTONS_RELEASED);
+    service(1, 20); CHECK_EQ(rx_screen_last_view()->notice, RX_NOTICE_FIX_OFF);
+    gp.misc_buttons = 0; gp.dpad = 0; hid_map_gamepad(&gp, &s);
+    CHECK(s.joy_x == 128 && s.joy_y == 0);
+    service(150, 20); CHECK_EQ(rx_screen_last_view()->notice, RX_NOTICE_NONE);
+    gp.misc_buttons = MISC_BUTTON_SELECT; gp.dpad = DPAD_UP; hid_map_gamepad(&gp, &s);
+    gp.misc_buttons = 0; gp.dpad = 0; hid_map_gamepad(&gp, &s);
+    CHECK(s.joy_x == 140); service(1, 20); CHECK_EQ(rx_screen_last_view()->notice, RX_NOTICE_FIX_ON);
+
+    /* a save in the live bank shows at once; a bank left keeps its mark */
+    vmu_port_live_image()[253 * 512] = 0x33; service(1, 20);
+    CHECK_EQ(rx_screen_last_view()->banks_used, 1u << 2 | 1u << 0);
+    vmu_set_bank(5); settle_switch(); service(2, 20);
+    CHECK_EQ(rx_screen_last_view()->banks_used, 1u << 2 | 1u << 0);
+
+    /* another game, then this one with the fix set to off on the settings page */
+    game_cfg_t *gc = config_game_alloc(vmu_store_hash((const uint8_t *)"MK-51000", 8));
+    gc->stick_fix = STICK_FIX_OFF;
+    vmu_port_note_game((const uint8_t *)"T-1", 3, "Other", 5); settle_switch(); service(12, 20);
+    hid_map_gamepad(&gp, &s); CHECK(s.joy_x == 128);
+    CHECK(rx_screen_last_view()->banks_known && rx_screen_last_view()->banks_used == 0);
+    vmu_port_note_game((const uint8_t *)"MK-51000", 8, "Sonic Adventure", 15); settle_switch();
+    hid_map_gamepad(&gp, &s); CHECK(s.joy_x == 128);
+    gc->stick_fix = STICK_FIX_ON;
+    vmu_port_note_game((const uint8_t *)"T-1", 3, "Other", 5); settle_switch();
+    vmu_port_note_game((const uint8_t *)"MK-51000", 8, "Not Its Usual Title", 19); settle_switch();
+    hid_map_gamepad(&gp, &s); CHECK(s.joy_x == 140);
+    config_game_delete(gc->hash);
+    fp_card(false, false); service(1, 20); CHECK(!rx_screen_last_view()->banks_known);
+    verdict();
+}
+
 static void test_sticks(void)
 {
     section("sticks (patched hid_map.c): round dead zone, a larger minimum for Xbox pads, smooth outside it");
@@ -884,7 +935,7 @@ int main(void)
 {
     struct { void (*fn)(void); } tests[] = {
         { test_pio_layout }, { test_protocol }, { test_storage_off_the_maple_core }, { test_lcd }, { test_status_screen },
-        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_game_modes }, { test_rapid_fire }, { test_card_put_in }, { test_sticks }, { test_replug },
+        { test_game_id }, { test_openmenu_game_id }, { test_readable_names }, { test_midwrite_swap }, { test_hid_map_bank_combo }, { test_game_modes }, { test_rapid_fire }, { test_card_put_in }, { test_fix_switch_and_banks }, { test_sticks }, { test_replug },
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++)
         tests[i].fn();

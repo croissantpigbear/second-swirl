@@ -60,3 +60,19 @@ bool vmu_is_blank(const uint8_t *image)
             return false;
     return true;
 }
+
+bool vmu_dir_block_used(const uint8_t *block)
+{
+    for (unsigned e = 0; e < VMU_FMT_BLOCK_SIZE; e += 32)       /* 32 bytes a file; the first says what it is */
+        if (block[e] == 0x33 || block[e] == 0xCC)               /* data, game (0: no file) */
+            return true;
+    return false;
+}
+
+bool vmu_has_saves(const uint8_t *image)
+{
+    for (unsigned b = VMU_FMT_DIR_BLOCK - VMU_FMT_DIR_BLOCKS + 1; b <= VMU_FMT_DIR_BLOCK; b++)
+        if (vmu_dir_block_used(image + b * VMU_FMT_BLOCK_SIZE))
+            return true;
+    return false;
+}

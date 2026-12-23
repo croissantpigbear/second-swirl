@@ -20,6 +20,7 @@
 #include "dw_link.h"
 #include "dw_battery.h"
 #include "dw_config.h"
+#include "display/rx_screen_draw.h"      /* RX_NOTICE_* */
 #include "pico/time.h"
 
 extern mp_dreamcast_t *mpb;     /* defined in main.c, written by core1 */
@@ -73,11 +74,9 @@ static void collect_receiver(dw_ui_state_t *s)
         snprintf(g->title, sizeof(g->title), "%.*s", (int)sizeof(g->title) - 1, ls.game_id);
     g->title_known = g->title[0] != '\0';
     g->bank = ls.bank;
-    /* Which other banks hold saves isn't known. While switching, the target counts as used too: otherwise it would be
-     * drawn as empty, with "NEW" beside it, whatever is in it. */
-    g->banks_used = (uint16_t)(1u << ls.bank);
-    if (ls.switching)
-        g->banks_used |= (uint16_t)(1u << ls.next_bank);
+    /* An older receiver doesn't say which banks hold saves: the bank in use (and the one being
+     * switched to) is drawn as used rather than as empty. */
+    g->banks_used = ls.banks_known ? ls.banks_used : (uint16_t)(1u << ls.bank | (ls.switching ? 1u << ls.next_bank : 0u));
     g->switching = ls.switching;
     g->next_bank = ls.next_bank;
 
@@ -161,6 +160,14 @@ void dw_tft_collect_local(dw_tft_t *t)
         s->status.name[0] = s->status.detail[0] = '\0';
 
     collect_receiver(s);
+
+    /* something was just switched by hand on the pad (SELECT + d-pad): the receiver says what, for a moment */
+    dw_link_status_t ls;
+    if (dw_link_status(&ls, NULL) && ls.notice != RX_NOTICE_NONE && to_ms_since_boot(get_absolute_time()) >= DW_VERSION_SHOW_MS)
+    {
+        snprintf(s->status.name, sizeof(s->status.name), "STICK FIX");
+        snprintf(s->status.detail, sizeof(s->status.detail), ls.notice == RX_NOTICE_FIX_ON ? "ON" : "OFF");
+    }
 
     /* The controller view: what the receiver is sending the Dreamcast (streamed only while that view is showing) */
     dw_link_pad_t lp;

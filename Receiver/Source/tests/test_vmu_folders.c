@@ -64,7 +64,7 @@ static int byte_of(const char *name, int block) { int i = find(name); return i <
 
 int main(void)
 {
-    static const vmu_store_backend_t be = { be_load, be_save, be_now, NULL, NULL, be_game_dir };
+    static const vmu_store_backend_t be = { be_load, be_save, be_now, NULL, NULL, be_game_dir, NULL };
     vmu_store_init(&S, &be, NULL, buf_a, buf_b);
     vmu_store_set_maple_running(&S, true);
     vmu_store_attach_sd(&S, true);

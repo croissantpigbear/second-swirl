@@ -46,6 +46,9 @@ game_cfg_t *config_game_alloc(uint32_t h)
 }
 void config_game_delete(uint32_t h) { game_cfg_t *g = config_game_by_hash(h); if (g) memset(g, 0, sizeof(*g)); }
 
+void games_clean_name(char *n) { for (; *n; n++) if (strchr("\"\\<>&", *n) || *n < 32) *n = ' '; }
+int games_list(game_entry_t *o, int max) { (void)o; (void)max; return 0; }
+
 static struct netif *lo;
 static void run(int ms) { for (int i = 0; i < ms; i++) { now++; netif_poll(lo); sys_check_timeouts(); } }
 
@@ -155,7 +158,7 @@ int main(void)
     printf("games: added, listed (all 32), read, changed, deleted; no room and nonsense are refused\n");
     for (int i = 0; i < 32; i++)
     {
-        char j[600]; snprintf(j, sizeof(j), "{\"hash\":\"%08X\",\"name\":\"A game with a long name %02d\",\"vmu_bank\":3,\"ctrl_mode\":255,\"remap\":"
+        char j[600]; snprintf(j, sizeof(j), "{\"hash\":\"%08X\",\"name\":\"A game with a long name %02d\",\"vmu_bank\":3,\"ctrl_mode\":255,\"stick_fix\":1,\"remap\":"
                               "{\"C\":255,\"B\":0,\"A\":1,\"START\":255,\"UP\":255,\"DOWN\":255,\"LEFT\":255,\"RIGHT\":255,\"Z\":255,\"Y\":255,\"X\":255,\"D\":13}}", 0xA1000000u + i, i);
         tx_chunk = i % 3 == 0 ? 100 : 0;                        /* sometimes the request arrives in little pieces */
         CHECK(http("POST", "/api/games", j, &b) == 200);
@@ -168,6 +171,13 @@ int main(void)
     CHECK(http("POST", "/api/games", "{\"hash\":\"B0000000\",\"name\":\"q\\\"<b>\",\"remap\":7}", &b) == 200);
     CHECK(http("GET", "/api/games/B0000000", NULL, &b) == 200 && !strchr(config_game_by_hash(0xB0000000)->name, '"') && !strchr(b, '<'));
     CHECK(http("GET", "/api/games/12345678", NULL, &b) == 404);
+    CHECK(config_game_by_hash(0xA1000006)->stick_fix == STICK_FIX_OFF && config_game_by_hash(0xB0000000)->stick_fix == STICK_FIX_AUTO);
+    CHECK(http("GET", "/api/games/A1000006", NULL, &b) == 200 && strstr(b, "\"stick_fix\":1"));
+    CHECK(http("POST", "/api/games", "{\"hash\":\"A1000006\",\"stick_fix\":9}", &b) == 200 && config_game_by_hash(0xA1000006)->stick_fix == STICK_FIX_OFF);
+    CHECK(http("GET", "/api/recent", NULL, &b) == 200 && strcmp(b, "[]") == 0);
+    for (int i = 0; i < GAMES_MAX; i++) { s_played[i].hash = 0xC0000000u + (unsigned)i; snprintf(s_played[i].name, GAMES_NAME_MAX, "A game with a long name  %02d", i); }
+    s_played_n = GAMES_MAX;
+    CHECK(http("GET", "/api/recent", NULL, &b) == 200 && strstr(b, "\"C0000027\"") && b[strlen(b) - 1] == ']');
     CHECK(http("GET", "/favicon.ico", NULL, &b) == 404);
 
     printf("connections a browser opens and leaves empty don't lock it out\n");

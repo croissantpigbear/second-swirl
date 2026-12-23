@@ -174,6 +174,9 @@ void rx_screen_task(const uint8_t *vmu192_or_null, const vmu_store_status_t *st,
     v.next_bank = st->next_bank;
     v.blink_on = ((now_ms / RX_SCREEN_BLINK_MS) & 1u) == 0;
     v.pad_battery = s_pad_battery;
+    v.banks_known = st->banks_known;
+    v.banks_used = st->banks_used;
+    v.notice = st->notice;
     rx_screen_render(&v, s_fb);
     s_last_view = v;
     if (s_version && !s_version_timing)

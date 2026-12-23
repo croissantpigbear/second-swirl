@@ -22,6 +22,8 @@
 typedef enum { RX_PAD_NONE = 0, RX_PAD_LINKING, RX_PAD_READY } rx_pad_t;
 typedef enum { RX_SD_NONE = 0, RX_SD_OK, RX_SD_UNSAVED, RX_SD_WRITING, RX_SD_READING, RX_SD_ERROR } rx_sd_t;
 
+enum { RX_NOTICE_NONE = 0, RX_NOTICE_FIX_ON, RX_NOTICE_FIX_OFF };     /* the Sonic Adventure stick fix, switched by hand */
+
 /** Everything the screen shows. */
 typedef struct {
     const uint8_t *vmu;         /* the console's LCD image, 192 bytes (row-major, MSB = left, set = dark), NULL = none yet */
@@ -31,6 +33,9 @@ typedef struct {
     bool           switching;   /* a bank or game switch is in progress: show next_bank, blinking */
     uint8_t        next_bank;
     bool           blink_on;    /* blink phase */
+    bool           banks_known; /* banks_used is right (otherwise no marks are drawn) */
+    uint16_t       banks_used;  /* bit n: bank n holds a save */
+    uint8_t        notice;      /* RX_NOTICE_*: a message over the VMU picture */
     uint8_t        pad_battery; /* the pad's battery (Bluepad32: 0 = not reported, 1..255), for the mirror */
 } rx_screen_view_t;
 

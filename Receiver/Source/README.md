@@ -43,7 +43,7 @@ Each file starts with what it does and why. Files marked * are also in the mirro
 | `src/bluetooth/bt.c`, `hid_map.c` | Bluepad32, pairing, the GP22 button, rumble; button mapping, modes and dead zones |
 | `src/link/` | the private channel to the mirror; `dw_link_proto.h` * |
 | `src/display/` | OLED (`rx_screen.c`, `rx_screen_draw.c` *, `oled.c`); ST7789 (`rx_tft.c`, and `st7789/` *) |
-| `src/storage/` | SD card and folder helpers; `vmu_file.c`, saving a bank so that a power cut can't lose it |
+| `src/storage/` | SD card and folder helpers; `vmu_file.c`, saving a bank so that a power cut can't lose it; `games.c`, the list of games played |
 | `src/webconfig/` | the Wi-Fi settings page |
 | `src/usb/` | wired pads: not built at present |
 | `tests/` | host tests |
@@ -59,7 +59,7 @@ On a computer with gcc (no Pico SDK needed):
 
 Without FATFS the tests of the files on the SD card are left out, without LWIP the settings page's.
 
-About 7,300 checks under AddressSanitizer: VMU storage and formatting, the folder names, saving with read errors and
+About 7,400 checks under AddressSanitizer: VMU storage and formatting, the folder names, saving with read errors and
 leftovers of a power cut, the settings page over the real lwIP, the receiver end to end
 against a fake PIO and SD card, the OLED against a model of the panel, the mirror link against a fake BTstack, the
 Sonic stick fix, and in `tests/core/` the Maple protocol and the PIO responder. `bt.c` (Bluepad32) and `rx_tft.c` run

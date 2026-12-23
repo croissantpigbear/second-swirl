@@ -110,7 +110,7 @@ int main(void)
     CHECK(!vmu_is_blank(buf_b));
 
     printf("the storage module: formatted at start-up, for new banks, for blank files, without a card; saves untouched\n");
-    static const vmu_store_backend_t be = { be_load, be_save, be_now, NULL, NULL, NULL };
+    static const vmu_store_backend_t be = { be_load, be_save, be_now, NULL, NULL, NULL, NULL };
     vmu_store_t s;
     vmu_store_init(&s, &be, NULL, buf_a, buf_b);
     vmu_store_set_maple_running(&s, true);

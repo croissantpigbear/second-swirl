@@ -13,7 +13,7 @@ project(second-swirl-mirror CXX C ASM)
 
 # The firmware version, shown on the screen for a few seconds after power-on: the date it was made, with ".2", ".3"... for
 # further ones on the same day. At most 12 characters (digits, dots and dashes), to fit the OLED.
-set(DW_FW_VERSION "2026.12.23")
+set(DW_FW_VERSION "2026.12.23.2")
 
 # initialize the Raspberry Pi Pico SDK
 pico_sdk_init()

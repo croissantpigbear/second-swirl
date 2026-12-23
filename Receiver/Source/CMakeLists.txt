@@ -15,7 +15,7 @@ set(CMAKE_C_STANDARD 11)
 # ── Version ───────────────────────────────────────────────────────────────────
 # The date it was made, with ".2", ".3"... for further ones on the same day. The screen shows it for a few seconds after
 # power-on, and the settings page always. At most 12 characters (digits, dots, dashes).
-set(BT2MAPLE_VERSION "2026.12.23.2")
+set(BT2MAPLE_VERSION "2026.12.23.3")
 message(STATUS "Second Swirl receiver version: ${BT2MAPLE_VERSION}")
 
 # ── Bluepad32 via FetchContent ─────────────────────────────────────────────────
@@ -84,6 +84,7 @@ add_executable(second-swirl-receiver
     src/link/rx_link.c
     src/storage/sd_card.c
     src/storage/vmu_file.c
+    src/storage/games.c
     src/webconfig/webconfig.c
     src/webconfig/dhcpserver.c
     # src/usb/usb_host.c  # disabled while validating BT — re-enable with tinyusb libs

@@ -285,9 +285,8 @@ static void draw_bank(gfx_t *g, const view_t *v)
         x += 13;
     }
 
-    x += 3;
-    if (gm->valid && gm->switching && !(gm->banks_used & (1u << gm->next_bank)))
-        caps_label(g, x, y0 + 14, "new", C_MUTED);
+    if (gm->valid && !(gm->banks_used & (1u << active)) && x + 3 + caps_width(F_LABEL, "empty", 1) <= LL.w)   /* (upright: not during a switch) */
+        caps_label(g, x + 3, y0 + 14, "empty", C_TEXT);
 }
 
 /* ---- VMU screen (7,83,146,98) ---- */

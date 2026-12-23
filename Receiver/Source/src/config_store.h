@@ -50,6 +50,11 @@ extern const char *const k_dc_slot_names[DC_NUM_BUTTONS];
 // ── Per-game config ───────────────────────────────────────────────────────────
 #define MAX_GAME_CFGS 32
 
+// The Sonic Adventure stick fix (maple/vmu_port.h)
+#define STICK_FIX_AUTO  0       // on for the games known to need it
+#define STICK_FIX_OFF   1
+#define STICK_FIX_ON    2
+
 typedef struct __attribute__((packed)) {
     uint32_t hash;                  // FNV-1a of game_id bytes; 0 = empty slot
     char     name[28];              // user-editable friendly name + NUL
@@ -57,7 +62,8 @@ typedef struct __attribute__((packed)) {
     uint8_t  ctrl_mode;             // CTRL_MODE_*; 0xFF = use global default
     uint8_t  btn_remap[DC_NUM_BUTTONS]; // SRC_BTN_* or SRC_BTN_NONE (= default)
     uint8_t  flags;                 // bit 0 = entry valid
-    uint8_t  _pad[3];
+    uint8_t  stick_fix;             // STICK_FIX_* (0 in settings saved before it existed)
+    uint8_t  _pad[2];
 } game_cfg_t;  // 50 bytes
 
 // ── Global settings ───────────────────────────────────────────────────────────

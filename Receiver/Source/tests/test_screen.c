@@ -69,7 +69,7 @@ static rx_screen_view_t base_view(void)
 #define VMU_X1 95
 #define PAD_MARK 120, 3, 126, 9
 #define SD_MARK 120, 18, 126, 24
-#define DIGIT_BOX 99, 43, 127, 62
+#define DIGIT_BOX 99, 41, 127, 60
 
 /* ------------------------------------------------------------------ the driver (MapleSyrup's oled.c, patched) */
 
@@ -204,7 +204,7 @@ static void test_render_status(void)
     distinct = 1;
     for (int i = 0; i < 10; i++) for (int j = 0; j < i; j++) distinct &= dh[i] != dh[j];
     CHECK(distinct);
-    CHECK(count_px(fb, 102, 34, 124, 40) > 40);                                 /* "BANK" */
+    CHECK(count_px(fb, 102, 33, 124, 39) > 40);                                 /* "BANK" */
 
     /* switching: the NEW bank, blinking */
     v.bank = 2; v.switching = true; v.next_bank = 3; v.blink_on = true; rx_screen_render(&v, fb);
@@ -212,12 +212,26 @@ static void test_render_status(void)
     v.blink_on = false; rx_screen_render(&v, fb);
     CHECK_EQ(count_px(fb, DIGIT_BOX), 0);
 
+    /* the ten marks: a 2x2 square for a bank with saves, one dot for an empty one */
+    v = base_view(); v.banks_known = true; v.banks_used = 1u << 0 | 1u << 9; rx_screen_render(&v, fb);
+    CHECK_EQ(count_px(fb, 99, 61, 127, 63), 2 * 4 + 8);
+    CHECK_EQ(count_px(fb, 99, 62, 100, 63), 4); CHECK_EQ(count_px(fb, 126, 62, 127, 63), 4); CHECK_EQ(count_px(fb, 102, 62, 103, 63), 1);
+    uint32_t bank_word = hash_region(fb, 99, 33, 127, 39);
+    v.bank = 4; rx_screen_render(&v, fb); CHECK(hash_region(fb, 99, 33, 127, 39) != bank_word);       /* "EMPTY" for "BANK" */
+    v.switching = true; v.next_bank = 9; rx_screen_render(&v, fb); CHECK(hash_region(fb, 99, 33, 127, 39) == bank_word);
+    /* a notice takes the place of the VMU picture, and leaves the strip alone */
+    static uint8_t dark[192]; memset(dark, 0xFF, sizeof(dark));
+    v = base_view(); v.vmu = dark; v.notice = RX_NOTICE_FIX_ON; rx_screen_render(&v, fb);
+    int on = count_px(fb, 0, 0, 95, 63); CHECK(on > 100 && on < 700);
+    v.notice = RX_NOTICE_FIX_OFF; rx_screen_render(&v, fb); CHECK(count_px(fb, 0, 0, 95, 63) != on && count_px(fb, DIGIT_BOX) > 0);
+
     /* nothing is drawn off the strip's right edge or under the separator lines by the strip artwork */
     v = base_view(); v.bank = 8; rx_screen_render(&v, fb);
     CHECK_EQ(count_px(fb, 98, 0, 98, 63), 0);
     CHECK_EQ(count_px(fb, 99, 12, 127, 13), 0);
     CHECK_EQ(count_px(fb, 99, 28, 127, 30), 0);
-    CHECK_EQ(count_px(fb, 99, 32, 127, 33), 0);
+    CHECK_EQ(count_px(fb, 99, 32, 127, 32), 0);
+    CHECK_EQ(count_px(fb, 99, 61, 127, 63), 0);                                 /* no marks while the banks are not known */
     verdict();
 }
 
@@ -495,6 +509,9 @@ static void screenshots(const char *dir)
     v.sd = RX_SD_WRITING; dump(dir, "screen_saving", &v);
     v.sd = RX_SD_OK; v.switching = true; v.next_bank = 4; dump(dir, "screen_switching", &v);
     v = base_view(); v.vmu = NULL; v.pad = RX_PAD_NONE; v.sd = RX_SD_NONE; dump(dir, "screen_nothing", &v);
+    v = base_view(); v.vmu = img; v.bank = 3; v.banks_known = true; v.banks_used = 0x20B; dump(dir, "screen_banks", &v);
+    v.bank = 4; dump(dir, "screen_empty", &v);
+    v.notice = RX_NOTICE_FIX_OFF; dump(dir, "screen_fix", &v);
     v = base_view(); v.vmu = img; v.bank = 7; v.sd = RX_SD_ERROR; v.pad = RX_PAD_LINKING; dump(dir, "screen_error", &v);
 }
 

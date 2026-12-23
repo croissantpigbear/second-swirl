@@ -30,3 +30,6 @@ bool vmu_file_save(const uint8_t *image, const char *path);
 
 // Is there a file for this bank (or a finished save waiting to be renamed to it)? Doesn't read it. FAILED: the card won't say.
 vmu_file_result_t vmu_file_exists(const char *path);
+
+// Does this bank hold any game's saves? Reads only its directory, so it is quick. 1 yes, 0 no (or no file), -1 can't be read.
+int vmu_file_has_saves(const char *path);

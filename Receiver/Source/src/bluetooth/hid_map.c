@@ -132,7 +132,7 @@ static bool s_bank_prev_combo_held = false;     // SELECT+LB: previous bank
 static bool s_replug_combo_held = false;        // SELECT+RT: plug the VMU and the rumble pack back in
 
 // SELECT with another button. True if one is held: the console then sees nothing pressed at all, so the game doesn't react.
-static bool check_combos(uint16_t btns, uint8_t misc) {
+static bool check_combos(uint16_t btns, uint8_t misc, uint8_t dpad) {
     bool sel = (misc & MISC_BUTTON_SELECT) != 0;
     if (!(sel && (btns & BUTTON_SHOULDER_R))) s_bank_combo_held = false;
     if (!(sel && (btns & BUTTON_SHOULDER_L))) s_bank_prev_combo_held = false;
@@ -159,6 +159,8 @@ static bool check_combos(uint16_t btns, uint8_t misc) {
         }
         return true;
     }
+    if (dpad & DPAD_DOWN) { vmu_port_set_stick_fix(false); return true; }
+    if (dpad & DPAD_UP)   { vmu_port_set_stick_fix(true);  return true; }
     if (lb) {
         if (!s_bank_prev_combo_held) {
             s_bank_prev_combo_held = true;
@@ -244,7 +246,7 @@ void hid_map_gamepad(const uni_gamepad_t *gp, dc_controller_state_t *s) {
     uint8_t  misc = gp->misc_buttons;
 
     // ── Mode / combo check ────────────────────────────────────────────────
-    if (check_combos(btns, misc)) {
+    if (check_combos(btns, misc, gp->dpad)) {
         controller_set_rapid_fire(0, 0);
         return;
     }
@@ -293,9 +295,5 @@ void hid_map_gamepad(const uni_gamepad_t *gp, dc_controller_state_t *s) {
     apply_mode_sticks(s, lx, ly, rx, ry);
 
     // Sonic Adventure 1/2: undo the game's own stick dead-zone bug (see game_stick_fix() in maple/vmu_port.h)
-    uint8_t fix = g_game_stick_fix;
-    if (fix) {
-        s->joy_x = game_stick_fix(s->joy_x, fix);
-        s->joy_y = game_stick_fix(s->joy_y, fix);
-    }
+    game_stick_fix_xy(&s->joy_x, &s->joy_y, g_game_stick_fix);
 }

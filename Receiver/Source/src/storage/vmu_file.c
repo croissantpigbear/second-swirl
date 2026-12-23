@@ -1,6 +1,7 @@
 // vmu_file.c: see vmu_file.h.
 #include "vmu_file.h"
 #include "ff.h"
+#include "maple/vmu_format.h"
 
 #include <stdio.h>
 
@@ -100,6 +101,35 @@ vmu_file_result_t vmu_file_exists(const char *path)
     if (fr == FR_OK || (is_absent(fr) && is_whole(fresh)))  // (a whole .new is a save that only lacks its last step)
         return VMU_FILE_OK;
     return is_absent(fr) ? VMU_FILE_MISSING : VMU_FILE_FAILED;
+}
+
+int vmu_file_has_saves(const char *path)
+{
+    char fresh[PATH_MAX_LEN];
+    if (!with_suffix(fresh, path, ".new"))
+        return -1;
+    FIL f;
+    FRESULT fr = f_open(&f, path, FA_READ);
+    if (is_absent(fr))
+    {
+        if (!is_whole(fresh))
+            return 0;
+        fr = f_open(&f, fresh, FA_READ);
+    }
+    if (fr != FR_OK)
+        return -1;
+    int used = 0;
+    uint8_t block[VMU_FMT_BLOCK_SIZE];
+    fr = f_lseek(&f, (FSIZE_t)(VMU_FMT_DIR_BLOCK - VMU_FMT_DIR_BLOCKS + 1) * VMU_FMT_BLOCK_SIZE);
+    for (int i = 0; i < VMU_FMT_DIR_BLOCKS && fr == FR_OK && !used; i++)
+    {
+        UINT n = 0;
+        fr = f_read(&f, block, sizeof(block), &n);
+        if (fr == FR_OK && n == sizeof(block) && vmu_dir_block_used(block))
+            used = 1;
+    }
+    f_close(&f);
+    return fr == FR_OK ? used : -1;
 }
 
 static bool write_whole(const uint8_t *image, const char *path)

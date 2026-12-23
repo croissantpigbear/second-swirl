@@ -24,6 +24,7 @@ void fp_put_file(const char *name, uint8_t (*fill)(int block));
 void fp_clear_files(void);
 bool fp_dir_exists(const char *dir);
 extern int fp_sd_renames;
+extern char fp_recent[8][40]; extern int fp_recent_n;     /* what games_note() was given */
 void fp_card(bool in, bool another);      /* take the card out, or put it (or another one) in, while running */
 extern bool fp_sd_unreadable;            /* the files are there but the card won't read them */
 extern int fp_flash_core_inits;

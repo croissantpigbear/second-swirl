@@ -43,7 +43,7 @@ static void test_proto(void)
 {
     dw_link_status_t a, b;
     memset(&a, 0, sizeof(a));
-    a.pad = DW_LINK_PAD_LINKING; a.sd = DW_LINK_SD_WRITING; a.bank = 7; a.next_bank = 8; a.switching = true;
+    a.pad = DW_LINK_PAD_LINKING; a.sd = DW_LINK_SD_WRITING; a.bank = 7; a.next_bank = 8; a.switching = true; a.banks_known = true; a.banks_used = 0x215; a.notice = 2;
     a.sd_available = true; a.dirty = true; a.have_vmu = true; a.game_known = true; a.saved_age_s = 300;
     a.saves = 0x01020304; a.loads = 77;
     a.console_active = true; a.pad_reports_per_s = 250; a.ping_echo = 201;

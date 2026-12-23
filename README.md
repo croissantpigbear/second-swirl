@@ -30,7 +30,7 @@ The receiver and the mirror use the same layout. From the top:
 |---|---|
 | **Status bar** | Bluetooth: CONNECTED, RECONNECTING, PAIRING or DISCONNECTED, with what it's connected to. The mirror shows "receiver"; the receiver shows your pad's name. The battery at the right is the **mirror's own** battery on the mirror, with a lightning bolt while it charges (LiPo SHIM: USB in the Pico; charger board: a cable in the charger, with the optional sense wire or the fuel gauge), and your **pad's** battery on the receiver. LOW appears in red below 20 %. |
 | **Now playing** | The game's title and its ID (HDR-0001 here), as openMenu passes them to the VMU. "Unknown game" when there is no ID yet. |
-| **Bank** | Which VMU bank the game is using: each game has ten (0-9), switched with the mirror's + and - buttons. The highlighted square is the bank in use; while it switches, an arrow shows the bank it's moving to. |
+| **Bank** | Which VMU bank the game is using: each game has ten (0-9), switched with the mirror's + and - buttons. The highlighted square is the bank in use; while it switches, an arrow shows the bank it's moving to. Filled squares are banks that hold saves, outlined ones are empty, and it says EMPTY when the bank in use has none. |
 | **VMU screen** | The picture the game draws on the VMU, at 3x (landscape) or 4x (portrait). The Second Swirl logo until a game draws, and whenever the link to the receiver is lost. |
 | **Maple bus** | What the receiver offers the Dreamcast: Controller, VMU and Rumble pak show OK while the console is talking to it, and "searching" while the console is off or not polling yet. |
 | **Receiver link** (mirror) | **latency**: the round trip from the mirror to the receiver and back. **reports**: how many updates a second your pad sends the receiver. **pad** (or **controller** when the screen lies flat): your pad's battery. Each shows dashes until it's known. |
@@ -47,7 +47,8 @@ The 128x64 OLED shows the same essentials on one screen, the same on the receive
 | **Left** | The VMU screen at 2x. |
 | **Pad icon** | A tick once a pad is connected; it blinks while one connects, and a cross means none. |
 | **SD card icon** | A tick when the card is fine, a dot while changes are waiting to be saved, a down arrow while writing, an up arrow while reading, a blinking ! on a card error, and a cross with no card. |
-| **BANK** | The VMU bank in use (0-9); it blinks the new number while switching. |
+| **BANK** | The VMU bank in use (0-9); it blinks the new number while switching. The word changes to **EMPTY** when that bank has no saves. |
+| **Ten marks under it** | One for each bank, 0 on the left: a small square if it holds saves, a dot if it is empty. |
 
 ### The mirror's controller view
 
@@ -105,8 +106,11 @@ Hold **SELECT** (Create on a PS5 pad, Share on PS4, View on Xbox) and press:
 | SELECT + X | Twin stick: the same two-stick layout. |
 | SELECT + Y | Fight stick: the sticks do nothing, only the d-pad and buttons. |
 | SELECT + L2 | Racing: the left stick steers (left and right only). |
+| SELECT + d-pad down | Turns the Sonic Adventure stick fix off (see Game fixes) until another game starts. The screens say STICK FIX OFF for a moment. |
+| SELECT + d-pad up | Turns it on again. |
 
-A game's own settings saved on the settings page can fix its mode; that overrides these combinations for that game.
+A game can have settings of its own: its starting bank, mode, buttons and stick fix. On the settings page (GP22, above),
+pick it from the list of games you've played. A mode set there overrides these combinations for that game.
 
 ## Game fixes
 
@@ -117,9 +121,12 @@ a few degrees at full push, nearly a right angle at a light push. When either ga
 receiver recognises it by its title (any region) and sends each stick axis pushed out by that same 12. The game's own
 subtraction then lands on where your stick really is. Every other game gets the stick unchanged.
 
-Because the mirror's controller view shows what's sent to the Dreamcast, in these games the stick sits slightly down and
-right of centre when you're not touching it. On the colour screen it reads 140 instead of 128 and the dot stays orange.
-That's the fix working.
+While you're not touching the stick, it is sent exactly centred. (Before 23 December 2026, build 3, the 12 was sent then
+too, which would steer anything in these games that reads the stick directly, such as the plane.) Such a stage can still
+see a slight pull while you push the stick. If it bothers you, turn the fix off with **SELECT + d-pad down** and back on
+with **SELECT + d-pad up**, or set it for the game on the settings page.
+
+The mirror's controller view shows what's sent to the Dreamcast, so in these games it jumps a little as you start to push.
 
 **Windows CE games** (Resident Evil 2 and others) stop using the VMU and rumble pack for good if a single message to
 them goes unanswered. Whenever the receiver notices it missed messages from the console, it unplugs both for about a

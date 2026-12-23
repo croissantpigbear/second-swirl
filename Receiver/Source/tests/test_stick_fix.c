@@ -44,6 +44,13 @@ int main(void)
 {
     printf("Sonic Adventure stick fix\n");
 
+    /* at rest, nothing is added: a part of the game that reads the stick without the bug must see it centred (the plane) */
+    uint8_t ax = 128, ay = 128;
+    game_stick_fix_xy(&ax, &ay, 12);
+    CHECK(ax == 128 && ay == 128);
+    ax = 128; ay = 100; game_stick_fix_xy(&ax, &ay, 12);
+    CHECK(ax == 140 && ay == game_stick_fix(100, 12));
+
     /* centred stays centred */
     double gx, gy;
     game(game_stick_fix(128, 12), game_stick_fix(128, 12), &gx, &gy);

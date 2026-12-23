@@ -37,4 +37,9 @@ bool vmu_is_formatted(const uint8_t *image);
 /** True if every byte is 0xFF: a file written out blank (MapleSyrup's vmu_load() did this for a missing file). */
 bool vmu_is_blank(const uint8_t *image);
 
+/** Does this 512-byte block of the directory name any file? */
+bool vmu_dir_block_used(const uint8_t *block);
+/** Is there any file on this VMU? (A formatted one with nothing saved: no.) */
+bool vmu_has_saves(const uint8_t *image);
+
 #endif /* VMU_FORMAT_H */

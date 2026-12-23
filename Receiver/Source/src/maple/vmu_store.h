@@ -83,6 +83,10 @@ typedef struct {
     bool     saved_known;
     uint32_t saved_at_ms;       /* when the last save completed */
     uint32_t saves, loads, failures;
+    /* not from the store: filled in by vmu.c for the screens */
+    bool     banks_known;       /* all ten banks have been looked at */
+    uint16_t banks_used;        /* bit n: bank n holds a save */
+    uint8_t  notice;            /* RX_NOTICE_* (rx_screen_draw.h) */
 } vmu_store_status_t;
 
 typedef struct vmu_store vmu_store_t;

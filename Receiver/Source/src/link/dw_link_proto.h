@@ -89,6 +89,9 @@ typedef struct {
     uint16_t pad_reports_per_s; /* reports a second from the pad driving the console, DW_LINK_RATE_UNKNOWN if none */
     uint8_t  ping_echo;         /* the id of the last DW_LINK_CMD_PING received, 0 = none */
     uint8_t  pad_battery;       /* the pad's battery as it reports it: 0 = not reported, 1 (empty) .. 255 (full) */
+    bool     banks_known;       /* the receiver has looked at all ten banks: banks_used is right */
+    uint16_t banks_used;        /* bit n: bank n holds a save */
+    uint8_t  notice;            /* a message to show while it is set (rx_screen_draw.h's RX_NOTICE_*), 0 = none */
 } dw_link_status_t;
 
 /* ---- status ---- */
@@ -122,7 +125,8 @@ static inline void dw_link_status_encode(const dw_link_status_t *s, uint8_t out[
     out[7] = (uint8_t)((s->switching ? 1u : 0) | (s->sd_available ? 2u : 0) | (s->sd_error ? 4u : 0) | (s->dirty ? 8u : 0) |
                        (s->have_vmu ? 16u : 0) | (s->game_known ? 32u : 0));
     out[8] = s->next_bank;
-    out[9] = (uint8_t)((s->console_active ? 1u : 0) | (s->pad_reports_per_s != DW_LINK_RATE_UNKNOWN ? 2u : 0));
+    out[9] = (uint8_t)((s->console_active ? 1u : 0) | (s->pad_reports_per_s != DW_LINK_RATE_UNKNOWN ? 2u : 0) |
+                       (s->banks_known ? 4u : 0));
     out[10] = (uint8_t)s->saved_age_s; out[11] = (uint8_t)(s->saved_age_s >> 8);
     dw_link__put32(out + 12, s->saves);
     dw_link__put32(out + 16, s->loads);
@@ -131,6 +135,8 @@ static inline void dw_link_status_encode(const dw_link_status_t *s, uint8_t out[
     out[84] = (uint8_t)s->pad_reports_per_s; out[85] = (uint8_t)(s->pad_reports_per_s >> 8);
     out[86] = s->ping_echo;
     out[87] = s->pad_battery;
+    out[88] = (uint8_t)s->banks_used; out[89] = (uint8_t)(s->banks_used >> 8);
+    out[90] = s->notice;
 }
 
 /** True if `p` (n bytes) is a status message this version understands; fills `s`. */
@@ -158,6 +164,9 @@ static inline bool dw_link_status_decode(const uint8_t *p, size_t n, dw_link_sta
     s->pad_reports_per_s = (p[9] & 2u) ? (uint16_t)(p[84] | p[85] << 8) : DW_LINK_RATE_UNKNOWN;
     s->ping_echo = p[86];
     s->pad_battery = p[87];
+    s->banks_known = (p[9] & 4u) != 0;
+    s->banks_used = (uint16_t)((p[88] | p[89] << 8) & 0x3FF);
+    s->notice = p[90];
     return true;
 }
 

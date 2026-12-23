@@ -98,6 +98,11 @@ static void fill_status(ui_status_t *s, const rx_screen_view_t *view, uint32_t n
         snprintf(s->name, sizeof(s->name), "VER");
         snprintf(s->detail, sizeof(s->detail), "%s", rx_screen_version());
     }
+    else if (view->notice)
+    {
+        snprintf(s->name, sizeof(s->name), "STICK FIX");
+        snprintf(s->detail, sizeof(s->detail), view->notice == RX_NOTICE_FIX_ON ? "ON" : "OFF");
+    }
     (void)now_ms;
 }
 
@@ -154,11 +159,9 @@ static void fill_game_sd(dw_ui_state_t *s, const rx_screen_view_t *view, const v
         snprintf(g->title, sizeof(g->title), "%.*s", (int)sizeof(g->title) - 1, ls.game_id);
     g->title_known = g->title[0] != '\0';
     g->bank = ls.bank;
-    /* Which other banks hold saves isn't known. While switching, the target counts as used too: otherwise it would be
-     * drawn as empty, with "NEW" beside it, whatever is in it. */
-    g->banks_used = (uint16_t)(1u << ls.bank);
-    if (ls.switching)
-        g->banks_used |= (uint16_t)(1u << ls.next_bank);
+    /* Until the banks have been looked at, or with no card, the bank in use (and the one being
+     * switched to) is drawn as used rather than as empty. */
+    g->banks_used = ls.banks_known ? ls.banks_used : (uint16_t)(1u << ls.bank | (ls.switching ? 1u << ls.next_bank : 0u));
     g->switching = ls.switching;
     g->next_bank = ls.next_bank;
 

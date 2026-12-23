@@ -17,6 +17,7 @@
  *   GET  /api/games   — return all game configs as JSON array
  *   POST /api/games   — upsert or delete a game config
  *   POST /api/save    — write config to flash
+ *   GET  /api/recent  — the games played (storage/games.h), to pick from
  *   GET  /api/games/<hash> — one game, with its buttons
  *   POST /api/reboot  — save + watchdog reboot
  *
@@ -38,6 +39,7 @@
 #include "lwip/ip4_addr.h"
 
 #include "dhcpserver.h"
+#include "storage/games.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -114,16 +116,18 @@ static const char k_html[] =
 "</table>"
 "<button id='btn-apply-global'>Apply Global Settings</button>"
 "</div>"
-"<div class='section'><h2>Per-Game Button Remapping</h2>"
-"<p style='color:#888;font-size:12px'>Each game is keyed by its GDEMU Game ID hash. "
-"Second Swirl auto-switches config when a game sends its ID over Maple.</p>"
-"<div><label>Game hash (hex):</label>"
+"<div class='section'><h2>Per-Game Settings</h2>"
+"<p style='color:#888;font-size:12px'>Give a game its own starting bank, controller mode, buttons or stick fix. "
+"The receiver uses them whenever that game starts.</p>"
+"<div><label>Game:</label><select id='game-pick' style='min-width:240px;max-width:100%'></select></div>"
+"<p style='color:#888;font-size:12px'>Games you have played with an SD card in the receiver, the latest first.</p>"
+"<details><summary>Not in the list? Type its code</summary>"
 "<input type='text' id='game-hash-input' placeholder='e.g. A1B2C3D4' style='width:120px'>"
-"<button id='btn-load-game'>Load / Create</button></div>"
+"<button id='btn-load-game'>Load / Create</button></details>"
 "<div id='game-editor' style='display:none;margin-top:16px'>"
 "<table>"
 "<tr><th>Field</th><th>Value</th></tr>"
-"<tr><td>Name</td><td><input type='text' id='ge-name' style='width:200px'></td></tr>"
+"<tr><td>Name</td><td><input type='text' id='ge-name' maxlength='27' style='width:200px'></td></tr>"
 "<tr><td>VMU Bank</td><td><select id='ge-bank'>"
 "<option value='255'>No choice (starts in bank 0)</option>"
 "<option value='0'>0</option><option value='1'>1</option><option value='2'>2</option>"
@@ -138,10 +142,17 @@ static const char k_html[] =
 "<option value='3'>3 \xe2\x80\x93 Fight Stick</option>"
 "<option value='4'>4 \xe2\x80\x93 Racing</option>"
 "</select></td></tr>"
+"<tr><td>Sonic Adventure stick fix</td><td><select id='ge-fix'>"
+"<option value='0'>Automatic</option>"
+"<option value='1'>Off</option>"
+"<option value='2'>On</option>"
+"</select></td></tr>"
 "</table>"
+"<p style='color:#888;font-size:12px'>Automatic: on for Sonic Adventure 1 and 2. "
+"While playing: SELECT + d-pad down = off, up = on.</p>"
 "<h3 style='color:#80c0ff;margin-top:16px'>Button Remap</h3>"
 "<p style='color:#888;font-size:12px'>Map each Dreamcast button to a source input. "
-"255 = default mapping.</p>"
+"</p>"
 "<table id='remap-table'><tr><th>DC Button</th><th>Source</th></tr></table>"
 "<div style='margin-top:10px'>"
 "<button id='btn-apply-game'>Apply Game Config</button>"
@@ -177,13 +188,21 @@ static const char k_html[] =
 "const games=await api('/api/games');"
 "const div=document.getElementById('games-list');"
 "if(!games.length){div.textContent='(no game configs stored)';return;}"
-"let h='<table><tr><th>Hash</th><th>Name</th><th>VMU</th><th>Mode</th><th></th></tr>';"
+"let h='<table><tr><th>Name</th><th>Bank</th><th>Mode</th><th>Stick fix</th><th></th></tr>';"
 "for(const g of games){"
-"h+=`<tr><td>${g.hash}</td><td>${g.name}</td><td>${g.vmu_bank===255?'0':g.vmu_bank}</td>`;"
-"h+=`<td>${g.ctrl_mode===255?'default':g.ctrl_mode}</td>`;"
+"h+=`<tr><td>${g.name}</td><td>${g.vmu_bank===255?'0':g.vmu_bank}</td>`;"
+"h+=`<td>${g.ctrl_mode===255?'default':g.ctrl_mode}</td><td>${['auto','off','on'][g.stick_fix]||'auto'}</td>`;"
 "h+=`<td><button onclick='loadGame(\"${g.hash}\")'>Edit</button></td></tr>`;}"
 "h+='</table>';div.innerHTML=h;}"
-"async function refresh(){try{await loadGlobal();await loadGames();sts('Ready','ok');}catch(e){sts('Error: '+e,'err');}}"
+"let names={};"
+"async function loadPlayed(){"
+"const sel=document.getElementById('game-pick');const list=await api('/api/recent');names={};"
+"sel.textContent='';"
+"const o=document.createElement('option');o.value='';"
+"o.textContent=list.length?'Choose a game\xe2\x80\xa6':'(none found on the SD card)';sel.appendChild(o);"
+"for(const g of list){names[g.hash]=g.name;"
+"const p=document.createElement('option');p.value=g.hash;p.textContent=g.name;sel.appendChild(p);}}"
+"async function refresh(){try{await loadGlobal();await loadGames();await loadPlayed();sts('Ready','ok');}catch(e){sts('Error: '+e,'err');}}"
 "function buildRemapTable(remap){"
 "const t=document.getElementById('remap-table');"
 "while(t.rows.length>1)t.deleteRow(1);"
@@ -198,13 +217,16 @@ static const char k_html[] =
 "let curHash=null;"
 "async function loadGame(hash){"
 "document.getElementById('game-hash-input').value=hash;"
+"document.getElementById('game-pick').value=names[hash]?hash:'';"
 "try{"
 "const g=await api('/api/games/'+hash);"
 "document.getElementById('ge-name').value=g.name||'';"
 "document.getElementById('ge-bank').value=g.vmu_bank;"
 "document.getElementById('ge-mode').value=g.ctrl_mode;"
+"document.getElementById('ge-fix').value=g.stick_fix;"
 "buildRemapTable(g.remap);"
-"}catch(e){document.getElementById('ge-name').value='';"
+"}catch(e){document.getElementById('ge-name').value=names[hash]||'';"
+"document.getElementById('ge-fix').value=0;"
 "document.getElementById('ge-bank').value=255;"
 "document.getElementById('ge-mode').value=255;"
 "buildRemapTable(null);}"
@@ -227,7 +249,9 @@ static const char k_html[] =
 "invert_ly:document.getElementById('g-inv-ly').checked?1:0,"
 "invert_rx:document.getElementById('g-inv-rx').checked?1:0,"
 "invert_ry:document.getElementById('g-inv-ry').checked?1:0};"
-"try{await api('/api/config','POST',body);sts('Global settings applied','ok');}catch(e){sts('Error: '+e,'err');}});"
+"try{await api('/api/config','POST',body);sts('Applied. Press Save to Flash to keep it','ok');}catch(e){sts('Error: '+e,'err');}});"
+"document.getElementById('game-pick').addEventListener('change',e=>{if(e.target.value)loadGame(e.target.value);"
+"else{document.getElementById('game-editor').style.display='none';curHash=null;}});"
 "document.getElementById('btn-load-game').addEventListener('click',()=>{"
 "const h=document.getElementById('game-hash-input').value.trim().toUpperCase();"
 "if(h)loadGame(h);});"
@@ -237,12 +261,13 @@ static const char k_html[] =
 "for(const slot of DC){const sel=document.getElementById('remap-'+slot);if(sel)remap[slot]=+sel.value;}"
 "const body={hash:curHash,name:document.getElementById('ge-name').value||'Game_'+curHash,"
 "vmu_bank:+document.getElementById('ge-bank').value,"
-"ctrl_mode:+document.getElementById('ge-mode').value,remap};"
-"try{await api('/api/games','POST',body);sts('Game config applied','ok');await loadGames();}catch(e){sts('Error: '+e,'err');}});"
+"ctrl_mode:+document.getElementById('ge-mode').value,"
+"stick_fix:+document.getElementById('ge-fix').value,remap};"
+"try{await api('/api/games','POST',body);sts('Applied. Press Save to Flash to keep it','ok');await loadGames();}catch(e){sts('Error: '+e,'err');}});"
 "document.getElementById('btn-del-game').addEventListener('click',async()=>{"
 "if(!curHash)return;"
 "try{await api('/api/games','POST',{hash:curHash,delete:true});document.getElementById('game-editor').style.display='none';"
-"curHash=null;sts('Game deleted','ok');await loadGames();}catch(e){sts('Error: '+e,'err');}});"
+"curHash=null;sts('Deleted. Press Save to Flash to keep it that way','ok');await loadGames();}catch(e){sts('Error: '+e,'err');}});"
 "buildRemapTable(null);refresh();"
 "</script>"
 "</body></html>";
@@ -257,7 +282,7 @@ static const char k_html[] =
 //
 // All of these are called by lwIP, one at a time (see webconfig_run).
 #define MAX_HTTP_CONNS  4
-#define CONN_BUF_SIZE   3072        // the request, and later an answer built from the settings (32 games take about 2.8 KB)
+#define CONN_BUF_SIZE   3584        // the request, and later an answer built from the settings (32 games take about 3.2 KB)
 #define CONN_IDLE_POLLS 10          // give up on a connection that has been silent for this many polls (one second each)
 
 typedef struct {
@@ -389,9 +414,26 @@ static void route_get_games(http_conn_t *c) {
     for (int i = 0; i < MAX_GAME_CFGS; i++) {
         game_cfg_t *gc = config_game_slot((uint8_t)i);
         if (!(gc->flags & 1)) continue;
-        int n = snprintf(c->buf + pos, sizeof(c->buf) - pos - 2, "%s{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u}",
-                         pos > 1 ? "," : "", (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode);
+        int n = snprintf(c->buf + pos, sizeof(c->buf) - pos - 2, "%s{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u,\"stick_fix\":%u}",
+                         pos > 1 ? "," : "", (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode, (unsigned)gc->stick_fix);
         if (n < 0 || (size_t)n >= sizeof(c->buf) - pos - 2) break;      // no room for this one: leave it out whole
+        pos += (size_t)n;
+    }
+    c->buf[pos++] = ']';
+    answer(c, 200, "application/json", c->buf, (int)pos);
+}
+
+// The games played, for the page's list: read from the card before the network starts (webconfig_run)
+static game_entry_t s_played[GAMES_MAX];
+static int          s_played_n;
+
+static void route_get_recent(http_conn_t *c) {
+    size_t pos = 0;
+    c->buf[pos++] = '[';
+    for (int i = 0; i < s_played_n; i++) {
+        int n = snprintf(c->buf + pos, sizeof(c->buf) - pos - 2, "%s{\"hash\":\"%08lX\",\"name\":\"%s\"}",
+                         i ? "," : "", (unsigned long)s_played[i].hash, s_played[i].name);
+        if (n < 0 || (size_t)n >= sizeof(c->buf) - pos - 2) break;
         pos += (size_t)n;
     }
     c->buf[pos++] = ']';
@@ -401,8 +443,8 @@ static void route_get_games(http_conn_t *c) {
 static void route_get_game(http_conn_t *c, const char *hash_str) {
     game_cfg_t *gc = config_game_by_hash((uint32_t)strtoul(hash_str, NULL, 16));
     if (!gc) { answer_json(c, 404, "{\"error\":\"not found\"}"); return; }
-    size_t pos = (size_t)snprintf(c->buf, sizeof(c->buf), "{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u,\"remap\":{",
-                                  (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode);
+    size_t pos = (size_t)snprintf(c->buf, sizeof(c->buf), "{\"hash\":\"%08lX\",\"name\":\"%.27s\",\"vmu_bank\":%u,\"ctrl_mode\":%u,\"stick_fix\":%u,\"remap\":{",
+                                  (unsigned long)gc->hash, gc->name, (unsigned)gc->vmu_bank, (unsigned)gc->ctrl_mode, (unsigned)gc->stick_fix);
     for (int s = 0; s < DC_NUM_BUTTONS; s++)                            // about 400 bytes in all: always fits
         pos += (size_t)snprintf(c->buf + pos, sizeof(c->buf) - pos, "%s\"%s\":%u", s ? "," : "", k_dc_slot_names[s], (unsigned)gc->btn_remap[s]);
     snprintf(c->buf + pos, sizeof(c->buf) - pos, "}}");
@@ -427,13 +469,15 @@ static void route_post_games(http_conn_t *c, const char *body) {
     char name[sizeof(gc->name)];
     json_str(body, "name", name, sizeof(name));
     if (name[0]) {
-        for (char *p = name; *p; p++)               // it goes back out inside JSON and HTML: nothing that means something there
-            if ((unsigned char)*p < 0x20 || strchr("\"\\<>&", *p)) *p = ' ';
+        games_clean_name(name);                     // it goes back out inside JSON and HTML
         memcpy(gc->name, name, sizeof(gc->name));
     }
 
     gc->vmu_bank  = (uint8_t)json_int(body, "vmu_bank",  (int)gc->vmu_bank);
     gc->ctrl_mode = (uint8_t)json_int(body, "ctrl_mode", (int)gc->ctrl_mode);
+
+    int fix = json_int(body, "stick_fix", (int)gc->stick_fix);
+    if (fix >= STICK_FIX_AUTO && fix <= STICK_FIX_ON) gc->stick_fix = (uint8_t)fix;
 
     const char *remap = strstr(body, "\"remap\"");
     if (remap) remap = strchr(remap, '{');
@@ -453,6 +497,7 @@ static void dispatch(http_conn_t *c, const char *method, const char *path, const
     else if (get && !strcmp(path, "/api/config"))           route_get_config(c);
     else if (post && !strcmp(path, "/api/config"))          route_post_config(c, body);
     else if (get && !strcmp(path, "/api/games"))            route_get_games(c);
+    else if (get && !strcmp(path, "/api/recent"))           route_get_recent(c);
     else if (get && !strncmp(path, "/api/games/", 11))      route_get_game(c, path + 11);
     else if (post && !strcmp(path, "/api/games"))           route_post_games(c, body);
     else if (post && !strcmp(path, "/api/save"))            { config_store_save(); answer_ok(c); }
@@ -580,8 +625,8 @@ static err_t http_accept(void *arg, struct tcp_pcb *newpcb, err_t err) {
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 void __attribute__((noreturn)) webconfig_run(bool sd_available) {
-    (void)sd_available;
     printf("[webconfig] entering config mode\n");
+    s_played_n = sd_available ? games_list(s_played, GAMES_MAX) : 0;
 
     // Wi-Fi and lwIP then run from a background interrupt (the same wireless library as in normal use), which calls the http_...
     // and dhcp_... functions. So everything below that touches lwIP does it between lwip_begin and lwip_end.

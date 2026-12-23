@@ -55,8 +55,9 @@ test_webconfig: test_webconfig.c $(SRC)/webconfig/webconfig.c $(SRC)/webconfig/d
 	$(CC) -std=gnu11 -g -O1 $(SAN) -w -Ilwip -I$(LWIP)/src/include -I$(SRC) -I$(SRC)/webconfig -o $@ test_webconfig.c $(SRC)/webconfig/dhcpserver.c $(LWIP_SRC)
 
 FATFS_SRC = $(FATFS)/ff15/source/ff.c $(FATFS)/ff15/source/ffunicode.c $(FATFS)/ff15/source/ffsystem.c
-test_vmu_file: test_vmu_file.c $(SRC)/storage/vmu_file.c $(SRC)/storage/vmu_file.h
-	$(CC) $(CFLAGS) -I$(FATFS)/include -I$(FATFS)/ff15/source -I$(SRC)/storage -o $@ test_vmu_file.c $(SRC)/storage/vmu_file.c $(FATFS_SRC)
+test_vmu_file: test_vmu_file.c $(SRC)/storage/games.c $(SRC)/storage/vmu_file.c $(SRC)/storage/vmu_file.h
+	$(CC) $(CFLAGS) -I$(FATFS)/include -I$(FATFS)/ff15/source -I$(SRC) -I$(SRC)/storage -o $@ test_vmu_file.c $(SRC)/storage/vmu_file.c \
+	    $(SRC)/storage/games.c $(SRC)/storage/sd_paths.c $(SRC)/maple/vmu_format.c $(SRC)/maple/vmu_store.c $(FATFS_SRC)
 
 test_port_e2e: test_port_e2e.c fake_platform.c fake_platform.h wave_model.h
 	$(CC) $(CFLAGS) $(INC) -o $@ test_port_e2e.c fake_platform.c \

@@ -16,6 +16,7 @@
 //   SELECT + RT → plug the VMU and rumble pack back in
 //   SELECT + RB → next VMU bank (cycles 0-9)
 //   SELECT + LB → previous VMU bank
+//   SELECT + D-pad down / up → the Sonic Adventure stick fix off / on
 // (The combinations are read in bluetooth/hid_map.c.)
 typedef enum {
     CTRL_MODE_STANDARD   = 0,

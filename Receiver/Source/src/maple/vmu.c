@@ -17,7 +17,9 @@
 #include "storage/sd_card.h"
 #include "storage/sd_paths.h"
 #include "storage/vmu_file.h"
+#include "storage/games.h"
 #include "vmu_names.h"
+#include "vmu_format.h"
 #include "config_store.h"
 #include "display/rx_screen.h"
 #include "display/rx_tft.h"
@@ -71,6 +73,12 @@ static bool be_save(const uint8_t *image, const char *filename)
 static bool match_game_id(const char *entry, const void *id) { return vmu_names_matches_id(entry, (const char *)id); }
 
 volatile uint8_t g_game_stick_fix;
+static volatile uint8_t  g_notice;                  /* RX_NOTICE_*, shown for a moment */
+static volatile uint32_t g_notice_ms;
+#define NOTICE_MS 2500
+static uint32_t g_recent_hash;                      /* a game still to be noted in the card's list (games.h), 0 = none */
+static char     g_recent_name[GAMES_NAME_MAX];
+static char     g_title_pending[GAMES_NAME_MAX];    /* its name (be_game_dir), taken with the game (be_game_changed) */
 static uint8_t g_stick_fix_pending;                 /* from the title (be_game_dir), applied with the game (be_game_changed) */
 
 /* The folder for a game openMenu identified: an existing one with this product ID if there is one (whatever its title now),
@@ -78,7 +86,10 @@ static uint8_t g_stick_fix_pending;                 /* from the title (be_game_d
 static void be_game_dir(uint32_t hash, const char *id, const char *title, char *dir, size_t n)
 {
     if (hash != g_current_game_hash)                /* (it is also called again for the same game, when a card is put in) */
+    {
         g_stick_fix_pending = game_stick_fix_title(title) ? GAME_STICK_FIX_SONIC_DZ : 0;
+        snprintf(g_title_pending, sizeof(g_title_pending), "%.*s", GAMES_NAME_MAX - 1, title[0] ? title : id);
+    }
     char found[VMU_STORE_DIR_MAX];
     if (sd_find_dir(VMU_NAMES_ROOT, match_game_id, id, found, sizeof(found)))
         snprintf(dir, n, "%s/%s", VMU_NAMES_ROOT, found);
@@ -127,8 +138,13 @@ bool game_stick_fix_title(const char *title)
 /* A different game has started: its button settings and stick fix apply from now on */
 static void be_game_changed(uint32_t hash)
 {
-    g_game_stick_fix = g_stick_fix_pending;
+    const game_cfg_t *gc = config_game_by_hash(hash);
+    uint8_t choice = gc ? gc->stick_fix : STICK_FIX_AUTO;           /* the settings page's, else by title */
+    g_game_stick_fix = choice == STICK_FIX_OFF ? 0 : choice == STICK_FIX_ON ? GAME_STICK_FIX_SONIC_DZ : g_stick_fix_pending;
     g_stick_fix_pending = 0;
+    g_recent_hash = hash;
+    memcpy(g_recent_name, g_title_pending, sizeof(g_recent_name));
+    g_title_pending[0] = '\0';
     if (g_game_stick_fix)
         printf("[vmu] stick fix on for this game (dead zone %u)\n", g_game_stick_fix);
     const game_cfg_t *was = config_game_by_hash(g_current_game_hash);
@@ -136,6 +152,49 @@ static void be_game_changed(uint32_t hash)
         controller_set_mode((ctrl_mode_t)config_global()->default_ctrl_mode);
     g_current_game_hash = hash;         /* hid_map.c uses this to pick per-game button configuration */
     printf("[vmu] game %08lX\n", (unsigned long)hash);
+}
+
+void vmu_port_set_stick_fix(bool on)
+{
+    g_game_stick_fix = on ? GAME_STICK_FIX_SONIC_DZ : 0;
+    g_notice_ms = be_now_ms();
+    g_notice = on ? RX_NOTICE_FIX_ON : RX_NOTICE_FIX_OFF;
+}
+
+/* ---------------------------------------------------------------- which banks hold saves (for the screens)
+ * The live bank is looked at in memory every round. The others are read from the card once, one per round, when the game or
+ * the card changes; a bank we leave keeps what was last seen in it. */
+static uint16_t g_used;                             /* bit n: bank n holds a save */
+static unsigned g_used_next;                        /* the next bank to read; VMU_NUM_BANKS = done */
+static uint32_t g_used_game;
+
+static void banks_used_restart(void) { g_used_next = 0; }
+
+static void banks_used_step(vmu_store_status_t *st)
+{
+    if (st->game_hash != g_used_game)
+    {
+        g_used_game = st->game_hash;
+        banks_used_restart();
+    }
+    if (g_used_next == 0)
+        g_used = 0;
+    if (st->sd_available && !st->busy && g_used_next < VMU_NUM_BANKS)
+    {
+        unsigned b = g_used_next++;
+        if (b != st->bank)
+        {
+            char path[VMU_STORE_NAME_MAX];
+            vmu_store_path(vmu_store_game_dir(&g_store), st->game_hash, (uint8_t)b, path, sizeof(path));
+            if (vmu_file_has_saves(path) != 0)
+                g_used |= (uint16_t)(1u << b);      /* (one that can't be read is better not called empty) */
+        }
+    }
+    uint16_t live = (uint16_t)(1u << st->bank);
+    if (st->sd_error || vmu_has_saves(vmu_store_live(&g_store))) g_used |= live;
+    else                                                         g_used &= (uint16_t)~live;
+    st->banks_used = g_used;
+    st->banks_known = st->sd_available && g_used_next >= VMU_NUM_BANKS;
 }
 
 /* ---------------------------------------------------------------- the project's existing API */
@@ -159,6 +218,11 @@ void vmu_init(void)
     g_step_target = -1;
     g_game_stick_fix = 0;
     g_stick_fix_pending = 0;
+    g_notice = 0;
+    g_recent_hash = 0;
+    g_title_pending[0] = '\0';
+    g_used_game = 0;
+    banks_used_restart();
     printf("[vmu] init: 2 x %u KB images, bank 0\n", VMU_IMAGE_SIZE / 1024);
 }
 
@@ -300,7 +364,10 @@ static void link_info(uint32_t now, rx_pad_t pad)
 /* One round of core 1's slow work, about every 20 ms: saves, then the console's picture, the log, the screen, and the mirror */
 void vmu_storage_service(void)
 {
-    switch (sd_poll(be_now_ms()))
+    sd_event_t card = sd_poll(be_now_ms());
+    if (card != SD_EV_NONE)
+        banks_used_restart();
+    switch (card)
     {
     case SD_EV_GONE: vmu_store_attach_sd(&g_store, false); break;
     case SD_EV_NEW:  vmu_store_attach_sd(&g_store, true); break;
@@ -335,6 +402,15 @@ void vmu_storage_service(void)
     maple_port_log_misses();
 
     uint32_t now = be_now_ms();
+    banks_used_step(&st);
+    if (g_notice && (uint32_t)(now - g_notice_ms) >= NOTICE_MS && (int32_t)(now - g_notice_ms) > 0)
+        g_notice = 0;
+    st.notice = g_notice;
+    if (g_recent_hash && st.sd_available && !st.busy && !st.sd_error)
+    {
+        games_note(g_recent_hash, g_recent_name);
+        g_recent_hash = 0;                          /* noted or not: it is only a convenience */
+    }
     maple_port_log_activity(now);
     log_to_card(&st);
     rx_screen_task(g_lcd_have ? g_lcd_shown : NULL, &st, now);
