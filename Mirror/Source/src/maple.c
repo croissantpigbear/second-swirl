@@ -269,6 +269,8 @@ int read_maple(mp_dreamcast_t * mpb)
             if (bytes_read == 1)
             {
                 max_bytes += packet_byte*4;     // the first byte is the length in 4-byte words
+                if (max_bytes > RX_BUFFER_SIZE)
+                    return MP_CRC_MISMATCH;     // longer than any real reply: a misread, and it would not fit
             }
             else if (bytes_read == max_bytes)
             {

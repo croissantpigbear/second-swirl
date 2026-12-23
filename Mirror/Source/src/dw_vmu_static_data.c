@@ -6,7 +6,7 @@
  * console's order (upside down compared with a VMU's screen; dw_screen.c turns it the right way up).
  */
 
-#include <stdint.h>
+#include "dw_vmu_static_data.h"
 
 const uint8_t vmu_static_dw_logo[200] = {
 	0x00, 0x00, 0x00, 0x04,

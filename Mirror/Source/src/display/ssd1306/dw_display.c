@@ -726,7 +726,7 @@ void dw_display_set_view(dw_view_t v)
     if (!present)
         return;
     memset(fb, 0, sizeof(fb));
-    bt_valid = maple_valid = mini_valid = rx_valid = false;
+    bt_valid = maple_valid = mini_valid = rx_valid = bat_valid = false;     /* all wiped: draw each one again */
     mark_dirty(0, OLED_W - 1, 0, OLED_H - 1);
 }
 

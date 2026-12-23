@@ -657,6 +657,54 @@ static void test_shim(void)
     press(100);
 }
 
+/* The OLED clears its whole picture when the view changes, so the battery must be drawn again on every visit to the
+ * controller view, not only the first (it used to stay blank until the percentage changed). */
+static void test_battery_after_view_switch(void)
+{
+    gauge_present = false; bus_pullups = 0; power_ok = true; fake_vbus = false; fake_vsys = 3790;
+    dw_battery_init();
+    if (dw_display_view() != DW_VIEW_CONTROLLER) press(100);
+    run(300);
+    int lit = count_lit(96, 127, 38, 63);
+    CHECK(lit > 10);
+    press(100); run(300);
+    CHECK(dw_display_view() == DW_VIEW_RECEIVER);
+    press(100); run(300);
+    CHECK(dw_display_view() == DW_VIEW_CONTROLLER);
+    CHECK(count_lit(96, 127, 38, 63) == lit);
+    power_ok = false;
+    press(100);
+}
+
+/* The colour screen's "saved Ns ago". The save time is worked out on this unit's clock from the age the receiver sends,
+ * so a save older than this unit's uptime lands "before zero" and the 32-bit time wraps. It must still be shown. */
+static uint16_t sink_px[DW_UI_SCRATCH_PX], sd2_px[320 * 17];
+static uint16_t *t_acquire(void *c, size_t n) { (void)c; CHECK(n <= DW_UI_SCRATCH_PX); return sink_px; }
+static void t_flush(void *c, int x, int y, int w, int h, uint16_t *px)
+{ (void)c; (void)x; if (y == 203) memcpy(sd2_px, px, (size_t)w * (size_t)h * 2); }
+static void draw_saved(uint32_t now, bool known, uint32_t at, uint16_t out[320 * 17])
+{
+    static dw_ui_t ui;
+    const dw_ui_sink_t sink = { t_acquire, t_flush, NULL };
+    dw_ui_init(&ui, &sink);
+    ui.state.game.valid = true;
+    ui.state.sd.card = UI_SD_OK; ui.state.sd.save = UI_SAVE_SAFE;
+    ui.state.sd.saved_known = known; ui.state.sd.saved_at_ms = at;
+    dw_ui_task(&ui, now, 0);
+    memcpy(out, sd2_px, sizeof(sd2_px));
+}
+static void test_saved_before_power_on(void)
+{
+    static uint16_t none[320 * 17], normal[320 * 17], wrapped[320 * 17];
+    draw_saved(700000, false, 0, none);
+    draw_saved(700000, true, 100000, normal);                       /* 10 minutes ago, this unit up for longer */
+    draw_saved(10000, true, 10000u - 600000u, wrapped);             /* 10 minutes ago, this unit up for 10 s */
+    CHECK(memcmp(none, normal, sizeof(none)) != 0);
+    CHECK(memcmp(normal, wrapped, sizeof(none)) == 0);
+    draw_saved(10000, true, 10050, wrapped);                        /* a moment in the future: not shown */
+    CHECK(memcmp(none, wrapped, sizeof(none)) == 0);
+}
+
 int main(void)
 {
     test_rotation();
@@ -664,6 +712,8 @@ int main(void)
     test_end_to_end();
     test_battery();
     test_shim();
+    test_battery_after_view_switch();
+    test_saved_before_power_on();
     printf("test_screen_link: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

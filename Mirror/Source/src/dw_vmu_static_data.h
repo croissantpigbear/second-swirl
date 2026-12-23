@@ -5,6 +5,6 @@
 #define DW_VMU_STATIC_DATA_H
 #include <stdint.h>
 
-extern const uint8_t vmu_static_dw_logo[192];
+extern const uint8_t vmu_static_dw_logo[200];
 
 #endif // DW_VMU_STATIC_DATA_H

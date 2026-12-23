@@ -999,8 +999,10 @@ int dw_ui_task(dw_ui_t *ui, uint32_t now_ms, int max_widgets)
     }
     /* the values that change by themselves as time passes */
     v.saved_ago_s = -1;
-    if (ui->state.sd.saved_known && now_ms >= ui->state.sd.saved_at_ms)
-        v.saved_ago_s = (int32_t)((now_ms - ui->state.sd.saved_at_ms) / 1000u);
+    /* as a signed difference, so it also works for a save made before this unit was switched on (saved_at_ms has wrapped) */
+    int32_t since = (int32_t)(now_ms - ui->state.sd.saved_at_ms);
+    if (ui->state.sd.saved_known && since >= 0)
+        v.saved_ago_s = since / 1000;
 
     int done = 0;
     for (int i = 0; i < n_widgets; i++)
