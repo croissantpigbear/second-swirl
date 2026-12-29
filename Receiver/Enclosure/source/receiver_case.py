@@ -4,7 +4,7 @@
 #   noscreen  no screen                    27 wide x 44 deep x 66.5 tall
 # PETG, 0.4 mm nozzle. Coordinates (mm), facing the front with the box plugged into the console behind it:
 #   x 0 = left .. W = right;  y 0 = front .. 44 = back (the console is 8 mm further);  z 0 = table .. H = top
-# Two parts: shell (front, sides, top, floor) and back (plate, plug cradle, SD rails, screw blocks, Pico arms).
+# Two parts: shell (front, sides, top, floor) and back (plate, plug cradle, SD pocket, screw blocks, Pico arms).
 # The back plate is held by three M2 x 4 screws through the shell's walls into blocks on the plate, at right angles to
 # the pull when you unplug from the console. The GP22 button drops into a pocket in the top from OUTSIDE, onto a floor
 # that takes the push.
@@ -19,7 +19,8 @@ COMPACT, OLED, NOSCREEN = VARIANT == "compact", VARIANT == "oled", VARIANT == "n
 # ---------------------------------------------------------------- the parts
 PLUG_BODY_W, PLUG_BODY_H, PLUG_BODY_LEN, PLUG_OUT = 17.5, 16.6, 33.8, 8.0
 PLUG_CENTRE_Z = 30.6                              # above the table: set by the console's port
-SD_BOARD_ALONG, SD_BOARD_UP, SD_SOCKET_OVER, SD_T = 18.0, 18.1, 2.3, 1.6
+SD_BOARD_ALONG, SD_BOARD_UP, SD_SOCKET_OVER, SD_T = 18.3, 18.3, 2.3, 1.6   # 18.3 measured
+SD_FIT = 0.3                                      # free space each side of the board in its pocket
 PICO_L, PICO_W, PICO_USB_OVER = 51.0, 21.0, 1.3
 TAIL = 1.5                                        # solder joints and wire ends behind a board
 BTN_BODY = 3.5                                    # 6 x 6 mm button: body height
@@ -73,8 +74,9 @@ else:
     ARM_W = 5.0
 
 # SD: on the back plate, socket facing the front, card slot in the top
-SD_X1 = W / 2 + SD_BOARD_ALONG / 2 if NOSCREEN else IX1 - CLEAR - 1.2
-SD_X0 = SD_X1 - SD_BOARD_ALONG
+SD_XC = W / 2 if NOSCREEN else IX1 - CLEAR - 0.9 - SD_FIT - SD_BOARD_ALONG / 2
+SD_X0, SD_X1 = SD_XC - SD_BOARD_ALONG / 2, SD_XC + SD_BOARD_ALONG / 2
+CARD_X = (W / 2 if NOSCREEN else IX1 - CLEAR - 10.2) - 0.4      # middle of the card slot in the shell
 SD_Y1 = IY1 - (6.4 if NOSCREEN else 2.0)          # its back; noscreen: the top screw's block fits behind it
 SD_Y0 = SD_Y1 - SD_T
 SD_Z1 = IZ1 - SD_SOCKET_OVER - 0.3
@@ -186,7 +188,7 @@ def make_shell():
         ux, uy = PICO_X0 + 1.0 + 1.3, PICO_Y0 + PICO_W / 2
         shell -= box(ux - 4.0, uy - 6.0, IZ1 - 0.5, ux + 4.0, uy + 6.0, H + 1)
     # card slot and fingernail recess
-    sx, sy = (SD_X0 + SD_X1) / 2 - 0.4, SD_Y0 - 0.95
+    sx, sy = CARD_X, SD_Y0 - 0.95
     shell -= box(sx - 6.5, sy - 1.3, IZ1 - 0.5, sx + 6.5, sy + 1.3, H + 1)
     shell -= box(sx - 8.5, sy - 3.6, H - 1.0, sx + 8.5, sy + (2.0 if NOSCREEN else 3.2), H + 1)
 
@@ -201,7 +203,7 @@ def make_back():
     c = CLEAR
     back += box(IX0 + c, IY1 - 2.0, IZ0 + c, IX1 - c, IY1 + 0.01, IZ1 - c) \
         - box(IX0 + c + 1.2, IY1 - 3, IZ0 + c + 1.2, IX1 - c - 1.2, IY1 + 1, IZ1 - c - 1.2)       # locating lip
-    if not NOSCREEN:                              # the SD board's solder joints slide down past the lip here
+    if not NOSCREEN:                              # no lip behind the SD board: room for its solder joints
         back -= box(SD_X0 + 1.0, IY1 - 3, IZ1 - 3, SD_X1 - 1.0, IY1, H)
     # plug hole and cradle: floor, side walls, stop wall with a slot for the cable
     back -= rrect_y(IY1 - 3, D + 1, PLUG_X0 - 0.15, PLUG_X1 + 0.15, PLUG_Z0 - 0.15, PLUG_Z1 + 0.15, 2.0)
@@ -212,10 +214,13 @@ def make_back():
     back += box(PLUG_X1, cy0, PLUG_Z0 - 1.5, xb, IY1 + 0.01, PLUG_Z0 + 9.0)
     back += box(xa, cy0, PLUG_Z0 - 1.5, xb, PLUG_INNER_END, PLUG_Z1 + 0.3) \
         - box(PLUG_XC - 3.5, cy0 - 1, PLUG_CENTRE_Z - 3.5, PLUG_XC + 3.5, PLUG_INNER_END + 1, PLUG_Z1 + 1)
-    # SD rails and ledge
-    for x0, x1, g0, g1 in ((SD_X0 - 1.2, SD_X0 + 0.8, SD_X0 - 0.2, SD_X0 + 2.0), (SD_X1 - 0.8, SD_X1 + 1.2, SD_X1 - 2.0, SD_X1 + 0.2)):
-        back += box(x0, SD_Y0 - 1.2, SD_Z0 - 1.5, x1, IY1 + 0.01, SD_Z1) - box(g0, SD_Y0 - 0.15, SD_Z0, g1, SD_Y1 + 0.15, SD_Z1 + 1)
-    back += box(SD_X0 - 1.2, SD_Y0 - 0.15, SD_Z0 - 1.5, SD_X1 + 1.2, IY1 + 0.01, SD_Z0)
+    # SD pocket, open to the front: the board is laid in, its edges on two shoulders, its lower edge on the ledge
+    for sgn, e in ((-1, SD_X0), (1, SD_X1)):
+        def bx(a, y0, z0, b_, y1, z1):            # a, b_: outwards from the board's edge
+            return box(min(e + sgn * a, e + sgn * b_), y0, z0, max(e + sgn * a, e + sgn * b_), y1, z1)
+        back += bx(-1.0, SD_Y1 + 0.05, SD_Z0 - 1.5, SD_FIT + 0.9, IY1 + 0.01, SD_Z1)
+        back += bx(SD_FIT, SD_Y0 - 0.4, SD_Z0 - 1.5, SD_FIT + 0.9, IY1 + 0.01, SD_Z1)
+    back += box(SD_X0 - SD_FIT - 0.9, SD_Y0 - 0.4, SD_Z0 - 1.5, SD_X1 + SD_FIT + 0.9, IY1 + 0.01, SD_Z0)
     # Pico arms, hollowed behind the pin row so the board sits flat over its solder joints
     if not NOSCREEN:
         for u_, v_ in PICO_HOLES:
@@ -237,6 +242,10 @@ def make_plug_test():
     t = rrect_y(IY1, D, PLUG_X0 - 3, PLUG_X1 + 3, PLUG_Z0 - 3, PLUG_Z1 + 3, 1.0)
     t += box(PLUG_X0 - 3, IY1 - 4, PLUG_Z0 - 3, PLUG_X1 + 3, IY1 + 0.01, PLUG_Z1 + 3)
     return t - rrect_y(IY1 - 5, D + 1, PLUG_X0 - 0.15, PLUG_X1 + 0.15, PLUG_Z0 - 0.15, PLUG_Z1 + 0.15, 2.0)
+
+def make_sd_test():
+    """The SD board's pocket on a bit of the back plate, for trying your board in."""
+    return make_back() ^ box(SD_X0 - SD_FIT - 0.9, 0, SD_Z0 - 1.5, SD_X1 + SD_FIT + 0.9, D - 0.8, SD_Z1)
 
 def make_button_test():
     """The button's pocket cut out of the shell, for trying your button in."""
@@ -296,7 +305,7 @@ def save(m, path):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
-    parts = [("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_plug_test()), ("button-fit-test", make_button_test())]
+    parts = [("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_plug_test()), ("button-fit-test", make_button_test()), ("sd-fit-test", make_sd_test())]
     if OLED:
         parts.append(("oled-fit-test", make_oled_test()))
     for name, m in parts:

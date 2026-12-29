@@ -14,9 +14,10 @@ ACTIVE_CENTRE in ../source/receiver_case.py (the OLED block) and run oled.py aga
 Files
   oled-fit-test.stl     The window and the screen's rim.
   button-fit-test.stl   The button's pocket: try your button in it.
+  sd-fit-test.stl       The microSD board's pocket: an 18.3 mm board should drop in with a little play.
   plug-fit-test.stl     The back plate's plug hole: the plug should slide through snugly.
   shell.stl             Front, sides, top, floor.
-  back.stl              Back plate: plug cradle, SD rails, blocks for the three case screws, Pico arms.
+  back.stl              Back plate: plug cradle, SD pocket, blocks for the three case screws, Pico arms.
   preview.png           Pictures. Red pegs in the walls are the case screws.
 
 Printing
@@ -58,7 +59,8 @@ Putting it together
     b. Pico: micro-USB at the TOP, parts facing the middle, onto the two arms: M2 x 4. It's a close fit beside the
        plug's cradle: bring it straight down, then across. The arms are hollow behind the pins, so solder joints up to
        1.5 mm fit; trim longer wire ends.
-    c. microSD board: socket facing AWAY from the plate, slot at the TOP, DOWN into its rails to the ledge. Glue.
+    c. microSD board: socket facing AWAY from the plate, slot at the TOP. Lay it straight into its pocket, lower edge on
+       the ledge, and hot-glue both side edges, clear of the socket.
  4. Closing:
     Check nothing is pinched, slide the plate straight on, and put in the three M2 x 4 case screws (two left, one right).
     Stop when they are snug: they are cutting their own thread in plastic.

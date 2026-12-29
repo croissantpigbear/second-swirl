@@ -48,7 +48,10 @@ if not u.NOSCREEN:
         if b > 10:
             report("screwdriver to the Pico screw z %.0f" % (u.PICO_Z1 - a), (driver('x', u.PICO_X0 + 1.5, u.PICO_Y0 + b, u.PICO_Z1 - a, 1) ^ (B + on)).volume())
     on += p
-sd = grp("sd"); report("SD board down into its rails", path(sd, [(0, 0, 25), (0, 0, 0)], B + on)); on += sd
+sd = grp("sd"); report("SD board laid into its pocket from the front", path(sd, [(0, -30, 0), (0, 0, 0)], B + on)); on += sd
+p18 = u.SD_X1 - u.SD_X0 + 2 * u.SD_FIT
+probe = u.box(u.SD_X0 - u.SD_FIT + 0.01, u.SD_Y0 - 5, u.SD_Z0 + 0.01, u.SD_X1 + u.SD_FIT - 0.01, u.SD_Y1, u.SD_Z1)
+report("SD pocket open to the front, %.1f wide" % p18, (probe ^ B).volume())
 report("back plate and everything on it, sliding on", path(B + on, [(0, 45, 0), (0, 0, 0)], S + inside))
 for wall, at in u.SCREWS:
     k = "screw_%s%d" % (wall, at)
@@ -57,7 +60,7 @@ for wall, at in u.SCREWS:
     report("screwdriver to it from outside", (d ^ (S + B + inside)).volume())
     report("bites into the block, not the open", max(0, 4.5 - (g[k] ^ (u.screw_block(wall, at))).volume()))
 report("closed: shell against back plate", (S ^ B).volume())
-card = u.box((u.SD_X0 + u.SD_X1) / 2 - 0.4 - 5.5, u.SD_Y0 - 1.5, u.SD_Z1 - 10, (u.SD_X0 + u.SD_X1) / 2 - 0.4 + 5.5, u.SD_Y0 - 0.6, u.SD_Z1 + 5)
+card = u.box(u.CARD_X - 5.5, u.SD_Y0 - 1.5, u.SD_Z1 - 10, u.CARD_X + 5.5, u.SD_Y0 - 0.6, u.SD_Z1 + 5)
 report("card in from the top", path(card, [(0, 0, 25), (0, 0, 0)], S))
 for n, m in (("shell", S), ("back", B)):
     c = [q for q in m.decompose() if q.volume() > 0.01]; bad += len(c) != 1

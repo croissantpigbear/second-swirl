@@ -14,6 +14,9 @@ Redesigned 23 December 2026 for assembly by hand. Shells and back plates from be
   - The Pico's arms are hollow behind its pins, so it sits flat over the solder joints.
   - The old 48 mm wide colour-screen case is gone: its SD board had no room for solder joints. Use the compact one.
 
+Changed 29 December 2026: the microSD board (18.3 mm wide) now lies in an open pocket 18.9 mm wide. The rails before were
+drawn for 18.0 mm and too tight. Only back.stl changed: it fits a shell printed from the 23 December files.
+
 To rebuild: python3 source/compact.py <out dir> (or oled.py, noscreen.py). To check a change, from source/:
 python3 assembly_check.py compact    puts the parts in one at a time, solder joints included, and tries a screwdriver
                                      on every screw.
