@@ -228,7 +228,7 @@ flashing, a small screwdriver for the M2 screws.
 | `Mirror/second-swirl-mirror-st7789-portrait-flipped.uf2` | ... upright, pins at the bottom: **the LiPo SHIM case**. |
 | `Mirror/second-swirl-mirror-st7789-portrait-charger.uf2` | ... upright, pins at the top: **the charger-board case**. |
 | `Mirror/README.txt` | Using the mirror: screens, buttons, batteries, pairing. |
-| `Mirror/Enclosure/` | A printable case (PETG) that stands on a PS5 pad, held by a USB-C plug in its port, its bottom shaped to the pad, the ST7789 in portrait: for the LiPo SHIM; `Charger board version/` for the other build. |
+| `Mirror/Enclosure/` | A printable case (PETG) that stands on a PS5 pad, held by a USB-C plug in its port, its bottom shaped to the pad, the ST7789 in portrait: for the LiPo SHIM; `Charger board version/` for the other build. `Honeycomb wall holder/` holds the charger-board mirror on a Honeycomb Storage Wall. |
 | `Mirror/LICENSE.txt` | Dreamwave's licence, which the mirror firmware carries. |
 | `Mirror/Source/` | The mirror's source code and tests. |
 | `Second Swirl parts list.xlsx` | Parts for both units, with a cost summary to fill in. |
