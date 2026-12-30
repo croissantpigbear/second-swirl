@@ -218,7 +218,7 @@ flashing, a small screwdriver for the M2 screws.
 | `Receiver/README.txt` | Using the receiver: pairing, the GP22 button, rumble, game fixes, the Maple log. |
 | `Receiver/GP22 button.md` | What the receiver's one button does. |
 | `Receiver/SD card extras/` | Optional files for the SD card (logging; see the receiver's README). |
-| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is for the colour screen, `OLED (36 wide)/` for the 0.96" OLED, `No screen (27 wide)/` for a receiver with no screen. |
+| `Receiver/Enclosure/` | A printable box (PETG, filament printer) that plugs straight into the console, the screen facing you. `Compact (42 wide)/` is for the colour screen, `OLED (36 wide)/` for the 0.96" OLED, `Wall mount OLED (34 wide)/` for a console on the wall with its ports down, `No screen (27 wide)/` for a receiver with no screen. |
 | `Receiver/Source/` | The receiver's source code and tests. |
 | `Mirror/second-swirl-mirror-oled.uf2` | Mirror firmware for the SSD1306 OLED. |
 | `Mirror/second-swirl-mirror-oled-charger.uf2` | ... for the OLED with a charger board. |
