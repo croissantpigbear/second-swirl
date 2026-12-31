@@ -72,7 +72,7 @@ R_CORNER, CLEAR = 3.0, 0.35                         # filament clearances
 IX0 = WALL
 PICO_X0 = IX0 + 3.7                                 # room for a screw post beside it
 BAT_X0 = PICO_X0 + PICO_W + 0.8
-IX1 = BAT_X0 + BAT_W + 0.6
+IX1 = BAT_X0 + BAT_W + 2.2                          # (0.6 would do for the battery: the rest is for the buttons)
 W = IX1 + WALL
 
 # y stack
@@ -133,8 +133,12 @@ BAT_Z1 = SCR_Z1 - 3.2                               # its top below the buttons'
 BAT_Z0 = BAT_Z1 - BAT_L
 
 # buttons under the top: bank - (GP8), screen (GP6), bank + (GP7)
-BTN_XS = [W / 2 + 4.0, W / 2 + 11.5, W / 2 + 19.0]  # behind the battery, clear of the Pico
+BTN_XS = [W - 24.2, W - 16.12, W - 8.05]  # behind the battery, clear of the Pico
 BTN_LABELS = ['-', 'o', '+']
+# Button pockets: snug (6.4) only for the lowest 0.8 mm, then wider for the little bumps on the button's sides; the slots
+# take the legs with heat shrink on them (2.4 mm across). From the first builds, 31 December 2026
+BTN_FIT, BTN_RELIEF, BTN_SNUG = 3.2, 3.55, 0.8    # half sizes, and the height of the snug part
+SLOT_A, SLOT_B, SLOT_HX = 2.0, 4.9, 3.55          # leg slots: from .. to beside the middle, and half their length
 
 # the bottom shaped to the pad's top edge (pad_top.npz, made by pad_profile.py from your DualSense model)
 FOOT_CLEAR = 0.25                                   # gap left between the shaped bottom and the pad
@@ -143,7 +147,7 @@ FOOT_MAX_SLOPE = 1.5                                # the underside never overha
 
 # back plate screws: x, z, and the post each one bites into (x0, z0, x1, z1)
 SCREWS = [(4.4, 8.0, (IX0 - 0.01, 5.2, 7.0, 10.8)), (3.7, 54.0, (IX0 - 0.01, 51.2, 5.4, 56.8)),       # beside the Pico
-          (49.8, 8.0, (47.2, 5.2, IX1 + 0.01, 10.8)), (51.5, IZ1 - 1.0, (49.6, BTN_UNDER, IX1 + 0.01, IZ1 + 0.01))]
+          (W - 4.3, 8.0, (W - 6.9, 5.2, IX1 + 0.01, 10.8)), (W - 2.6, IZ1 - 1.0, (W - 4.5, BTN_UNDER, IX1 + 0.01, IZ1 + 0.01))]
 PICO_PINS = [(PICO_X0 + v, PICO_Z1 - u) for u, v in PICO_HOLES if u > 40]   # the USB end's holes are under the SHIM
 
 
@@ -236,7 +240,7 @@ def make_foot(y0=None):
     """Fills the gap between the flat bottom and the pad's rounded top edge, so the case can't rock on its plug."""
     import os
     d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pad_top.npz"))
-    X, Y, Z = d["X"], d["Y"], d["Z"]
+    X, Y, Z = d["X"] + (W - 54.1) / 2, d["Y"], d["Z"]       # (made for a case 54.1 wide, the port in its middle)
     Z = symmetric(X, Y, Z, W, RELIEF_Y1, D)
     from scipy.ndimage import maximum_filter
     Z = maximum_filter(Z, size=(1, 3))                      # the worst of each cell and its neighbours across
@@ -312,15 +316,16 @@ def make_shell():
 
     # ---- buttons: pockets in the top, open upwards: each button drops in from OUTSIDE onto a floor that takes the push.
     # Its legs go down through slots front and back; the back plate closes the pockets' back.
-    bx0, bx1 = BTN_XS[0] - 3.65, BTN_XS[-1] + 3.65
+    bx0, bx1 = BTN_XS[0] - 4.35, BTN_XS[-1] + 4.75
     drop = IZ1 - BTN_UNDER
-    shell += Manifold.batch_hull([box(bx0, BTN_Y - 5.2, BTN_UNDER, bx1, IY1, IZ1 + 0.01),
-                                  box(bx0, BTN_Y - 5.2 - drop, IZ1 - 0.01, bx1, IY1, IZ1 + 0.01)])   # 45 deg front: prints clean
+    shell += Manifold.batch_hull([box(bx0, BTN_Y - 6.1, BTN_UNDER, bx1, IY1, IZ1 + 0.01),
+                                  box(bx0, BTN_Y - 6.1 - drop, IZ1 - 0.01, bx1, IY1, IZ1 + 0.01)])   # 45 deg front: prints clean
     for x, ch in zip(BTN_XS, BTN_LABELS):
-        shell -= box(x - 3.15, BTN_Y - 3.15, BTN_FLOOR, x + 3.15, BTN_Y + 3.15, H + 1)
+        shell -= box(x - BTN_FIT, BTN_Y - BTN_FIT, BTN_FLOOR, x + BTN_FIT, BTN_Y + BTN_FIT, H + 1)
+        shell -= box(x - BTN_RELIEF, BTN_Y - BTN_RELIEF, BTN_FLOOR + BTN_SNUG, x + BTN_RELIEF, BTN_Y + BTN_RELIEF, H + 1)
         for s in (-1, 1):
-            shell -= box(x - 2.9, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, x + 2.9, IY1 + 1 if s > 0 else BTN_Y - 2.4, H + 1)
-        shell -= label(ch, x, BTN_Y - 6.4, H)
+            shell -= box(x - SLOT_HX, BTN_Y + SLOT_A if s > 0 else BTN_Y - SLOT_B, BTN_UNDER - 1, x + SLOT_HX, IY1 + 1 if s > 0 else BTN_Y - SLOT_A, H + 1)
+        shell -= label(ch, x, BTN_Y - 7.3, H)
 
     # ---- back plate screws: posts on the side walls, clear of the screen's and the battery's way in; 45 deg fronts, so
     # they print without supports
@@ -338,9 +343,11 @@ def make_back():
     lip = box(IX0 + CLEAR, IY1 - 2.0, IZ0 + CLEAR, IX1 - CLEAR, IY1 + 0.01, IZ1 - CLEAR)
     lip -= box(IX0 + CLEAR + 1.2, IY1 - 3, IZ0 + CLEAR + 1.2, IX1 - CLEAR - 1.2, IY1 + 1, IZ1 - CLEAR - 1.2)
     lip -= box(PLUG_X - 7, IY1 - 3, IZ0 - 1, PLUG_X + 7, IY1 + 1, PLUG_Z1)
-    lip -= box(BTN_XS[0] - 4.6, IY1 - 3, IZ1 - 5, BTN_XS[-1] + 4.6, IY1 + 1, IZ1 + 1)
+    lip -= box(BTN_XS[0] - 5.4, IY1 - 3, IZ1 - 5, BTN_XS[-1] + 5.4, IY1 + 1, IZ1 + 1)
     lip -= box(PICO_X0 - 0.5, IY1 - 3, PICO_Z1 - 6, PICO_X0 + PICO_W + 0.5, IY1 + 1, IZ1 + 1)   # the micro-USB end
     back = plate + lip
+    for x in BTN_XS:                              # shallow recesses for the buttons' rear legs, with heat shrink on them
+        back -= box(x - SLOT_HX, IY1 - 1, BTN_UNDER - 4.0, x + SLOT_HX, BTN_Y + 4.6, H + 1)
     # the micro-USB opening continues a little into the plate's top edge (the plug's shell is 1.8 thick)
     back -= box(USB_X - 4.1, IY1 - 1, H - 0.6, USB_X + 4.1, USB_Y + 1.6, H + 1)
 
@@ -389,10 +396,11 @@ def ghost_parts():
     g["plug_metal"] = box(x0, PLUG_Y - PLUG_METAL_T / 2, PLUG_IN - PLUG_METAL_L, x1, PLUG_Y + PLUG_METAL_T / 2, PLUG_IN)
     g["plug_board"] = box(x0, PLUG_Y - 0.5, PLUG_IN, x1, PLUG_Y + 0.5, PLUG_Z1)
     for i, x in enumerate(BTN_XS):
-        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, BTN_FLOOR, x + BTN / 2, BTN_Y + BTN / 2, BTN_FLOOR + BTN_BODY_H)
+        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, BTN_FLOOR, x + BTN / 2, BTN_Y + BTN / 2, BTN_FLOOR + BTN_BODY_H) + \
+            box(x - 3.35, BTN_Y - 3.35, BTN_FLOOR + 1.0, x + 3.35, BTN_Y + 3.35, BTN_FLOOR + BTN_BODY_H)          # its bumps
         g[f"button{i}_stem"] = cyl('z', BTN_FLOOR + BTN_BODY_H - 0.01, BTN_FLOOR + BTN_H, x, BTN_Y, 3.5)
-        g[f"button{i}_legs"] = box(x - 2.6, BTN_Y - 3.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y - 2.8, BTN_FLOOR + 1) + \
-            box(x - 2.6, BTN_Y + 2.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y + 3.8, BTN_FLOOR + 1)
+        g[f"button{i}_legs"] = box(x - 3.45, BTN_Y - 4.5, BTN_FLOOR - 3.5, x + 3.45, BTN_Y - 2.1, BTN_FLOOR + 1) + \
+            box(x - 3.45, BTN_Y + 2.1, BTN_FLOOR - 3.5, x + 3.45, BTN_Y + 4.5, BTN_FLOOR + 1)
     return g
 
 
@@ -408,6 +416,7 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     print(f"case {W:.1f} x {D:.1f} x {H:.1f}; front {-FRONT_TO_GAP:.1f} mm in front of the touchpad gap; "
           f"plug {PLUG_INSERT} mm out of the bottom")
-    for name, m in (("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_fit_test())):
+    for name, m in (("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_fit_test()),
+                    ("button-fit-test", make_shell() ^ box(BTN_XS[-1] - 6.0, BTN_Y - 9.5, BTN_UNDER - 1, W, IY1, H + 1))):
         t = save(m, f"{out}/{name}.stl")
         print(f"{name}: watertight={t.is_watertight} volume={t.volume / 1000:.1f} cm3 size={np.round(t.extents, 1).tolist()}")

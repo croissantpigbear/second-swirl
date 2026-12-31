@@ -10,6 +10,7 @@ import numpy as np
 from manifold3d import Manifold
 from oled import (box, cyl, rrect_y, save, WALL, CLEAR, R_CORNER, TAIL, RIM_T, PLUG_BODY_W, PLUG_BODY_H, PLUG_BODY_LEN, PLUG_OUT,
                   PLUG_CENTRE_Z, SD_BOARD_ALONG, SD_BOARD_UP, SD_SOCKET_OVER, SD_T, SD_FIT, PICO_L, PICO_W, PICO_USB_OVER, BTN_BODY,
+                  BTN_FIT, BTN_RELIEF, BTN_SNUG, SLOT_A, SLOT_B, SLOT_HX,
                   SCREEN_L, SCREEN_W, GLASS_FROM_PIN_EDGE, GLASS_L, GLASS_W, GLASS_T, PCB_T, PINS_BELOW,
                   ACTIVE_CENTRE, WINDOW_W, WINDOW_L, WINDOW_GROW)
 
@@ -82,12 +83,13 @@ def make_shell():
     s -= rrect_y(IY1 - 1, L + 1, PX0 - 0.15, PX1 + 0.15, PZ0 - 0.15, PZ1 + 0.15, 2.0)
     s -= box(SX0 - CLEAR, SY0 - CLEAR, 0, SX1 + CLEAR, SY1 + CLEAR, IZ1) ^ box(0, c0 - 5, PZ0, W, c0, IZ1)
     # button: a pocket in the end, open outwards; the slope towards the face lets it print without supports
-    hx, hz = 3.65, 5.2
+    hx, hz = 4.75, 6.1
     s += Manifold.batch_hull([box(BTN_X - hx, IY0 - 0.01, BTN_Z - hz, BTN_X + hx, BTN_IN, BTN_Z + hz),
                               box(BTN_X - hx, IY0 - 0.01, BTN_Z + hz, BTN_X + hx, IY0, BTN_Z + hz + BTN_IN - IY0)])
-    s -= box(BTN_X - 3.15, -1, BTN_Z - 3.15, BTN_X + 3.15, BTN_FLOOR, BTN_Z + 3.15)
-    for a in (-4.0, 2.4):
-        s -= box(BTN_X - 3.0, -1, BTN_Z + a, BTN_X + 3.0, BTN_IN + 1, BTN_Z + a + 1.6)
+    s -= box(BTN_X - BTN_FIT, -1, BTN_Z - BTN_FIT, BTN_X + BTN_FIT, BTN_FLOOR, BTN_Z + BTN_FIT)
+    s -= box(BTN_X - BTN_RELIEF, -1, BTN_Z - BTN_RELIEF, BTN_X + BTN_RELIEF, BTN_FLOOR - BTN_SNUG, BTN_Z + BTN_RELIEF)
+    for a, b in ((-SLOT_B, -SLOT_A), (SLOT_A, SLOT_B)):
+        s -= box(BTN_X - SLOT_HX, -1, BTN_Z + a, BTN_X + SLOT_HX, BTN_IN + 1, BTN_Z + b)
     # micro-USB (round the cable's moulding), card slot with a fingernail recess
     s -= box(USB_X - 6.0, -1, USB_Z - 4.0, USB_X + 6.0, IY0 + 0.5, USB_Z + 4.0)
     s -= box(CARD_X - 1.3, -1, CARD_Z - 6.5, CARD_X + 1.3, IY0 + 0.5, CARD_Z + 6.5)
@@ -140,8 +142,9 @@ def ghost_parts():
     g["sd_board"] = box(SD_X0, SD_Y0, SD_Z0, SD_X1, SD_Y1, SD_Z1)
     g["sd_socket"] = box(SD_X0 - 1.9, SD_Y0 - SD_SOCKET_OVER, SD_Z0 + 1.5, SD_X0, SD_Y0 + 12.0, SD_Z1 - 1.5)
     g["sd_joints"] = box(SD_X1, SD_Y1 - 5, SD_Z0 + 2.5, SD_X1 + TAIL, SD_Y1 - 1.1, SD_Z1 - 2.5)
-    g["button"] = box(BTN_X - 3, BTN_FLOOR - BTN_BODY, BTN_Z - 3, BTN_X + 3, BTN_FLOOR, BTN_Z + 3) + cyl('y', BTN_FLOOR - 6.2, 0.31, BTN_X, BTN_Z, 3.5)
-    g["button_legs"] = sum((box(BTN_X - 2.6, BTN_FLOOR - 1.5, BTN_Z + a, BTN_X + 2.6, BTN_IN + 2.0, BTN_Z + a + 1.0) for a in (-3.8, 2.8)), Manifold())
+    g["button"] = box(BTN_X - 3, BTN_FLOOR - BTN_BODY, BTN_Z - 3, BTN_X + 3, BTN_FLOOR, BTN_Z + 3) + cyl('y', BTN_FLOOR - 6.2, 0.31, BTN_X, BTN_Z, 3.5) \
+        + box(BTN_X - 3.35, BTN_FLOOR - BTN_BODY, BTN_Z - 3.35, BTN_X + 3.35, BTN_FLOOR - 1.0, BTN_Z + 3.35)          # its bumps
+    g["button_legs"] = sum((box(BTN_X - 3.45, BTN_FLOOR - 1.5, BTN_Z + a, BTN_X + 3.45, BTN_IN + 2.0, BTN_Z + a + 2.4) for a in (-4.5, 2.1)), Manifold())
     for side, y in SCREWS:
         g["screw_%s%d" % (side, y)] = screw_cut(side, y, 1.0, 5.0, 1.6) + screw_cut(side, y, -0.4, 1.0, 3.8)
     return g
@@ -152,7 +155,7 @@ if __name__ == "__main__":
     for name, m in (("shell", make_shell()), ("lid", make_lid()), ("sd-fit-test", make_sd_test()),
                     ("oled-fit-test", make_shell() ^ scr),
                     ("plug-fit-test", make_shell() ^ box(PX0 - 3, L - 6, PZ0 - 3, PX1 + 3, L, PZ1 + 3)),
-                    ("button-fit-test", make_shell() ^ box(BTN_X - 5.5, 0, BTN_Z - 7, BTN_X + 5.5, BTN_IN + 1, BTN_Z + 10))):
+                    ("button-fit-test", make_shell() ^ box(BTN_X - 6.0, 0, BTN_Z - 7.5, BTN_X + 6.0, BTN_IN + 1, BTN_Z + 10))):
         t = save(m, f"{out}/{name}.stl")
         n = len([b for b in m.decompose() if b.volume() > 0.01])
         print(f"{name}: watertight={t.is_watertight} pieces={n} volume={t.volume / 1000:.1f} cm3 size={np.round(t.extents, 1).tolist()}")

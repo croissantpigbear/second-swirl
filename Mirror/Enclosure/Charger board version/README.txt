@@ -37,6 +37,11 @@ Updated 23 December 2026, for building by hand (reprint the shell AND the back p
   - A shallow line on the back plate marks where the Pico goes, clear of the screw posts. The plate is still flat.
   - Screws hold the back plate instead of the snap latches, which broke easily and needed a clean print.
   - A second glue pad for the charger board, so the push of a cable isn't on one edge.
+Updated 31 December 2026, from the first builds (reprint the shell AND the back plate):
+  - The buttons' leg slots are 2.9 mm wide (they were 1.6), so legs with heat shrink go through, and the pockets are wider
+    round the top for the small bumps on the buttons' sides. The buttons are 8 to 9 mm apart (they were 7.5).
+  - The back plate has three shallow recesses for the rear legs. Nothing stands up from it.
+  - button-fit-test.stl is new: one button's pocket, to try yours in.
 Checked on the computer: every part fits, the screen and the back plate (with the Pico on it) go in without hitting
 anything, in the order you assemble them, and the back's screws are clear of the electronics. Not test-printed yet.
 
@@ -56,6 +61,7 @@ buttons, the switch at the bottom right; the Pico, taped flat to the inside of t
 Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking.
+  button-fit-test.stl One button's pocket: try your button, with heat shrink on its legs.
   shell.stl           Front (screen window), sides, top, floor.
   back.stl            Back plate: flat, with the Pico's outline, the charge-light slot and four screw holes.
   preview.png         Pictures: the case, the parts inside, the back plate, a cut through it.

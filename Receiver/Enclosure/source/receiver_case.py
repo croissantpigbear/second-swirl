@@ -86,7 +86,11 @@ SD_Z0 = SD_Z1 - SD_BOARD_UP
 BTN_X, BTN_Y = {"compact": (W - 8.0, 14.0), "oled": (W - 8.0, 14.0), "noscreen": (W / 2, 24.0)}[VARIANT]
 BTN_FLOOR = H - BTN_BODY - 0.3                    # top of the pocket's floor
 BTN_UNDER = BTN_FLOOR - 1.2                       # its underside
-BTN_HX, BTN_HY = 3.65, 5.2                        # half size of the block round it
+BTN_HX, BTN_HY = 4.75, 6.1                        # half size of the block round it
+# Button pockets: snug (6.4) only for the lowest 0.8 mm, then wider for the little bumps on the button's sides; the slots
+# take the legs with heat shrink on them (2.4 mm across). From the first builds, 31 December 2026
+BTN_FIT, BTN_RELIEF, BTN_SNUG = 3.2, 3.55, 0.8    # half sizes, and the height of the snug part
+SLOT_A, SLOT_B, SLOT_HX = 2.0, 4.9, 3.55          # leg slots: from .. to beside the middle, and half their length
 
 # back plate screws: (wall, position along it): M2 x 4, head sunk 1.0 into the wall, 3 mm into the block
 SCREW_Y = 39.0
@@ -176,10 +180,14 @@ def make_shell():
                                       box(BTN_X - BTN_HX, y0 - drop, IZ1 - 0.01, x1, y0, IZ1 + 0.01)])
     else:
         shell += box(BTN_X - BTN_HX, IY0 - 0.01, BTN_UNDER, x1, y1, IZ1 + 0.01)
-    shell -= box(BTN_X - 3.15, BTN_Y - 3.15, BTN_FLOOR, BTN_X + 3.15, BTN_Y + 3.15, H + 1)      # the body
+    if NOSCREEN:                                  # two shallow grooves: the way for the screwdriver to the Pico's upper screws
+        for a, b in PICO_HOLES[:2]:
+            shell -= cyl('y', IY0 + 8, y1 + 1, PICO_X0 + b, PICO_Z1 - a, 3.4) ^ box(0, 0, 0, W, D, IZ1)
+    shell -= box(BTN_X - BTN_FIT, BTN_Y - BTN_FIT, BTN_FLOOR, BTN_X + BTN_FIT, BTN_Y + BTN_FIT, H + 1)      # the body
+    shell -= box(BTN_X - BTN_RELIEF, BTN_Y - BTN_RELIEF, BTN_FLOOR + BTN_SNUG, BTN_X + BTN_RELIEF, BTN_Y + BTN_RELIEF, H + 1)
     for s in (-1, 1):                                                                           # legs (2 or 4 pin)
-        shell -= box(BTN_X - 3.0, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, BTN_X + 3.0,
-                     max(BTN_Y + s * 2.4, BTN_Y + s * 4.0), H + 1)
+        shell -= box(BTN_X - SLOT_HX, min(BTN_Y + s * SLOT_A, BTN_Y + s * SLOT_B), BTN_UNDER - 1, BTN_X + SLOT_HX,
+                     max(BTN_Y + s * SLOT_A, BTN_Y + s * SLOT_B), H + 1)
 
     # micro-USB: an opening round the cable's moulding
     if NOSCREEN:
@@ -249,7 +257,7 @@ def make_sd_test():
 
 def make_button_test():
     """The button's pocket cut out of the shell, for trying your button in."""
-    return make_shell() ^ box(BTN_X - 5.5, BTN_Y - 7.0, BTN_UNDER - 1, min(BTN_X + 5.5, W), BTN_Y + 7.0, H + 1)
+    return make_shell() ^ box(BTN_X - 6.0, BTN_Y - 7.5, BTN_UNDER - 1, min(BTN_X + 6.0, W), BTN_Y + 7.5, H + 1)
 
 def make_oled_test():
     x0, x1 = SCR_X0 - CLEAR - RIM_T - 1.5, SCR_X0 + SCREEN_W + CLEAR + RIM_T + 1.5
@@ -287,9 +295,10 @@ def ghost_parts():
     g["sd_socket"] = box(SD_X0 + 1.5, SD_Y0 - 1.9, SD_Z1 - 12.0, SD_X1 - 2.3, SD_Y0, SD_Z1 + SD_SOCKET_OVER)
     g["sd_joints"] = box(SD_X0 + 2.5, SD_Y1, SD_Z0 + 1, SD_X1 - 2.5, SD_Y1 + TAIL, SD_Z0 + 5)
     g["button"] = box(BTN_X - 3.0, BTN_Y - 3.0, BTN_FLOOR, BTN_X + 3.0, BTN_Y + 3.0, BTN_FLOOR + BTN_BODY) + \
-        cyl('z', BTN_FLOOR + BTN_BODY - 0.01, BTN_FLOOR + 6.2, BTN_X, BTN_Y, 3.5)
-    g["button_legs"] = box(BTN_X - 2.6, BTN_Y - 3.8, BTN_UNDER - 2.0, BTN_X + 2.6, BTN_Y - 2.8, BTN_FLOOR + 1.5) + \
-        box(BTN_X - 2.6, BTN_Y + 2.8, BTN_UNDER - 2.0, BTN_X + 2.6, BTN_Y + 3.8, BTN_FLOOR + 1.5)
+        cyl('z', BTN_FLOOR + BTN_BODY - 0.01, BTN_FLOOR + 6.2, BTN_X, BTN_Y, 3.5) + \
+        box(BTN_X - 3.35, BTN_Y - 3.35, BTN_FLOOR + 1.0, BTN_X + 3.35, BTN_Y + 3.35, BTN_FLOOR + BTN_BODY)     # its bumps
+    g["button_legs"] = box(BTN_X - 3.45, BTN_Y - 4.5, BTN_UNDER - 2.0, BTN_X + 3.45, BTN_Y - 2.1, BTN_FLOOR + 1.5) + \
+        box(BTN_X - 3.45, BTN_Y + 2.1, BTN_UNDER - 2.0, BTN_X + 3.45, BTN_Y + 4.5, BTN_FLOOR + 1.5)
     for wall, at in SCREWS:
         g["screw_%s%d" % (wall, at)] = screw_cut(wall, at, 1.0, 5.0, 1.6) + screw_cut(wall, at, -0.4, 1.0, 3.8)
     return g

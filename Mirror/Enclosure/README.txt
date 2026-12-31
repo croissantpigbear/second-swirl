@@ -4,10 +4,10 @@ Second Swirl mirror: case for the PS5 pad, LiPo SHIM edition (PETG, filament pri
 A small portrait box that stands on the top edge of your DualSense, held by a USB-C plug in the pad's charging port,
 with the 2" ST7789 screen facing you. Made for a Pico 2 W with Pimoroni's LiPo SHIM on its back: no charger board, no
 slide switch, no fuel gauge. The case for the charger-board build is in "Charger board version/".
-  Outside     54.1 wide x 22.6 deep x 75.7 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
+  Outside     55.7 wide x 22.6 deep x 75.7 tall, plus the shaped bottom (reaching 10.9 mm lower at the back, over
               the pad's curve) and the plug (7.8 mm out of the bottom: 6.6 mm into the socket and
               1.2 mm for the DualSense's recessed port)
-  On the pad  centred on the port; about 12 mm clear of L1 and R1 each side; nothing sticks out of the sides, so
+  On the pad  centred on the port; about 11 mm clear of L1 and R1 each side; nothing sticks out of the sides, so
               the bumpers and triggers are free. Its front sits 3 mm over the touchpad, with a step underneath so it
               never presses it.
   Charging    a micro-USB cable in the top charges the battery and, through the plug, the pad.
@@ -19,6 +19,12 @@ Updated 23 December 2026, for building by hand (reprint the shell AND the back p
   - The buttons' legs are clear of the battery (they were 0.5 mm from it), and the Pico clear of the left wall's posts.
   - Screws hold the back plate instead of the snap latches, which broke easily and needed a clean print.
   - The plug goes in BEFORE the screen: afterwards the screen's pins are in its way.
+Updated 31 December 2026, from the first builds (reprint the shell AND the back plate):
+  - The buttons' leg slots are 2.9 mm wide (they were 1.6), so legs with heat shrink go through, and the pockets are wider
+    round the top for the small bumps on the buttons' sides. The buttons are 8 to 9 mm apart (they were 7.5).
+  - The back plate has three shallow recesses for the rear legs. Nothing stands up from it.
+  - button-fit-test.stl is new: one button's pocket, to try yours in.
+  - 1.6 mm wider (55.7), to make room for that.
 Made 5 December 2026. Checked on the computer: every part fits, the screen and the back plate (with the Pico and SHIM
 on it) go in without hitting anything, in the order you assemble them, and the back's screws are clear of the electronics. Also
 placed on your DualSense model (see "On the pad model" below). Not test-printed yet.
@@ -27,7 +33,7 @@ placed on your DualSense model (see "On the pad model" below). Not test-printed 
 What changed from the charger-board case
 ----------------------------------------
   - Gone: the charger board and its socket in the right side, the slide switch, the fuel gauge frame. The case is
-    2.1 mm wider than before (54.1): the left side needs room for a screw post beside the Pico.
+    3.7 mm wider than it (55.7): the left side needs room for a screw post beside the Pico.
   - The screen turns round: its pins are now at the BOTTOM, over the plug, so the Pico's USB end can reach the top.
     Flash second-swirl-mirror-st7789-portrait-flipped.uf2. The case is taller too.
   - The Pico stands at the left with its parts and micro-USB facing the BACK and the SHIM in front of it, USB end up.
@@ -52,6 +58,7 @@ buttons in the top, above the battery; the plug under the screen's pins.
 Files
   plug-fit-test.stl   PRINT FIRST: the bottom of the case, full width, with the shaped underside and the plug pocket.
                       Glue the plug in, put it on the pad and check it sits snugly without rocking (see below).
+  button-fit-test.stl One button's pocket: try your button, with heat shrink on its legs.
   shell.stl           Front (screen window), sides, top, floor.
   back.stl            Back plate: two Pico pins, a ledge under the Pico and four screw holes.
   preview.png         Pictures: front, inside with the parts, the back plate, the top, a cut through the micro-USB,
@@ -120,7 +127,7 @@ rounded, not flat: a flat bottom touched it only at the front and stood up to 9 
 could rock on its plug. The underside now follows the top edge from the touchpad step to the back, 0.25 mm off it,
 and wraps down over the back's curve, so it can't tip either way. It still goes straight down onto the pad with the
 plug. The case itself sits where it did, so the plug goes in just as far.
-  - L1 and R1: about 12 mm clear each side.
+  - L1 and R1: about 11 mm clear each side.
   - The touchpad: the front step keeps the case 0.7 mm off it.
   - The underside never overhangs more than about 55 degrees as the shell prints (fine for PETG without supports),
     so right at the back edge the gap grows to about 0.5 mm.

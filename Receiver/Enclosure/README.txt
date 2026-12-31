@@ -18,6 +18,10 @@ Redesigned 23 December 2026 for assembly by hand. Shells and back plates from be
 Changed 29 December 2026: the microSD board (18.3 mm wide) now lies in an open pocket 18.9 mm wide. The rails before were
 drawn for 18.0 mm and too tight. Only back.stl changed: it fits a shell printed from the 23 December files.
 
+Changed 31 December 2026, from the first builds: the button's pocket. The leg slots are 2.9 mm wide (they were 1.6), so
+legs with heat shrink go through, and the pocket is wider round the top for the small bumps on the button's sides. Only
+shell.stl and button-fit-test.stl changed; back plates and lids already printed fit.
+
 To rebuild: python3 source/compact.py <out dir> (or oled.py, noscreen.py). For the wall case: wall.py, and wall_check.py
 to check it. To check a change to the others, from source/:
 python3 assembly_check.py compact    puts the parts in one at a time, solder joints included, and tries a screwdriver

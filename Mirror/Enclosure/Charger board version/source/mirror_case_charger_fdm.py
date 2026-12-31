@@ -95,7 +95,7 @@ D = IY1 + BACK_T                                    # 26.6
 PICO_Y1 = IY1 - PICO_TAPE                           # the Pico's back face, on the tape
 PICO_Y0 = PICO_Y1 - PICO_T                          # its parts face the screen (micro-USB 2.7 tall)
 GAUGE_PCB_Y1 = IY1
-BTN_Y = 20.4                                        # legs from 16.5: 4 mm behind the screen's pin tips, for their wires
+BTN_Y = 21.0                                        # legs from 16.5: 4 mm behind the screen's pin tips, for their wires
 SW_Y0 = 14.6
 
 # z stack
@@ -144,8 +144,12 @@ SW_Z1 = SW_Z0 + SW_L
 SW_ZC = (SW_Z0 + SW_Z1) / 2
 
 # buttons under the top: bank - (GP8), screen (GP6), bank + (GP7)
-BTN_XS = [27.5, 35.0, 42.5]                         # their legs clear the Pico as the back plate goes on
+BTN_XS = [25.0, 33.75, 42.5]                         # their legs clear the Pico as the back plate goes on
 BTN_LABELS = ['-', 'o', '+']
+# Button pockets: snug (6.4) only for the lowest 0.8 mm, then wider for the little bumps on the button's sides; the slots
+# take the legs with heat shrink on them (2.4 mm across). From the first builds, 31 December 2026
+BTN_FIT, BTN_RELIEF, BTN_SNUG = 3.2, 3.55, 0.8    # half sizes, and the height of the snug part
+SLOT_A, SLOT_B, SLOT_HX = 2.0, 4.9, 3.55          # leg slots: from .. to beside the middle, and half their length
 
 # back plate screws (bosses in the shell) and the Pico's posts (on the back plate)
 # back plate screws: x, z, and the post each one bites into (x0, z0, x1, z1)
@@ -277,15 +281,16 @@ def make_shell():
 
     # ---- buttons: pockets in the top, open upwards: each button drops in from OUTSIDE onto a floor that takes the push.
     # Its legs go down through slots front and back; the back plate closes the pockets' back.
-    bx0, bx1 = BTN_XS[0] - 3.65, BTN_XS[-1] + 3.65
+    bx0, bx1 = BTN_XS[0] - 4.75, BTN_XS[-1] + 4.75
     drop = IZ1 - BTN_UNDER
-    shell += Manifold.batch_hull([box(bx0, BTN_Y - 5.2, BTN_UNDER, bx1, IY1, IZ1 + 0.01),
-                                  box(bx0, BTN_Y - 5.2 - drop, IZ1 - 0.01, bx1, IY1, IZ1 + 0.01)])   # 45 deg front: prints clean
+    shell += Manifold.batch_hull([box(bx0, BTN_Y - 6.1, BTN_UNDER, bx1, IY1, IZ1 + 0.01),
+                                  box(bx0, BTN_Y - 6.1 - drop, IZ1 - 0.01, bx1, IY1, IZ1 + 0.01)])   # 45 deg front: prints clean
     for x, ch in zip(BTN_XS, BTN_LABELS):
-        shell -= box(x - 3.15, BTN_Y - 3.15, BTN_FLOOR, x + 3.15, BTN_Y + 3.15, H + 1)
+        shell -= box(x - BTN_FIT, BTN_Y - BTN_FIT, BTN_FLOOR, x + BTN_FIT, BTN_Y + BTN_FIT, H + 1)
+        shell -= box(x - BTN_RELIEF, BTN_Y - BTN_RELIEF, BTN_FLOOR + BTN_SNUG, x + BTN_RELIEF, BTN_Y + BTN_RELIEF, H + 1)
         for s in (-1, 1):
-            shell -= box(x - 2.9, min(BTN_Y + s * 2.4, BTN_Y + s * 4.0), BTN_UNDER - 1, x + 2.9, IY1 + 1 if s > 0 else BTN_Y - 2.4, H + 1)
-        shell -= label(ch, x, BTN_Y - 6.4, H)
+            shell -= box(x - SLOT_HX, BTN_Y + SLOT_A if s > 0 else BTN_Y - SLOT_B, BTN_UNDER - 1, x + SLOT_HX, IY1 + 1 if s > 0 else BTN_Y - SLOT_A, H + 1)
+        shell -= label(ch, x, BTN_Y - 7.3, H)
 
     # ---- back plate screws: posts on the side walls, clear of the screen's and the battery's way in; 45 deg fronts, so
     # they print without supports
@@ -306,8 +311,10 @@ def make_back():
     lip -= box(CHG_X0 - 1, IY1 - 3, CHG_Z0 - 2, IX1 + 1, IY1 + 1, CHG_Z1 + 1)
     lip -= box(SW_X0 - 2, IY1 - 3, SW_Z0 - 2, IX1 + 1, IY1 + 1, SW_Z1 + 2)
     lip -= box(PLUG_X - 7, IY1 - 3, IZ0 - 1, PLUG_X + 7, IY1 + 1, PLUG_Z1)
-    lip -= box(BTN_XS[0] - 4.6, IY1 - 3, IZ1 - 10.5, BTN_XS[-1] + 4.6, IY1 + 1, IZ1 + 1)
+    lip -= box(BTN_XS[0] - 5.4, IY1 - 3, IZ1 - 10.5, BTN_XS[-1] + 5.4, IY1 + 1, IZ1 + 1)
     back = plate + lip
+    for x in BTN_XS:                              # shallow recesses for the buttons' rear legs, with heat shrink on them
+        back -= box(x - SLOT_HX, IY1 - 1, BTN_UNDER - 4.0, x + SLOT_HX, BTN_Y + 4.6, H + 1)
 
     # nothing stands on the plate but its lip: the Pico is taped flat to it, the charger sits on a
     # shelf on the right wall
@@ -367,10 +374,11 @@ def ghost_parts():
     g["switch"] = box(SW_X0, SW_Y0, SW_Z0, SW_X1, SW_Y0 + SW_T, SW_Z1)
     g["switch_lever"] = box(SW_X1, SW_Y0 + SW_T / 2 - 0.75, SW_ZC - 0.75, SW_X1_LEVER, SW_Y0 + SW_T / 2 + 0.75, SW_ZC + 0.75)
     for i, x in enumerate(BTN_XS):
-        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, BTN_FLOOR, x + BTN / 2, BTN_Y + BTN / 2, BTN_FLOOR + BTN_BODY_H)
+        g[f"button{i}"] = box(x - BTN / 2, BTN_Y - BTN / 2, BTN_FLOOR, x + BTN / 2, BTN_Y + BTN / 2, BTN_FLOOR + BTN_BODY_H) + \
+            box(x - 3.35, BTN_Y - 3.35, BTN_FLOOR + 1.0, x + 3.35, BTN_Y + 3.35, BTN_FLOOR + BTN_BODY_H)          # its bumps
         g[f"button{i}_stem"] = cyl('z', BTN_FLOOR + BTN_BODY_H - 0.01, BTN_FLOOR + BTN_H, x, BTN_Y, 3.5)
-        g[f"button{i}_legs"] = box(x - 2.6, BTN_Y - 3.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y - 2.8, BTN_FLOOR + 1) + \
-            box(x - 2.6, BTN_Y + 2.8, BTN_FLOOR - 3.5, x + 2.6, BTN_Y + 3.8, BTN_FLOOR + 1)
+        g[f"button{i}_legs"] = box(x - 3.45, BTN_Y - 4.5, BTN_FLOOR - 3.5, x + 3.45, BTN_Y - 2.1, BTN_FLOOR + 1) + \
+            box(x - 3.45, BTN_Y + 2.1, BTN_FLOOR - 3.5, x + 3.45, BTN_Y + 4.5, BTN_FLOOR + 1)
     return g
 
 
@@ -386,6 +394,7 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     print(f"case {W:.1f} x {D:.1f} x {H:.1f}; front {-FRONT_TO_GAP:.1f} mm in front of the touchpad gap; "
           f"plug {PLUG_INSERT} mm out of the bottom")
-    for name, m in (("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_fit_test())):
+    for name, m in (("shell", make_shell()), ("back", make_back()), ("plug-fit-test", make_fit_test()),
+                    ("button-fit-test", make_shell() ^ box(BTN_XS[-1] - 6.0, BTN_Y - 9.5, BTN_UNDER - 1, W, IY1, H + 1))):
         t = save(m, f"{out}/{name}.stl")
         print(f"{name}: watertight={t.is_watertight} volume={t.volume / 1000:.1f} cm3 size={np.round(t.extents, 1).tolist()}")
